@@ -20,3 +20,4 @@ __pycache__/
 
 # The local Python venv for the 3D pipeline is rebuilt per machine, never committed
 tools/hy3d-venv/
+tools/Hunyuan3D-2/
