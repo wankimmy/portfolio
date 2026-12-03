@@ -71,6 +71,21 @@ If you want to develop directly in XAMPP without building:
 2. Use Vite dev server on port 5173 during development
 3. Only build and copy to XAMPP when ready for production
 
+## Deploy to the VPS
+
+GitHub Actions builds the production Docker image for PRs and pushes to `main`.
+After the `production` environment reviewer approves a passing `main` build, the VPS
+fast-forwards `/docker/portfolio/src` to the tested commit, builds the image and checks
+container health. Actions then checks `https://safwanhakim.com/health`.
+If the SSH connection drops, the server continues through the health check and
+rolls back if needed. The server log is `/docker/portfolio/src/.git/portfolio-deploy.log`.
+
+Keep `DEPLOY_HOST`, `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS` in the GitHub `production`
+environment. The VPS reads the runtime chat key from `/docker/portfolio/.env`.
+To switch to a retained image, run `scripts/server-deploy.sh 'rollback <tag>'` from the VPS checkout.
+For a manual upload if GitHub Actions is unavailable, use `scripts/deploy-vps.sh`
+with an administrator SSH key after any CI deploy has finished.
+
 ## 📝 Customize Your Portfolio
 
 The portfolio has been pre-populated with Safwan Hakim's information. Update the following:

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Default deployment is GitHub Actions with scripts/server-deploy.sh. This is the manual fallback.
 # Build the site here and release it to the VPS behind Traefik.
 #
 #   DEPLOY_HOST=user@server DEPLOY_KEY=~/.ssh/key bash scripts/deploy-vps.sh
