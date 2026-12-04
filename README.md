@@ -74,7 +74,7 @@ If you want to develop directly in XAMPP without building:
 ## Deploy to the VPS
 
 GitHub Actions builds the production Docker image for PRs and pushes to `main`.
-After the `production` environment reviewer approves a passing `main` build, the VPS
+Every passing `main` build deploys automatically (the `production` environment allows `main` only): the VPS
 fast-forwards `/docker/portfolio/src` to the tested commit, builds the image and checks
 container health. Actions then checks `https://safwanhakim.com/health`.
 If the SSH connection drops, the server continues through the health check and
