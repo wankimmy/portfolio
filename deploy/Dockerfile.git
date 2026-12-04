@@ -1,0 +1,22 @@
+FROM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS build
+
+RUN apk upgrade --no-cache
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts
+
+COPY index.html vite.config.js ./
+COPY src ./src
+COPY public ./public
+ARG VITE_OLLAMA_MODEL=mimo-v2.6-flash
+RUN npm run build && rm -rf dist/api dist/.htaccess
+
+FROM nginx:stable-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
+
+RUN apk upgrade --no-cache
+ENV OLLAMA_API_KEY=""
+COPY --from=build /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/templates/default.conf.template
+
+EXPOSE 80
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -qO- http://127.0.0.1/health || exit 1
