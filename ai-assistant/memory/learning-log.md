@@ -98,3 +98,13 @@ Append new entries in this format:
 - **Status:** applied
 - **Confidence:** high
 - **Last reviewed:** 2026-06-11
+
+### Hostinger SPA + Vite `base: './'` serves HTML as CSS/JS — 2026-08-25
+
+- **Source:** incident (UK user: HTML with no CSS/JS on safwanhakim.com)
+- **Signal:** Live HTML used relative `./assets/*.css`. LiteSpeed SPA-fallback turned `/work/assets/*.css` into `index.html`. `X-Content-Type-Options: nosniff` then blocked it. LiteSpeed also advertised HTTP/3 (`Alt-Svc: h3`), which UK networks often drop.
+- **Decision / learning:** Shared-host Vite apps at domain root must use `base: '/'`. SPA rewrite must skip static extensions. Do not advertise HTTP/3 if the audience includes networks that block UDP 443.
+- **Promote to:** memory / pitfall
+- **Status:** applied
+- **Confidence:** high
+- **Last reviewed:** 2026-08-25
