@@ -27,7 +27,16 @@ export interface ParsedNodeUrl {
 
 const clean = (raw: string | null | undefined, isNode: (id: string) => boolean): string | null => {
   if (!raw) return null
-  const id = decodeURIComponent(raw).trim().toLowerCase()
+  let decoded: string
+  try {
+    decoded = decodeURIComponent(raw)
+  } catch {
+    // A malformed escape ("%", "%25", "a%2", "%E0%A4%A") is not a node id. This runs in the first effect on the
+    // page, where a thrown URIError unmounts the whole prerendered tree: a pasted or mangled link must not
+    // blank the site. Unknown or hostile values already fall through to "no node"; so does this one.
+    return null
+  }
+  const id = decoded.trim().toLowerCase()
   return ID.test(id) && isNode(id) ? id : null
 }
 

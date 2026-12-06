@@ -1,6 +1,6 @@
 /** Typed access to graph.json for pages and sections. */
 import data from './graph.json' with { type: 'json' }
-import { CATEGORIES, type CategoryId, type KnowledgeEdge, type KnowledgeGraph, type KnowledgeNode } from './schema.ts'
+import { CATEGORIES, type CategoryId, type KnowledgeEdge, type KnowledgeGraph, type KnowledgeNode, type NodeType } from './schema.ts'
 
 export const graph = data as KnowledgeGraph
 
@@ -9,6 +9,16 @@ const byId = new Map(graph.nodes.map((n) => [n.id, n]))
 export const getNode = (id: string): KnowledgeNode | undefined => byId.get(id)
 
 export const categoryLabel = (id: CategoryId): string => CATEGORIES.find((c) => c.id === id)?.label ?? id
+
+/** Plain words for a node type, shared by the detail panel and the node page. */
+export const TYPE_LABEL: Record<NodeType, string> = {
+  technology: 'Technology',
+  concept: 'Concept',
+  project: 'Project',
+  experience: 'Experience',
+  service: 'Service',
+  note: 'Public note',
+}
 
 export interface Neighbour {
   node: KnowledgeNode

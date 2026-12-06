@@ -39,6 +39,19 @@ describe('graph URL scheme', () => {
     expect(parseNodeUrl(loc('/?node='), isNode).id).toBeNull()
     expect(parseNodeUrl(loc('/'), isNode).id).toBeNull()
   })
+  it('treats an unparseable percent-encoding as no node instead of throwing (URIError)', () => {
+    // decodeURIComponent throws on these; parseNodeUrl runs in the graph's first effect, and an uncaught throw
+    // there unmounts the whole prerendered page. A mangled link must render the home page, not a white screen.
+    for (const raw of ['%', '%25', 'a%2', '%E0%A4%A', '%zz', '%ED%A0%80']) {
+      expect(() => parseNodeUrl(loc(`/?node=${raw}#star-map`), isNode), raw).not.toThrow()
+      expect(parseNodeUrl(loc(`/?node=${raw}#star-map`), isNode)).toEqual({ id: null, alias: false, page: false })
+      expect(parseNodeUrl(loc(`/#knowledge?node=${raw}`), isNode).id).toBeNull()
+      expect(parseNodeUrl(loc(`/#star-map?node=${raw}`), isNode).id).toBeNull()
+    }
+    // a well-formed escape still decodes, and the node page path survives one it cannot read
+    expect(parseNodeUrl(loc('/?node=%70hp'), isNode).id).toBe('php')
+    expect(parseNodeUrl(loc('/knowledge/%/'), isNode)).toEqual({ id: null, alias: true, page: true })
+  })
   it('only reads the query on the home page', () => {
     expect(parseNodeUrl(loc('/other/?node=php'), isNode).id).toBeNull()
   })
@@ -270,7 +283,12 @@ describe('bundle split (needs a build; skipped without dist/)', () => {
     const staticImports = [...main.matchAll(/(?:^|[;\n])import\s*[^(]*?from\s*"\.\/([^"]+)"/g)].map((m) => m[1])
     expect(staticImports).not.toContain(threeChunk)
     expect(html).not.toContain(threeChunk)
-    for (const f of files) expect(readFileSync(join(assets, f), 'utf8')).not.toContain('syntheticGraph')
+    for (const f of files) {
+      const code = readFileSync(join(assets, f), 'utf8')
+      expect(code).not.toContain('syntheticGraph')
+      // the graph mount counter is injected by e2e/graph.spec.ts only: no debug hook or switch ships
+      for (const hook of ['__orbitMounts', '__graphMounts', 'debug=graph', '__graphPerf']) expect(code, `${f} ships ${hook}`).not.toContain(hook)
+    }
   })
 
   it.skipIf(!built)('no prerendered page prints filler ("previous graph", "not stated in the site content", review finding 4)', () => {

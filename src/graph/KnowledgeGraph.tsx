@@ -12,11 +12,10 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExtern
 import { createPortal } from 'react-dom'
 import { ErrorBoundary } from '../components/ErrorBoundary.tsx'
 import { Icon, type IconName } from '../components/Icon.tsx'
-import { categoryLabel, getNode, graph, nodesByCategory } from '../knowledge/graph.ts'
+import { categoryLabel, getNode, graph, neighbours, nodesByCategory } from '../knowledge/graph.ts'
 import { CATEGORIES } from '../knowledge/schema.ts'
 import { useQuality } from '../store/quality.ts'
 import { DetailPanel } from './DetailPanel.tsx'
-import type { CameraMemory } from './GraphScene.tsx'
 import { CATEGORY_COLOR } from './palette.ts'
 import { SearchBox } from './SearchBox.tsx'
 import { focusReturn, useGraph } from './state.ts'
@@ -49,12 +48,67 @@ const useHydrated = (): boolean =>
     () => false,
   )
 
-const LIST_ORDER = nodesByCategory().flatMap((g) => g.nodes.map((n) => n.id))
-const NEIGHBOURS = new Map<string, string[]>(graph.nodes.map((n) => [n.id, []]))
-for (const e of graph.edges) {
-  NEIGHBOURS.get(e.source)?.push(e.target)
-  NEIGHBOURS.get(e.target)?.push(e.source)
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/** Some part of the element's box is on screen (and it is rendered at all). */
+function onScreen(el: Element): boolean {
+  const r = el.getBoundingClientRect()
+  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth
 }
+
+/**
+ * Nothing fixed or sticky (the header, the chat button) sits over the middle of the element's on-screen part.
+ * An element scrolled under the sticky header is on screen by its box, yet its focus ring is hidden.
+ */
+function uncovered(el: Element): boolean {
+  const r = el.getBoundingClientRect()
+  const x = (Math.max(r.left, 0) + Math.min(r.right, window.innerWidth)) / 2
+  const y = (Math.max(r.top, 0) + Math.min(r.bottom, window.innerHeight)) / 2
+  const hit = document.elementFromPoint(x, y)
+  if (!hit) return false
+  // walk up from what is on top to the first ancestor that holds the element: a fixed or sticky layer on the way covers it
+  for (let a: Element | null = hit; a && !a.contains(el); a = a.parentElement) {
+    const position = getComputedStyle(a).position
+    if (position === 'fixed' || position === 'sticky') return false
+  }
+  return true
+}
+
+/**
+ * Where focus goes when the panel closes. The invoker (search box, list link, the graph) when it is on screen.
+ * The sheet stays open while the page scrolls, so the invoker can be thousands of px away: focusing it there
+ * leaves the keyboard user's focus off screen (preventScroll) or yanks the page to it (without). Then: the
+ * graph if it is on screen, else the first focusable on screen in the section under the middle of the
+ * screen, else the focusable on screen nearest that middle. "On screen" excludes anything under the sticky
+ * header or another fixed layer.
+ */
+function returnFocus(invoker: HTMLElement | null, graphViewport: HTMLElement | null): HTMLElement | null {
+  const usable = (el: Element | null | undefined): el is HTMLElement =>
+    el instanceof HTMLElement && el.isConnected && !el.closest('[data-graph-sheet], [inert], [aria-hidden="true"]') && onScreen(el) && uncovered(el)
+  if (usable(invoker)) return invoker
+  if (usable(graphViewport)) return graphViewport
+  const cx = window.innerWidth / 2
+  const cy = window.innerHeight / 2
+  const section = document.elementFromPoint(cx, cy)?.closest('section')
+  const inSection = section ? [...section.querySelectorAll(FOCUSABLE)].find(usable) : undefined
+  if (inSection) return inSection
+  let best: HTMLElement | null = null
+  let bestD = Infinity
+  for (const el of document.querySelectorAll(FOCUSABLE)) {
+    if (!usable(el)) continue
+    const r = el.getBoundingClientRect()
+    const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy)
+    if (d < bestD) {
+      bestD = d
+      best = el
+    }
+  }
+  return best
+}
+
+const LIST_ORDER = nodesByCategory().flatMap((g) => g.nodes.map((n) => n.id))
+/** Connected ids, from the one neighbour helper the detail panel uses too (src/knowledge/graph.ts). */
+const neighboursOf = (id: string): string[] => neighbours(id).map((n) => n.node.id)
 
 function ToolButton({
   icon,
@@ -106,11 +160,9 @@ export function KnowledgeGraph() {
   const wrapper = useRef<HTMLDivElement>(null)
   const shell = useRef<HTMLDivElement | null>(null)
   const [near, setNear] = useState(false)
-  const [onScreen, setOnScreen] = useState(false)
   const [live, setLive] = useState(false)
   const [hint, setHint] = useState(false)
   const [announce, setAnnounce] = useState('')
-  const [memory] = useState<CameraMemory>(() => ({ revealed: false }))
   const usedFullscreenApi = useRef(false)
 
   const has3D = canvas !== 'unavailable' && canvas !== 'error'
@@ -120,7 +172,7 @@ export function KnowledgeGraph() {
     useGraph.getState().setAutoRotate(!reduced)
   }, [reduced])
 
-  // load the 3D part when the stage nears the viewport; track whether it is on screen (mobile sheet)
+  // load the 3D part when the stage nears the viewport
   useEffect(() => {
     const el = wrapper.current
     if (!el) return
@@ -134,14 +186,9 @@ export function KnowledgeGraph() {
       },
       { rootMargin: '900px 0px' },
     )
-    const seen = new IntersectionObserver(([e]) => {
-      setOnScreen(e?.isIntersecting ?? false)
-    })
     nearIo.observe(el)
-    seen.observe(el)
     return () => {
       nearIo.disconnect()
-      seen.disconnect()
     }
   }, [want])
 
@@ -168,16 +215,16 @@ export function KnowledgeGraph() {
     () =>
       useGraph.subscribe((s, prev) => {
         const node = s.selectedId && s.selectedId !== prev.selectedId ? getNode(s.selectedId) : undefined
-        if (node) setAnnounce(`${node.label}, ${categoryLabel(node.category)}. ${String(NEIGHBOURS.get(node.id)?.length ?? 0)} connections. Details open.`)
+        if (node) setAnnounce(`${node.label}, ${categoryLabel(node.category)}. ${String(neighboursOf(node.id).length)} connections. Details open.`)
       }),
     [],
   )
 
   const closePanel = useCallback(() => {
     useGraph.getState().deselect()
-    const back = focusReturn.el?.isConnected ? focusReturn.el : viewport
     requestAnimationFrame(() => {
-      back?.focus({ preventScroll: true })
+      // measured after the panel is gone; preventScroll: closing never moves the page
+      returnFocus(focusReturn.el, viewport)?.focus({ preventScroll: true })
     })
   }, [viewport])
 
@@ -295,7 +342,7 @@ export function KnowledgeGraph() {
     }
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault()
-      const ring = (s.selectedId ? (NEIGHBOURS.get(s.selectedId) ?? []) : LIST_ORDER).filter(visible)
+      const ring = (s.selectedId ? neighboursOf(s.selectedId) : LIST_ORDER).filter(visible)
       if (ring.length === 0) {
         setAnnounce('No connected topics.')
         return
@@ -336,7 +383,9 @@ export function KnowledgeGraph() {
 
   const allCollapsed = collapsed.length === CATEGORIES.length - (selectedId ? 1 : 0) && collapsed.length > 0
   const panelOpen = selectedId !== null && getNode(selectedId) !== undefined
-  const sheetOpen = mounted && panelOpen && !desktop && (onScreen || fullscreen)
+  // The sheet stays mounted while a node is selected: closing it on scroll unmounted the focused panel and
+  // dropped keyboard focus to <body>. It is fixed to the bottom of the screen, so it is always in reach.
+  const sheetOpen = mounted && panelOpen && !desktop
 
   const shellNode = (
     <div
@@ -450,7 +499,6 @@ export function KnowledgeGraph() {
                 <GraphView
                   viewport={viewport}
                   reduced={reduced}
-                  memory={memory}
                   onReady={() => {
                     setLive(true)
                   }}
@@ -543,18 +591,14 @@ export function KnowledgeGraph() {
 
   return (
     <>
+      {/* Fullscreen is a class on the shell, never a different parent: rendering it in the stage on one state and
+          portal'd to body on the other made React unmount and remount the whole graph (new scene, new engine, new
+          OrbitControls) on every toggle, and the previous generation never came back. One tree, two styles. */}
       <div ref={wrapper} data-graph-stage className="graph-stage relative mt-12 h-[clamp(32rem,80svh,46rem)] lg:h-[clamp(36rem,78vh,48rem)]">
         <div data-graph-bg aria-hidden="true" className="absolute inset-0 rounded-card bg-frost" />
-        {fullscreen && mounted
-          ? createPortal(
-              <>
-                {/* under the canvas (z-44 in fullscreen), like data-graph-bg in the page */}
-                <div aria-hidden="true" className="fixed inset-0 z-[43] bg-frost" />
-                {shellNode}
-              </>,
-              document.body,
-            )
-          : shellNode}
+        {/* frost under the canvas while fullscreen (z-43, below the canvas at 44): the canvas is transparent */}
+        <div aria-hidden="true" className={`fixed inset-0 z-[43] bg-frost ${fullscreen ? '' : 'hidden'}`} />
+        {shellNode}
       </div>
       <p id="graph-help" className="mt-3 text-sm text-slate">
         {has3D

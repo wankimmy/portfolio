@@ -1,25 +1,17 @@
 /**
  * Knowledge detail panel: a semantic <aside> with a heading. Desktop: a column beside the graph viewport
- * (so the canvas never draws under it). Mobile: a bottom sheet with a drag handle, at most 56svh, scrolling
- * inside (data-lenis-prevent). Focus moves to the heading on open; the caller returns it on close.
+ * (so the canvas never draws under it). Mobile: a bottom sheet with a drag handle, at most 56svh (less on
+ * short screens, so some graph stays visible), scrolling inside (data-lenis-prevent). Focus moves to the
+ * heading on open; the caller returns it on close.
  */
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Icon } from '../components/Icon.tsx'
 import { projects } from '../content/projects.ts'
-import { categoryLabel, getNode, neighbours, type Neighbour } from '../knowledge/graph.ts'
+import { categoryLabel, getNode, neighbours, TYPE_LABEL, type Neighbour } from '../knowledge/graph.ts'
 import { publicEdgeNote, type KnowledgeNode } from '../knowledge/schema.ts'
 import { CATEGORY_COLOR } from './palette.ts'
 import { useGraph } from './state.ts'
 import { nodePageUrl } from './url.ts'
-
-const TYPE_LABEL: Record<KnowledgeNode['type'], string> = {
-  technology: 'Technology',
-  concept: 'Concept',
-  project: 'Project',
-  experience: 'Experience',
-  service: 'Service',
-  note: 'Public note',
-}
 
 const GROUPS: { title: string; types: KnowledgeNode['type'][] }[] = [
   { title: 'Related concepts', types: ['concept', 'note', 'service'] },
@@ -125,7 +117,9 @@ export function DetailPanel({ id, variant, onClose }: { id: string; variant: 'si
   const shell =
     variant === 'side'
       ? 'graph-panel relative flex h-full w-[22rem] shrink-0 flex-col border-l border-line bg-white xl:w-[24rem]'
-      : 'graph-sheet fixed inset-x-0 bottom-0 flex max-h-[56svh] flex-col rounded-t-card bg-white shadow-clay-lg ring-1 ring-line'
+      : // 56svh, but never so tall that less than 8rem of graph shows under the header (scroll-padding-top
+        // 5.5rem): a phone on its side (844x390) gets a 174 px sheet. 9rem floor: the controls and a few lines.
+        'graph-sheet fixed inset-x-0 bottom-0 flex max-h-[max(9rem,min(56svh,calc(100svh-13.5rem)))] flex-col rounded-t-card bg-white shadow-clay-lg ring-1 ring-line'
 
   return (
     <aside ref={sheet} aria-labelledby={titleId} className={shell} data-testid={`graph-panel-${variant}`}>

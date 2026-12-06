@@ -8,8 +8,8 @@
  * - Edges: thin GL lines; three shared materials (resting, highlighted, faded).
  * - Picking, labels and the tooltip are screen-space and DOM (see bridge.ts, GraphView.tsx).
  *
- * Lint: this file is an imperative render loop. It mutates three.js objects, the shared bridge and the
- * camera memory from callbacks and useFrame by design (that is how R3F scenes work), which the React
+ * Lint: this file is an imperative render loop. It mutates three.js objects, the shared bridge and its own
+ * render-time ref from callbacks and useFrame by design (that is how R3F scenes work), which the React
  * Compiler rule react-hooks/immutability cannot model. React state is never mutated.
  */
 /* eslint-disable react-hooks/immutability */
@@ -115,17 +115,9 @@ export interface GraphSceneProps {
   bridge: Bridge
   reduced: boolean
   onReady: () => void
-  /** survives a remount of the scene (the fullscreen switch moves the stage in the DOM) */
-  memory: CameraMemory
 }
 
-export interface CameraMemory {
-  pos?: [number, number, number]
-  target?: [number, number, number]
-  revealed: boolean
-}
-
-export function GraphScene({ model, bridge, reduced, onReady, memory }: GraphSceneProps) {
+export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps) {
   const fg = useRef<GraphMethods | undefined>(undefined)
   const camRef = useRef<THREE.PerspectiveCamera>(null)
   const ringRef = useRef<THREE.Mesh>(null)
@@ -144,8 +136,7 @@ export function GraphScene({ model, bridge, reduced, onReady, memory }: GraphSce
     engine: false,
     digestAt: 0,
     ready: false,
-    dirty: true,
-    reveal: reduced || memory.revealed ? 1 : 0,
+    reveal: reduced ? 1 : 0,
     revealFrom: 0,
     flight: null as null | { t0: number; dur: number; p0: THREE.Vector3; p1: THREE.Vector3; t0v: THREE.Vector3; t1v: THREE.Vector3 },
     overview: { distance: 320, center: new THREE.Vector3() },
@@ -198,7 +189,6 @@ export function GraphScene({ model, bridge, reduced, onReady, memory }: GraphSce
       const on = focus !== null && (a === focus || b === focus)
       line.material = on ? mats.edgeOn : fading ? mats.edgeOff : mats.edge
     }
-    rt.current.dirty = true
   }
 
   const nodeScale = (n: GNode, t: number): number => {
@@ -343,10 +333,6 @@ export function GraphScene({ model, bridge, reduced, onReady, memory }: GraphSce
       }
     })
     return () => {
-      if (r.ready) {
-        memory.pos = cam.position.toArray()
-        memory.target = controls.target.toArray()
-      }
       unsub()
       el.removeEventListener('pointerdown', onDownCapture, true)
       window.removeEventListener('pointerup', onUp)
@@ -571,10 +557,7 @@ export function GraphScene({ model, bridge, reduced, onReady, memory }: GraphSce
       computeOverview()
       const sel = s.selectedId
       flyOverview(true)
-      if (memory.pos && memory.target) {
-        // remounted (fullscreen in or out): keep the visitor's view
-        fly(new THREE.Vector3(...memory.pos), new THREE.Vector3(...memory.target), true)
-      } else if (sel) frameNode(sel, true)
+      if (sel) frameNode(sel, true)
       onReady()
     }
 
@@ -582,8 +565,6 @@ export function GraphScene({ model, bridge, reduced, onReady, memory }: GraphSce
     if (bridge.revealOk && r.reveal < 1) {
       if (r.revealFrom === 0) r.revealFrom = now
       r.reveal = Math.min(1, (now - r.revealFrom) / 1300)
-      if (r.reveal >= 1) memory.revealed = true
-      r.dirty = true
     }
     const edgeK = easeOut(Math.min(1, Math.max(0, (r.reveal - 0.35) / 0.65)))
     mats.edge.opacity = EDGE_OPACITY * edgeK
