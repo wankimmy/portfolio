@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'dist-ssr', 'node_modules', 'tools', 'art', 'public', 'ai-assistant', 'agents', 'assets', 'mcp-configs', 'test-results', 'playwright-report', 'docs'],
+    ignores: ['dist', 'dist-ssr', 'dist-perf', 'node_modules', 'tools', 'art', 'public', 'ai-assistant', 'agents', 'assets', 'mcp-configs', 'test-results', 'playwright-report', 'docs'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,

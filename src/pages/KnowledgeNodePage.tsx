@@ -1,7 +1,8 @@
 import { Icon } from '../components/Icon.tsx'
 import { projects } from '../content/projects.ts'
+import { nodeUrl } from '../graph/url.ts'
 import { categoryLabel, neighbours } from '../knowledge/graph.ts'
-import type { KnowledgeNode } from '../knowledge/schema.ts'
+import { publicEdgeNote, type KnowledgeNode } from '../knowledge/schema.ts'
 import { Contact } from '../sections/Contact.tsx'
 
 const TYPE_LABEL: Record<KnowledgeNode['type'], string> = {
@@ -17,6 +18,8 @@ const TYPE_LABEL: Record<KnowledgeNode['type'], string> = {
 export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {
   const links = neighbours(node.id)
   const related = projects.filter((p) => node.relatedProjectIds.includes(p.id))
+  // opens the home page graph focused on this node (src/graph/url.ts); without JS it lands on the list
+  const graphUrl = nodeUrl(node.id)
 
   return (
     <>
@@ -31,7 +34,7 @@ export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {
               </li>
               <li aria-hidden="true">/</li>
               <li>
-                <a className="link" href="/#star-map">
+                <a className="link" href={graphUrl}>
                   Knowledge Universe
                 </a>
               </li>
@@ -48,8 +51,8 @@ export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {
             </p>
             <h1 className="mt-4 text-h2 md:text-display">{node.label}</h1>
             <p className="mt-6 text-lead text-navy">{node.summary}</p>
-            {node.details?.map((paragraph) => (
-              <p key={paragraph} className="mt-4 text-slate">
+            {node.details?.map((paragraph, i) => (
+              <p key={`${node.id}-${String(i)}`} className="mt-4 text-slate">
                 {paragraph}
               </p>
             ))}
@@ -65,14 +68,17 @@ export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {
               <h2 id="connected-title" className="text-h3">
                 Connected topics
               </h2>
-              <ul className="mt-5 divide-y divide-line border-y border-line">
+              {links.length === 0 && (
+                <p className="mt-4 text-slate">No connections with a stated reason yet.</p>
+              )}
+              <ul className={`mt-5 divide-y divide-line border-line ${links.length ? 'border-y' : ''}`}>
                 {links.map(({ node: other, edge }) => (
                   <li key={other.id} className="py-4">
                     <a className="link font-medium" href={other.contentPath}>
                       {other.label}
                     </a>
                     <span className="text-sm text-slate"> · {categoryLabel(other.category)}</span>
-                    <p className="mt-1 text-sm text-slate">{edge.description}</p>
+                    {publicEdgeNote(edge) !== null && <p className="mt-1 text-sm text-slate">{publicEdgeNote(edge)}</p>}
                   </li>
                 ))}
               </ul>
@@ -96,9 +102,9 @@ export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {
             )}
           </article>
 
-          <a className="btn btn-secondary mt-14" href="/#star-map">
+          <a className="btn btn-secondary mt-14" href={graphUrl}>
             <Icon name="arrowLeft" className="size-4" />
-            Back to the Knowledge Universe
+            See it in the Knowledge Universe
           </a>
         </div>
       </main>

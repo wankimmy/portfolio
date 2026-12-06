@@ -20,6 +20,10 @@ npm run build       # client build + SSR build + prerender (/, /knowledge/<id>/,
 npm run e2e         # Playwright in the installed Microsoft Edge against `vite preview` (run build first)
 ```
 
+`/knowledge/<id>/` pages are prerendered by `npm run build`: they only exist after a build, so test them with
+`npm run build && npm run preview` (or the Docker image). `vite` dev serves only `/` — `/knowledge/laravel/`
+is a 404 there, which is expected, not a bug.
+
 Extra Playwright runs:
 
 ```bash

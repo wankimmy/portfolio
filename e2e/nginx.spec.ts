@@ -19,6 +19,28 @@ test('unknown paths are a real 404 with the 404 page', async ({ request }) => {
   expect(await res.text()).toContain('Page not found')
 })
 
+test('bare directories are a 404 with the 404 page, not a 403', async ({ request }) => {
+  for (const path of ['/knowledge/', '/images/', '/assets/', '/models/']) {
+    const res = await request.get(`${base}${path}`, { maxRedirects: 0 })
+    expect(res.status(), path).toBe(404)
+    expect(await res.text(), path).toContain('Page not found')
+  }
+})
+
+test('the web app manifest is JSON and gzipped, so browsers accept it', async ({ request }) => {
+  const res = await request.get(`${base}/site.webmanifest`, { headers: { 'accept-encoding': 'gzip' } })
+  expect(res.status()).toBe(200)
+  expect(res.headers()['content-type']).toBe('application/manifest+json')
+  expect(res.headers()['content-encoding']).toBe('gzip')
+})
+
+test('the dead shared-hosting leftovers are gone', async ({ request }) => {
+  for (const path of ['/api/ollama/chat.php', '/.htaccess']) {
+    const res = await request.get(`${base}${path}`, { maxRedirects: 0 })
+    expect(res.status(), path).toBe(404)
+  }
+})
+
 test('prerendered pages are served', async ({ request }) => {
   for (const path of ['/', '/knowledge/laravel/', '/robots.txt', '/sitemap.xml', '/site.webmanifest', '/favicon.ico']) {
     const res = await request.get(`${base}${path}`)

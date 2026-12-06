@@ -13,6 +13,7 @@
  */
 import { lstatSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join, relative, resolve, sep } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { parse as parseYaml } from 'yaml'
 import { projects } from '../src/content/projects.ts'
 import {
@@ -332,4 +333,7 @@ function main(argv: string[]): number {
   return 0
 }
 
-if (import.meta.main) process.exitCode = main(process.argv.slice(2))
+// `import.meta.main` only exists from Node 24.2 on; compare the real entry path instead, so the CLI works
+// on every Node 24 the engines field allows.
+const entry = process.argv[1]
+if (entry && import.meta.url === pathToFileURL(entry).href) process.exitCode = main(process.argv.slice(2))

@@ -1,0 +1,228 @@
+/**
+ * Lazy chunk: the 3D side of the Knowledge Universe. Renders a Drei <View> inside the graph viewport (it
+ * tunnels GraphScene into the persistent canvas), the DOM label layer and tooltip above it, and turns pointer
+ * input into hover, click, select and node drag through screen-space picking (bridge.ts).
+ *
+ * Lint: the bridge is a plain mutable object shared with the render loop on purpose (no per-frame React
+ * state), which react-hooks/immutability cannot model.
+ */
+/* eslint-disable react-hooks/immutability */
+import { View } from '@react-three/drei'
+import { useEffect, useMemo, useState } from 'react'
+import { categoryLabel, getNode, graph } from '../knowledge/graph.ts'
+import layout from '../knowledge/graph.layout.json' with { type: 'json' }
+import type { CategoryId } from '../knowledge/schema.ts'
+import { setViewVisible } from '../three/registry.ts'
+import { createBridge, LABEL_POOL, pick } from './bridge.ts'
+import { GraphScene, type CameraMemory } from './GraphScene.tsx'
+import { buildModel, type GraphModel, type ModelInput } from './model.ts'
+import { useGraph } from './state.ts'
+
+export interface GraphViewProps {
+  viewport: HTMLElement
+  reduced: boolean
+  memory: CameraMemory
+  onReady: () => void
+  /** a node was chosen by pointer: the island remembers the viewport as the focus return point */
+  onPick: () => void
+  /** the wheel was used outside explore mode */
+  onWheelHint: () => void
+}
+
+const realModel = (): GraphModel => buildModel(graph, (layout as unknown as { positions: Record<string, [number, number, number]> }).positions)
+
+/** Perf builds only (vite --mode perf): ?synthetic=N swaps in a generated graph. Removed from production. */
+async function perfModel(): Promise<GraphModel | null> {
+  if (import.meta.env.MODE !== 'perf') return null
+  const n = Number(new URLSearchParams(window.location.search).get('synthetic'))
+  if (!n) return null
+  const { syntheticGraph } = await import('../../scripts/synthetic-graph.ts')
+  const input: ModelInput = syntheticGraph(n)
+  return buildModel(input)
+}
+
+export default function GraphView({ viewport, reduced, memory, onReady, onPick, onWheelHint }: GraphViewProps) {
+  const [bridge] = useState(createBridge)
+  const [model, setModel] = useState<GraphModel | null>(() => (import.meta.env.MODE === 'perf' ? null : realModel()))
+  const hoveredId = useGraph((s) => s.hoveredId)
+  bridge.viewport = viewport
+
+  useEffect(() => {
+    if (import.meta.env.MODE !== 'perf') return
+    void perfModel().then((m) => {
+      setModel(m ?? realModel())
+    })
+    ;(window as unknown as { __graphPerf: unknown }).__graphPerf = bridge
+  }, [bridge])
+
+  // visibility: renders on scroll only while on screen; the reveal starts when a good part is visible
+  useEffect(() => {
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return
+        setViewVisible('graph', entry.isIntersecting)
+        bridge.visible = entry.intersectionRatio > 0.1
+        if (entry.intersectionRatio >= 0.55) bridge.revealOk = true
+        bridge.invalidate()
+      },
+      { threshold: [0, 0.1, 0.3, 0.55, 0.8] },
+    )
+    io.observe(viewport)
+    const onVisibility = (): void => {
+      bridge.invalidate()
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      io.disconnect()
+      setViewVisible('graph', false)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [bridge, viewport])
+
+  // pointer input on the viewport: hover, tap or click to select, drag a node, drag the view to explore
+  useEffect(() => {
+    bridge.coarse = window.matchMedia('(hover: none), (pointer: coarse)').matches
+    let down: null | { x: number; y: number; t: number; id: string | null; cluster: CategoryId | null; type: string; moved: boolean; label: boolean } = null
+    const local = (e: PointerEvent | MouseEvent): [number, number] => {
+      const r = viewport.getBoundingClientRect()
+      return [e.clientX - r.left, e.clientY - r.top]
+    }
+    const labelOf = (e: Event): HTMLElement | null => (e.target instanceof Element ? e.target.closest<HTMLElement>('[data-graph-label]') : null)
+
+    const onDown = (e: PointerEvent): void => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return
+      const label = labelOf(e)
+      const [x, y] = local(e)
+      const labelId = label?.dataset.node ?? ''
+      const hit = labelId ? null : pick(bridge, x, y)
+      down = {
+        x: e.clientX,
+        y: e.clientY,
+        t: performance.now(),
+        id: labelId && !labelId.startsWith('cluster:') ? labelId : hit?.kind === 'node' ? hit.id : null,
+        cluster: labelId.startsWith('cluster:') ? (labelId.slice(8) as CategoryId) : hit?.kind === 'cluster' ? hit.id : null,
+        type: e.pointerType,
+        moved: false,
+        label: label !== null,
+      }
+      const s = useGraph.getState()
+      if (down.id && !down.label && (e.pointerType !== 'touch' || s.explore)) bridge.dragStart(down.id)
+    }
+    const onMove = (e: PointerEvent): void => {
+      if (down) {
+        if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) {
+          down.moved = true
+          // click-drag on desktop is an explicit "explore" gesture
+          if (down.type === 'mouse') useGraph.getState().enterExplore()
+        }
+        if (down.moved) bridge.dragMove(e.clientX, e.clientY)
+        return
+      }
+      if (bridge.coarse || e.pointerType !== 'mouse') return
+      const label = labelOf(e)
+      const labelId = label?.dataset.node
+      if (labelId) {
+        useGraph.getState().hover(labelId.startsWith('cluster:') ? null : labelId)
+        return
+      }
+      const [x, y] = local(e)
+      const hit = pick(bridge, x, y)
+      useGraph.getState().hover(hit?.kind === 'node' ? hit.id : null)
+      viewport.style.cursor = hit ? 'pointer' : ''
+    }
+    const onUp = (): void => {
+      const d = down
+      down = null
+      bridge.dragEnd()
+      if (!d || d.moved || performance.now() - d.t > 800) return
+      const s = useGraph.getState()
+      if (d.cluster) s.toggleCollapsed(d.cluster)
+      else if (d.id) {
+        onPick()
+        s.select(d.id)
+      }
+    }
+    const onCancel = (): void => {
+      down = null
+      bridge.dragEnd()
+    }
+    const onLeave = (): void => {
+      if (!down) useGraph.getState().hover(null)
+    }
+    const onWheel = (): void => {
+      if (!useGraph.getState().explore) onWheelHint()
+    }
+    viewport.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
+    viewport.addEventListener('pointerleave', onLeave)
+    viewport.addEventListener('wheel', onWheel, { passive: true })
+    return () => {
+      viewport.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+      viewport.removeEventListener('pointerleave', onLeave)
+      viewport.removeEventListener('wheel', onWheel)
+      viewport.style.cursor = ''
+      useGraph.getState().hover(null)
+    }
+  }, [bridge, viewport, onPick, onWheelHint])
+
+  // a label press must not start an OrbitControls rotation (the controls listen on the viewport)
+  const stopPress = useMemo(
+    () => (el: HTMLDivElement | null) => {
+      if (!el) return
+      el.addEventListener('pointerdown', (e) => {
+        if (labelOf(e)) e.stopPropagation()
+      })
+      function labelOf(e: Event): Element | null {
+        return e.target instanceof Element ? e.target.closest('[data-graph-label]') : null
+      }
+    },
+    [],
+  )
+
+  const hovered = hoveredId ? getNode(hoveredId) : undefined
+  return (
+    <>
+      <View className="absolute inset-0" style={{ pointerEvents: 'none' }}>
+        {model && <GraphScene model={model} bridge={bridge} reduced={reduced} onReady={onReady} memory={memory} />}
+      </View>
+      <div ref={stopPress} className="graph-labels pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        {Array.from({ length: LABEL_POOL }, (_, i) => (
+          <span
+            key={i}
+            ref={(el) => {
+              if (el) bridge.labels[i] = el
+            }}
+            data-graph-label=""
+            className="graph-label"
+            style={{ visibility: 'hidden' }}
+          >
+            <span className="graph-label-dot" />
+            <span data-text="" />
+          </span>
+        ))}
+        <div
+          ref={(el) => {
+            bridge.tooltip = el
+          }}
+          className="graph-tooltip"
+          style={{ visibility: 'hidden' }}
+        >
+          {hovered && (
+            <>
+              <span className="block text-sm font-semibold text-navy">{hovered.label}</span>
+              <span className="block text-xs text-slate">
+                {categoryLabel(hovered.category)} · {String(model?.neighbours.get(hovered.id)?.length ?? 0)} connections
+              </span>
+              <span className="mt-1 line-clamp-2 block text-xs text-navy">{hovered.summary}</span>
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}

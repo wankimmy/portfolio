@@ -161,9 +161,11 @@ test.describe('knowledge pages', () => {
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible()
     await page.getByRole('link', { name: /PHP/ }).first().click()
     await expect(page).toHaveURL(/\/knowledge\/php\/$/)
-    await page.getByRole('link', { name: /Back to the Knowledge Universe/ }).click()
-    await expect(page).toHaveURL(/\/#star-map$/)
+    await page.getByRole('link', { name: /See it in the Knowledge Universe/ }).click()
+    await expect(page).toHaveURL(/\/\?node=php#star-map$/)
     await expect(page.locator('#star-map')).toBeVisible()
+    // the home graph opens focused on that node
+    await expect(page.getByRole('complementary', { name: 'PHP' })).toBeVisible()
   })
 
   test('home lists every node by category', async ({ page }) => {

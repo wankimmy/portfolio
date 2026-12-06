@@ -20,6 +20,9 @@ const FALLBACK_REPLY = "Sorry, the assistant is unavailable right now. You can W
 
 const SUGGESTIONS = ['What is Safwan good at?', 'Can advise my AI idea?', 'How much for web app?']
 
+/** Everything inside the dialog that can take focus, in DOM order, for the Tab cycle. */
+const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 /** Ported from ChatWidget.vue (v6): same endpoint, streaming, history window and WhatsApp fallback. */
 export function ChatWidget() {
   const open = useUi((s) => s.chatOpen)
@@ -51,11 +54,30 @@ export function ChatWidget() {
   useEffect(() => {
     if (!open) return
     inputRef.current?.focus()
-    // Escape closes the panel from anywhere inside it, and hands focus back to the launcher
+    // Escape closes the dialog from anywhere, streaming or not, and hands focus back to the launcher.
+    // Tab and Shift+Tab cycle inside the dialog: it is aria-modal, so the page behind must not take focus.
     const onKey = (event: globalThis.KeyboardEvent): void => {
-      if (event.key !== 'Escape' || !panelRef.current?.contains(document.activeElement)) return
-      setOpen(false)
-      launcherRef.current?.focus()
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        setOpen(false)
+        launcherRef.current?.focus()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const panel = panelRef.current
+      if (!panel) return
+      const focusable = [...panel.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.offsetParent !== null)
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (!first || !last) return
+      const active = document.activeElement
+      if (event.shiftKey && (active === first || !panel.contains(active))) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && (active === last || !panel.contains(active))) {
+        event.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => {
@@ -141,6 +163,7 @@ export function ChatWidget() {
       <div
         id="chat-panel"
         role="dialog"
+        aria-modal="true"
         aria-label="AI assistant chat"
         ref={panelRef}
         hidden={!open}
@@ -159,7 +182,13 @@ export function ChatWidget() {
           </button>
         </header>
 
-        <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto px-4 py-4" aria-live="polite" data-lenis-prevent>
+        {/* aria-busy while tokens arrive; the live region is the one-line status below, never the list itself */}
+        <div
+          ref={listRef}
+          className="flex-1 space-y-3 overflow-y-auto px-4 py-4"
+          aria-busy={streaming || waiting}
+          data-lenis-prevent
+        >
           {messages.map((m) => (
             <p
               key={m.id}
@@ -171,7 +200,7 @@ export function ChatWidget() {
             </p>
           ))}
           {waiting && (
-            <p className="w-fit rounded-2xl bg-clay px-3.5 py-2.5 text-sm text-slate" aria-label="Assistant is typing">
+            <p className="w-fit rounded-2xl bg-clay px-3.5 py-2.5 text-sm text-slate" aria-hidden="true">
               …
             </p>
           )}
@@ -197,6 +226,11 @@ export function ChatWidget() {
           )}
         </div>
 
+        {/* The one live region: short transitions only, so a screen reader is not re-read on every token. */}
+        <p role="status" aria-live="polite" className="min-h-5 px-4 pb-1 text-xs text-slate">
+          {waiting ? 'Assistant is typing…' : streaming ? 'Assistant is replying…' : failed ? 'Reply unavailable' : messages.length > 1 ? 'Reply ready' : ''}
+        </p>
+
         <form onSubmit={onSubmit} className="flex items-end gap-2 border-t border-line p-3">
           <label htmlFor="chat-input" className="sr-only">
             Your message
@@ -206,7 +240,7 @@ export function ChatWidget() {
             ref={inputRef}
             rows={1}
             value={draft}
-            disabled={streaming}
+            readOnly={streaming}
             onChange={(e) => {
               setDraft(e.target.value)
             }}

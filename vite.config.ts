@@ -13,7 +13,7 @@ function validateKnowledgeGraph(): Plugin {
   return {
     name: 'validate-knowledge-graph',
     buildStart() {
-      const result = validateGraph(graph as KnowledgeGraph, { projectIds: projects.map((p) => p.id) })
+      const result = validateGraph(graph as KnowledgeGraph, { projectIds: projects.map((p) => p.id), projects })
       if (!result.ok) this.error(`Knowledge graph is invalid:\n${result.errors.join('\n')}`)
     },
   }
@@ -42,6 +42,10 @@ export default defineConfig(({ mode, isSsrBuild }) => {
       assetsDir: 'assets',
       copyPublicDir: !isSsrBuild,
       emptyOutDir: true,
+      // three.js, R3F and Drei end up in one lazy shared chunk (loaded by src/three/CanvasHost.tsx), never in
+      // the main one; tests/bundle.test.ts checks that. A manual chunk group is NOT used on purpose: it pulls
+      // React in with it and makes the main chunk import three.js eagerly. three.js alone is ~650 kB minified.
+      chunkSizeWarningLimit: 1000,
     },
     server: {
       watch: usePolling ? { usePolling: true } : undefined,

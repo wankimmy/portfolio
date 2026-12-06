@@ -220,7 +220,8 @@ describe('voice', () => {
   })
 
   it('renders no self-rated proficiency numbers', () => {
-    expect(homeText).not.toMatch(/\b(95|92|93|88|97)\b/)
+    // the graph summary states its real edge count ("95 connections"): a count, not a score
+    expect(homeText).not.toMatch(/\b(95|92|93|88|97)\b(?! connections)/)
     expect(homeHtml).not.toMatch(/role="progressbar"|<progress|<meter/)
   })
 })

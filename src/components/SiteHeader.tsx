@@ -80,7 +80,8 @@ export function SiteHeader({ base }: { base: '' | '/' }) {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white">
       <div className="wrap flex h-16 items-center justify-between gap-6 lg:h-[4.5rem]">
-        <a href={`${base}#home`} className="text-base font-semibold tracking-tight text-navy">
+        {/* closes the mobile menu first: otherwise the page stays inert and lands mid-scroll, not at the top */}
+        <a href={`${base}#home`} onClick={closeFromLink} className="text-base font-semibold tracking-tight text-navy">
           {profile.name}
         </a>
 

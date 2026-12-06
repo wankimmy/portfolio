@@ -3,10 +3,12 @@ import { Stage, mobileStage } from '../components/Stage.tsx'
 import { contactLinks, contactSection } from '../content/contact.ts'
 import { profile } from '../content/profile.ts'
 import { sections } from '../content/sections.ts'
-import { REPLAY_EVENT } from '../store/ui.ts'
+import { REPLAY_EVENT, useUi } from '../store/ui.ts'
 
 /** Contact section and site footer in one landmark, as on the previous site (#contact). */
 export function Contact({ base }: { base: '' | '/' }) {
+  // only rendered once the 3D phase listens for the event (setMagicReady), so it is never a dead button
+  const magicReady = useUi((s) => s.magicReady)
   const replay = (): void => {
     window.dispatchEvent(new CustomEvent(REPLAY_EVENT))
   }
@@ -60,10 +62,12 @@ export function Contact({ base }: { base: '' | '/' }) {
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={replay} className="btn btn-secondary mt-6 min-h-11 px-4 text-sm">
-                <Icon name="sparkles" className="size-4 text-magic" />
-                Replay the magic
-              </button>
+              {magicReady && (
+                <button type="button" onClick={replay} className="btn btn-secondary mt-6 min-h-11 px-4 text-sm">
+                  <Icon name="sparkles" className="size-4 text-magic" />
+                  Replay the magic
+                </button>
+              )}
             </div>
           </div>
 

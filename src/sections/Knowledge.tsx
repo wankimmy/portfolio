@@ -1,9 +1,28 @@
 import { Stage } from '../components/Stage.tsx'
-import { graph, nodesByCategory } from '../knowledge/graph.ts'
+import type { MouseEvent } from 'react'
+import { KnowledgeGraph } from '../graph/KnowledgeGraph.tsx'
+import { focusReturn, useGraph } from '../graph/state.ts'
+import { nodesByCategory } from '../knowledge/graph.ts'
 
 /**
- * Knowledge Universe shell. The 3D graph mounts into [data-graph-stage] in a later phase; until then the
- * stage shows the real group counts, and the full list below is the accessible alternative to the graph.
+ * With JavaScript, a list item drives the same selection as the graph (camera and panel) instead of leaving
+ * the page; modifier clicks still open the node page. Without JavaScript it is a plain link to that page.
+ */
+function openFromList(e: MouseEvent<HTMLAnchorElement>, id: string): void {
+  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+  e.preventDefault()
+  focusReturn.el = e.currentTarget
+  useGraph.getState().select(id)
+  // phones: KnowledgeGraph already brings the stage top under the header, above the bottom sheet
+  if (!window.matchMedia('(min-width: 64rem)').matches) return
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  document.querySelector('[data-graph-stage]')?.scrollIntoView({ block: 'center', behavior: reduce ? 'instant' : 'smooth' })
+}
+
+/**
+ * Knowledge Universe: the interactive graph (src/graph/) and, below it, the grouped list. The list is the
+ * keyboard and no-WebGL path: every item selects the same node as the graph, and without JS it links to the
+ * node's own page.
  */
 export function Knowledge() {
   const groups = nodesByCategory()
@@ -29,31 +48,7 @@ export function Knowledge() {
           />
         </div>
 
-        <div
-          data-graph-stage
-          className="mt-12 flex aspect-[4/3] flex-col justify-center rounded-card bg-frost px-6 py-8 sm:aspect-[16/9] md:px-12 lg:aspect-[21/9]"
-          data-reveal
-        >
-          <p className="text-h3 text-navy">
-            {graph.nodes.length} topics, {graph.edges.length} connections
-          </p>
-          <p className="mt-2 max-w-xl text-sm text-navy">
-            Skills, tools, projects and roles, grouped below. Every topic has its own page with the topics it connects to.
-          </p>
-          <ul className="mt-6 flex flex-wrap gap-2" aria-label="Groups">
-            {groups.map(({ category, nodes }) => (
-              <li key={category.id}>
-                <a
-                  href={`#group-${category.id}`}
-                  className="inline-flex min-h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-medium text-navy shadow-clay transition-colors duration-200 hover:text-magic-deep"
-                >
-                  {category.label}
-                  <span className="text-slate">{nodes.length}</span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
+        <KnowledgeGraph />
 
         <div className="mt-16 grid gap-x-8 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
           {groups.map(({ category, nodes }) => (
@@ -65,7 +60,14 @@ export function Knowledge() {
               <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1">
                 {nodes.map((node) => (
                   <li key={node.id}>
-                    <a className="link inline-flex min-h-8 min-w-6 items-center justify-center text-sm" href={node.contentPath}>
+                    <a
+                      className="link inline-flex min-h-8 min-w-6 items-center justify-center text-sm"
+                      href={node.contentPath}
+                      data-graph-node={node.id}
+                      onClick={(e) => {
+                        openFromList(e, node.id)
+                      }}
+                    >
                       {node.label}
                     </a>
                   </li>

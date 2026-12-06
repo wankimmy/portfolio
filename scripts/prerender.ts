@@ -30,22 +30,37 @@ const NOT_SHIPPED_YET = ['models', 'textures', 'draco']
 const HEAD = /<!--head:start-->[\s\S]*?<!--head:end-->/
 const APP = '<!--app-->'
 
-const server = (await import(pathToFileURL(join(serverDir, 'entry-server.js')).href)) as ServerEntry
-const template = readFileSync(join(dist, 'index.html'), 'utf8')
-if (!HEAD.test(template) || !template.includes(APP)) throw new Error('index.html is missing the head or app placeholder')
-
-const pages = server.prerenderRoutes()
-for (const { route, file } of pages) {
-  const html = template.replace(HEAD, server.headFor(route)).replace(APP, server.render(route))
-  const out = join(dist, file)
-  mkdirSync(dirname(out), { recursive: true })
-  writeFileSync(out, html)
+/**
+ * One page's HTML from the built index.html. The replacements take functions, never strings: a string
+ * replacement would interpret `$&`, `$1` or `` $` `` found in a route's summary, title or JSON-LD.
+ */
+export function renderTemplate(template: string, head: string, app: string): string {
+  return template.replace(HEAD, () => head).replace(APP, () => app)
 }
 
-const indexable = pages.filter((p) => p.route.kind !== 'not-found').map((p) => p.path)
-writeFileSync(join(dist, 'sitemap.xml'), server.sitemapXml(indexable))
+async function main(): Promise<void> {
+  const server = (await import(pathToFileURL(join(serverDir, 'entry-server.js')).href)) as ServerEntry
+  const template = readFileSync(join(dist, 'index.html'), 'utf8')
+  if (!HEAD.test(template) || !template.includes(APP)) throw new Error('index.html is missing the head or app placeholder')
 
-for (const dir of NOT_SHIPPED_YET) rmSync(join(dist, dir), { recursive: true, force: true })
-rmSync(serverDir, { recursive: true, force: true })
+  const pages = server.prerenderRoutes()
+  for (const { route, file } of pages) {
+    const html = renderTemplate(template, server.headFor(route), server.render(route))
+    const out = join(dist, file)
+    mkdirSync(dirname(out), { recursive: true })
+    writeFileSync(out, html)
+  }
 
-console.log(`prerendered ${String(pages.length)} pages, sitemap with ${String(indexable.length)} urls`)
+  const indexable = pages.filter((p) => p.route.kind !== 'not-found').map((p) => p.path)
+  writeFileSync(join(dist, 'sitemap.xml'), server.sitemapXml(indexable))
+
+  for (const dir of NOT_SHIPPED_YET) rmSync(join(dist, dir), { recursive: true, force: true })
+  rmSync(serverDir, { recursive: true, force: true })
+
+  console.log(`prerendered ${String(pages.length)} pages, sitemap with ${String(indexable.length)} urls`)
+}
+
+// Importing this module (tests) must not build anything: only the CLI entry runs main.
+const entry = process.argv[1]
+if (entry && import.meta.url === pathToFileURL(entry).href) await main()
+

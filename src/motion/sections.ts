@@ -166,8 +166,9 @@ function knowledge(ctx: Ctx): void {
   const subtitle = one('#star-map header p:last-child')
   // the heading tracks in from the left (never from the right: no sideways overflow on phones)
   scrubFrom(ctx, [eyebrow, heading, subtitle], { opacity: 0, x: ctx.small ? -20 : -72 }, heading, { stagger: 0.1, end: 'top 50%' })
-  // the graph stage opens out: a soft clip-path reveal while it scales up
-  const stage = one('[data-graph-stage]')
+  // the graph stage opens out: a soft clip-path reveal while it scales up. Only its frost background moves:
+  // a transform or clip on the stage itself would trap the graph shell under the WebGL canvas (src/three/README.md)
+  const stage = one('[data-graph-bg]')
   if (stage) {
     gsap.fromTo(
       stage,

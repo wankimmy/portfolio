@@ -50,17 +50,3 @@ export const about = {
   /** The current employer is never named (owner rule). */
   currentRole: 'Software Tech Lead · Confidential (property company)',
 } as const
-
-/**
- * The owner's own 0-100 ratings from the previous "character sheet".
- * NOT rendered: brief section 14 forbids proficiency percentages without a source.
- * Kept here so the facts are not lost; see docs/revamp/reports/foundation-migration.md.
- */
-export const selfAssessment = [
-  { label: 'Backend', value: 95 },
-  { label: 'Frontend', value: 92 },
-  { label: 'Architecture', value: 90 },
-  { label: 'Code review', value: 93 },
-  { label: 'Team leading', value: 88 },
-  { label: 'Shipping on time', value: 97 },
-] as const

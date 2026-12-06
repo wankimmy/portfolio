@@ -26,6 +26,9 @@ tools/Hunyuan3D-2/
 art/ref/
 art/renders/_preview/
 
+# Perf build (npm run build:perf), measurement only
+dist-perf/
+
 # Playwright output
 test-results/
 playwright-report/

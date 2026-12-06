@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": ">=24.2"
   },
   "scripts": {
     "dev": "vite",
@@ -14,13 +14,21 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "e2e": "playwright test",
-    "import:obsidian": "node scripts/import-obsidian.ts"
+    "import:obsidian": "node scripts/import-obsidian.ts",
+    "graph:layout": "node scripts/build-graph-layout.ts",
+    "build:perf": "vite build --mode perf --outDir dist-perf"
   },
   "dependencies": {
+    "@react-three/drei": "10.7.9",
+    "@react-three/fiber": "9.8.2",
+    "d3-force-3d": "3.0.6",
+    "fuse.js": "7.5.0",
     "gsap": "3.15.1",
     "lenis": "1.3.30",
+    "r3f-forcegraph": "1.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "three": "0.187.0",
     "zustand": "5.1.0"
   },
   "devDependencies": {
@@ -30,6 +38,7 @@
     "@types/node": "24.19.4",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
     "@vitejs/plugin-react": "6.3.1",
     "eslint": "9.39.5",
     "eslint-plugin-jsx-a11y": "6.10.2",
@@ -41,5 +50,9 @@
     "vite": "8.4.1",
     "vitest": "5.1.2",
     "yaml": "2.9.1"
+  },
+  "overrides": {
+    "three-forcegraph": "1.43.6",
+    "d3-force-3d": "3.0.6"
   }
 }

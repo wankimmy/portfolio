@@ -1,0 +1,222 @@
+/**
+ * Knowledge detail panel: a semantic <aside> with a heading. Desktop: a column beside the graph viewport
+ * (so the canvas never draws under it). Mobile: a bottom sheet with a drag handle, at most 56svh, scrolling
+ * inside (data-lenis-prevent). Focus moves to the heading on open; the caller returns it on close.
+ */
+import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { Icon } from '../components/Icon.tsx'
+import { projects } from '../content/projects.ts'
+import { categoryLabel, getNode, neighbours, type Neighbour } from '../knowledge/graph.ts'
+import { publicEdgeNote, type KnowledgeNode } from '../knowledge/schema.ts'
+import { CATEGORY_COLOR } from './palette.ts'
+import { useGraph } from './state.ts'
+import { nodePageUrl } from './url.ts'
+
+const TYPE_LABEL: Record<KnowledgeNode['type'], string> = {
+  technology: 'Technology',
+  concept: 'Concept',
+  project: 'Project',
+  experience: 'Experience',
+  service: 'Service',
+  note: 'Public note',
+}
+
+const GROUPS: { title: string; types: KnowledgeNode['type'][] }[] = [
+  { title: 'Related concepts', types: ['concept', 'note', 'service'] },
+  { title: 'Technologies', types: ['technology'] },
+  { title: 'Projects', types: ['project'] },
+  { title: 'Experience', types: ['experience'] },
+]
+
+/** Plain words for the source references stored on each node. */
+export function sourceLabel(ref: string): string {
+  const [kind = '', rest = ''] = ref.split(':')
+  const [area = '', anchor] = rest.split('#')
+  if (kind === 'content') {
+    if (area === 'projects' && anchor) return `Project: ${projects.find((p) => p.id === anchor)?.name ?? anchor}`
+    const names: Record<string, string> = {
+      skills: 'Skills section',
+      services: 'Services section',
+      experience: 'Experience section',
+      pricing: 'Pricing section',
+      certificates: 'Certificates section',
+    }
+    return names[area] ?? `${area} section`
+  }
+  if (kind === 'legacy') return 'Previous version of this site (graph data)'
+  if (kind === 'repo') return 'This site’s source code'
+  if (kind === 'note' || kind === 'obsidian') return 'Public learning note'
+  return ref
+}
+
+function NeighbourList({ items }: { items: Neighbour[] }) {
+  const select = useGraph((s) => s.select)
+  return (
+    <ul className="mt-2 space-y-1">
+      {items.map(({ node, edge }) => (
+        <li key={node.id}>
+          <button
+            type="button"
+            className="group flex min-h-11 w-full items-start gap-3 rounded-inner px-2 py-2 text-left transition-colors duration-150 hover:bg-frost focus-visible:bg-frost"
+            onClick={() => {
+              select(node.id)
+            }}
+          >
+            <span aria-hidden="true" className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: CATEGORY_COLOR[node.category] }} />
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-navy group-hover:text-magic-deep">{node.label}</span>
+              {publicEdgeNote(edge) !== null && <span className="block text-xs text-slate">{publicEdgeNote(edge)}</span>}
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-6">
+      <h4 className="text-xs font-medium tracking-[0.08em] text-slate uppercase">{title}</h4>
+      {children}
+    </section>
+  )
+}
+
+export function DetailPanel({ id, variant, onClose }: { id: string; variant: 'side' | 'sheet'; onClose: () => void }) {
+  const node = getNode(id)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const sheet = useRef<HTMLElement>(null)
+  const canGoBack = useGraph((s) => s.stack.length > 0)
+  const back = useGraph((s) => s.back)
+
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true })
+  }, [id])
+
+  if (!node) return null
+  const links = neighbours(node.id)
+  const related = projects.filter((p) => node.relatedProjectIds.includes(p.id))
+  const titleId = `graph-panel-title-${variant}`
+
+  // mobile: drag the handle down to close
+  const onHandleDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
+    const el = sheet.current
+    if (!el) return
+    const startY = e.clientY
+    let dy = 0
+    e.currentTarget.setPointerCapture(e.pointerId)
+    const move = (ev: PointerEvent): void => {
+      dy = Math.max(0, ev.clientY - startY)
+      el.style.transform = `translateY(${String(dy)}px)`
+    }
+    const up = (): void => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+      el.style.transform = ''
+      if (dy > 80) onClose()
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+  }
+
+  const shell =
+    variant === 'side'
+      ? 'graph-panel relative flex h-full w-[22rem] shrink-0 flex-col border-l border-line bg-white xl:w-[24rem]'
+      : 'graph-sheet fixed inset-x-0 bottom-0 flex max-h-[56svh] flex-col rounded-t-card bg-white shadow-clay-lg ring-1 ring-line'
+
+  return (
+    <aside ref={sheet} aria-labelledby={titleId} className={shell} data-testid={`graph-panel-${variant}`}>
+      {variant === 'sheet' && (
+        <div
+          className="flex h-6 shrink-0 cursor-grab touch-none items-center justify-center"
+          onPointerDown={onHandleDown}
+          aria-hidden="true"
+          data-testid="graph-sheet-handle"
+        >
+          <span className="h-1.5 w-10 rounded-full bg-line" />
+        </div>
+      )}
+      <div className={`flex shrink-0 items-center justify-between gap-2 px-5 ${variant === 'side' ? 'pt-4' : 'pt-1'}`}>
+        <button
+          type="button"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-navy transition-colors hover:bg-frost disabled:text-slate disabled:hover:bg-transparent"
+          onClick={back}
+          disabled={!canGoBack}
+        >
+          <Icon name="arrowLeft" className="size-4" />
+          Back
+        </button>
+        <button
+          type="button"
+          className="inline-flex size-11 items-center justify-center rounded-full text-navy transition-colors hover:bg-frost"
+          onClick={onClose}
+          aria-label="Close details"
+        >
+          <Icon name="close" className="size-5" />
+        </button>
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-2 pb-6" data-lenis-prevent>
+        <p className="flex items-center gap-2 text-xs font-medium tracking-[0.08em] text-magic-deep uppercase">
+          <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: CATEGORY_COLOR[node.category] }} />
+          {categoryLabel(node.category)} · {TYPE_LABEL[node.type]}
+        </p>
+        <h3 id={titleId} ref={heading} tabIndex={-1} className="mt-2 text-h3 outline-none">
+          {node.label}
+        </h3>
+        <p className="mt-3 text-sm text-navy">{node.summary}</p>
+        {node.details?.map((p, i) => (
+          <p key={`${node.id}-${String(i)}`} className="mt-2 text-sm text-slate">
+            {p}
+          </p>
+        ))}
+        {node.usedIn && node.usedIn.length > 0 && (
+          <p className="mt-3 text-sm text-slate">
+            <span className="font-medium text-navy">Used in:</span> {node.usedIn.join(', ')}
+          </p>
+        )}
+
+        {links.length === 0 && <p className="mt-6 text-sm text-slate">No connections with a stated reason yet.</p>}
+        {GROUPS.map((g) => {
+          const items = links.filter((l) => g.types.includes(l.node.type))
+          return items.length > 0 ? (
+            <Section key={g.title} title={`${g.title} (${String(items.length)})`}>
+              <NeighbourList items={items} />
+            </Section>
+          ) : null
+        })}
+
+        {related.length > 0 && (
+          <Section title="On this site">
+            <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              {related.map((p) => (
+                <li key={p.id}>
+                  <a className="link inline-flex min-h-8 items-center text-sm" href={`/#project-${p.id}`}>
+                    {p.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        {node.sourceReferences.length > 0 && (
+          <Section title="Sources">
+            <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-slate">
+              {[...new Set(node.sourceReferences.map(sourceLabel))].map((s) => (
+                <li key={s}>{s}</li>
+              ))}
+            </ul>
+          </Section>
+        )}
+
+        <a className="btn btn-secondary mt-8 w-full justify-center" href={nodePageUrl(node.id)}>
+          Open the full page
+          <Icon name="arrowUpRight" className="size-4" />
+        </a>
+      </div>
+    </aside>
+  )
+}

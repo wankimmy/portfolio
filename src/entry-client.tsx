@@ -12,8 +12,8 @@ if (container) {
       <App route={resolveRoute(window.location.pathname)} />
     </StrictMode>
   )
-  // prerendered pages hydrate; the dev server serves an empty root and renders from scratch
-  if (container.hasChildNodes()) hydrateRoot(container, app)
+  // prerendered pages hydrate; the dev server serves <!--app--> in the root, which is not an element
+  if (container.firstElementChild) hydrateRoot(container, app)
   else createRoot(container).render(app)
 }
 
