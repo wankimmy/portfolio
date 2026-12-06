@@ -5,6 +5,7 @@ import { HomePage } from './pages/HomePage.tsx'
 import { KnowledgeNodePage } from './pages/KnowledgeNodePage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import type { Route } from './routes.ts'
+import { MagicHost } from './magic/MagicHost.tsx'
 import { CanvasHost } from './three/CanvasHost.tsx'
 
 export function App({ route }: { route: Route }) {
@@ -16,6 +17,7 @@ export function App({ route }: { route: Route }) {
       {route.kind === 'home' ? <HomePage /> : node ? <KnowledgeNodePage node={node} /> : <NotFoundPage />}
       <ChatWidget />
       {/* the one persistent WebGL canvas (src/three/README.md); only the home page has 3D content */}
+      {route.kind === 'home' && <MagicHost />}
       {route.kind === 'home' && <CanvasHost />}
     </>
   )

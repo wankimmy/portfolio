@@ -11,6 +11,16 @@ import { defineConfig } from '@playwright/test'
 const PORT = 4173
 /** Point at an already running server (another preview, or the nginx container) instead of starting one. */
 const external = process.env.PREVIEW_URL
+const baseURL = external ?? `http://127.0.0.1:${String(PORT)}`
+
+/**
+ * Every spec runs as a returning visitor (the first-visit intro already seen), so the white intro layer never
+ * sits over the page they test. e2e/magic.spec.ts clears this to test the first visit.
+ */
+export const RETURNING_VISITOR = {
+  cookies: [],
+  origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: 'magic:intro-seen', value: '1' }] }],
+}
 
 export default defineConfig({
   testDir: 'e2e',
@@ -20,7 +30,8 @@ export default defineConfig({
   reporter: [['list']],
   outputDir: 'test-results',
   use: {
-    baseURL: external ?? `http://127.0.0.1:${String(PORT)}`,
+    baseURL,
+    storageState: RETURNING_VISITOR,
     channel: 'msedge',
     headless: true,
     trace: 'retain-on-failure',

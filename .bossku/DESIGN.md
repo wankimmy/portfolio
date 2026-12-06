@@ -79,8 +79,23 @@ Every section has one `[data-stage="<section-id>"][data-stage-side="left|right|c
 Below lg it sits in the section's top padding (`absolute top-5`, 4.5rem tall), so it never covers or pushes text.
 From lg it is a grid column. Each holds a soft `stage-floor` glow, a hint of where a character will stand. The hero
 stage shows `public/images/fallback/dragon-hero.webp` when that file exists at build time (`__HERO_FALLBACK__`),
-otherwise an empty fixed-ratio box. No 3D assets load in this phase (`dist/models`, `textures`, `draco` are removed
-after the build).
+otherwise an empty fixed-ratio box.
+
+## Magic layer (Phase 5, `src/magic/`)
+
+- Frosty (the 3D dragon) stands in the active section's stage box, feet inside it, never over text, the header
+  or the graph's controls and panel. The static hero image and the `stage-floor` glow hide once it is live
+  (`html.magic-live`); every fallback (no WebGL, Save-Data, low tier, a model that fails) keeps them.
+- Per section: hero sits right; About sits and sometimes yawns; Experience looks at the milestones; Skills reads
+  its spellbook; Knowledge breathes ice once and looks at the graph (hidden in explore, fullscreen and the phone
+  sheet, smaller beside the desktop panel); Projects peeks and looks at the hovered card; Services, Pricing and
+  Certificates gesture; Contact stretches and sleeps, and wakes on link hover or when the visitor scrolls back.
+- Travel: walk or run for short sideways hops (gait rate matched to the root speed), short flights across the
+  screen, fades under reduced motion, a shrink-and-grow pop on phones. No pinning; scrolling is never held.
+- First visit on desktop: a white intro layer with the wizard, "Click to begin the magic." and a visible "Skip
+  intro". Phones get no automatic intro; "Replay the magic" (Contact) plays it on demand.
+- Shipped models: dragon, dragon-mobile, wizard, wizard-mobile, staff, spellbook (`scripts/prerender.ts`
+  removes everything else from `dist/models`).
 
 ## Motion
 

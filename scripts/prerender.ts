@@ -4,7 +4,7 @@
  * Pattern: https://vite.dev/guide/ssr (pre-rendering / SSG).
  * Run: node scripts/prerender.ts (Node 24 strips the types).
  */
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -21,11 +21,13 @@ const root = resolve(import.meta.dirname, '..')
 const dist = join(root, 'dist')
 const serverDir = join(root, 'dist-ssr')
 
+/** public/ folders nothing references (the old v6 Draco decoder): kept out of the deployable dist/. */
+const NOT_SHIPPED = ['draco']
 /**
- * public/ folders only the 3D phase uses. Nothing references them yet, so they stay out of the
- * deployable dist/ (the files themselves stay in public/, owned by the character workers).
+ * The models the magic layer loads (src/magic/MagicRig.ts). Everything else in public/models is a v6 leftover
+ * (creatures, the old hero dragon) and stays out of dist/ (the files themselves stay in public/).
  */
-const NOT_SHIPPED_YET = ['models', 'textures', 'draco']
+export const SHIPPED_MODELS = ['dragon.glb', 'dragon-mobile.glb', 'wizard.glb', 'wizard-mobile.glb', 'staff.glb', 'spellbook.glb']
 
 const HEAD = /<!--head:start-->[\s\S]*?<!--head:end-->/
 const APP = '<!--app-->'
@@ -54,7 +56,11 @@ async function main(): Promise<void> {
   const indexable = pages.filter((p) => p.route.kind !== 'not-found').map((p) => p.path)
   writeFileSync(join(dist, 'sitemap.xml'), server.sitemapXml(indexable))
 
-  for (const dir of NOT_SHIPPED_YET) rmSync(join(dist, dir), { recursive: true, force: true })
+  for (const dir of NOT_SHIPPED) rmSync(join(dist, dir), { recursive: true, force: true })
+  const models = join(dist, 'models')
+  if (existsSync(models)) {
+    for (const entry of readdirSync(models)) if (!SHIPPED_MODELS.includes(entry)) rmSync(join(models, entry), { recursive: true, force: true })
+  }
   rmSync(serverDir, { recursive: true, force: true })
 
   console.log(`prerendered ${String(pages.length)} pages, sitemap with ${String(indexable.length)} urls`)

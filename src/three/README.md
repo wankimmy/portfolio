@@ -19,6 +19,11 @@ copy of the GPU state.
   900 px of the viewport), and never before `load` plus an idle callback. A visitor who never scrolls near 3D
   content never downloads three.js. Idle-loading it on every visit cost up to ~700 ms of Lighthouse blocking
   time on mobile (docs/revamp/reports/graph-performance.md).
+- The magic layer (`src/magic/`, Phase 5) is the other client. `MagicHost` (main chunk) asks for the canvas:
+  on desktop at `load` when the first-visit intro waits, else at `load` plus idle; on phones and touch screens
+  (< 64rem or a coarse pointer) only after the first scroll, touch or key press, and the WebGL probe waits for that
+  too (owner decision 2026-12-06: Lighthouse mobile went from 69-74 to 96-100). Save-Data, a low tier or no WebGL:
+  the static hero image, nothing 3D downloads.
 - `canUse3D()` false: status `unavailable`. Load or render error: status `error` (ErrorBoundary, WebGL
   context lost). In both cases the canvas unmounts and features show their DOM fallback.
 - Status flow: `idle` -> `loading` -> `ready`, or `unavailable` / `error`. Features read `useQuality((s) => s.canvas)`.
@@ -50,6 +55,13 @@ The canvas sits between a feature's background and its controls:
 | Mobile detail sheet (`[data-graph-sheet]`) | 35 |
 | Site header | 40 |
 | Fullscreen: frost backdrop 43, canvas 44 (`html.graph-fullscreen`), shell 45, sheet 48 | 43-48 |
+| First-visit intro: white layer 60, canvas 61 (`html.magic-intro`), intro controls 62 | 60-62 |
+
+The magic layer is not a Drei view: `MagicScene` renders its own scene as one more full-viewport pass after the
+views (useFrame priority 2, `autoClear` off, scissor off, depth cleared), with an orthographic camera in CSS
+pixels. The dragon's place comes from the live `[data-stage]` box rectangles every frame, so it never needs its
+own DOM box. Its clicks are a raycast from a window `pointerdown` listener, only inside the dragon's screen box and
+never on links, buttons or inputs.
 
 **A stage must not create a stacking context** (no `transform`, `filter`, `clip-path`, `opacity < 1`,
 `will-change` on the stage element itself): that traps its controls under the canvas. Animate the background
@@ -64,6 +76,10 @@ layer instead (`src/motion/sections.ts` reveals `[data-graph-bg]`, not `[data-gr
   so views stay glued to their DOM boxes during scroll (Lenis scrolls the window, so it fires these events).
 - Features report visibility with `setViewVisible(key, on)` from an IntersectionObserver. Off-screen means no
   frames at all.
+- The magic pass registers as the `magic` view and asks for the next frame only while something moves (the dragon
+  in view, a travel, particles, the intro). After 20 s without input, with the dragon only breathing, it asks
+  through an 18 ms timeout (about 30 fps). Hidden tabs get no frames (rAF stops); a long gap is clamped to 1/20 s
+  so animations never jump.
 - Auto-rotate stops when the tab is hidden, the view is off screen, the visitor hovers, drags or selects, and
   under `prefers-reduced-motion` (where the control is not shown).
 

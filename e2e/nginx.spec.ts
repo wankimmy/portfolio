@@ -76,6 +76,10 @@ test('the page renders with the CSP on (no blocked scripts or styles)', async ({
   page.on('console', (msg) => {
     if (/Content Security Policy|Refused to/i.test(msg.text())) violations.push(msg.text())
   })
+  // a returning visitor (this origin is not the preview origin the config's storage state names)
+  await page.addInitScript(() => {
+    localStorage.setItem('magic:intro-seen', '1')
+  })
   await page.goto(`${base}/`)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Safwan Hakim')
   await page.getByRole('button', { name: /Chat with Safwan/ }).click()
@@ -88,4 +92,21 @@ test('the page renders with the CSP on (no blocked scripts or styles)', async ({
   await page.waitForTimeout(1500)
   expect(await page.locator('#about h2 [aria-hidden="true"], #about h2 div').count()).toBeGreaterThan(0) // SplitText ran
   expect(violations).toEqual([])
+})
+
+test('the magic layer runs under the CSP: models decode (Meshopt WASM, blob textures) and the intro plays', async ({ page }) => {
+  const violations: string[] = []
+  page.on('console', (msg) => {
+    if (/Content Security Policy|Refused to/i.test(msg.text())) violations.push(msg.text())
+  })
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto(`${base}/?debug=magic`)
+  await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+  await page.locator('[data-magic-wizard]').click()
+  const phase = () => page.evaluate(() => (window as unknown as { __magic: { phase: string } }).__magic.phase)
+  await expect.poll(phase, { timeout: 20_000 }).toBe('live')
+  expect(violations).toEqual([])
+  expect(errors).toEqual([])
 })

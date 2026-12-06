@@ -86,6 +86,8 @@ for (const vp of VIEWPORTS) {
     if (vp.mobile) {
       // the sheet over the page, opened from search
       await search.fill('Docker')
+      // the listbox renders its match before Enter can choose it (a race under parallel load)
+      await expect(page.getByRole('option', { name: /^Docker/ }).first()).toBeVisible()
       await search.press('Enter')
       await expect(page.getByTestId('graph-panel-sheet')).toBeVisible()
       await page.waitForTimeout(1400)

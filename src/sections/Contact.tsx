@@ -3,12 +3,16 @@ import { Stage, mobileStage } from '../components/Stage.tsx'
 import { contactLinks, contactSection } from '../content/contact.ts'
 import { profile } from '../content/profile.ts'
 import { sections } from '../content/sections.ts'
+import { useReducedMotion } from '../magic/prefs.ts'
 import { REPLAY_EVENT, useUi } from '../store/ui.ts'
 
 /** Contact section and site footer in one landmark, as on the previous site (#contact). */
 export function Contact({ base }: { base: '' | '/' }) {
-  // only rendered once the 3D phase listens for the event (setMagicReady), so it is never a dead button
+  // offered only while the 3D layer listens for the event (setMagicReady) and motion is allowed: the summoning
+  // is a flight, and under reduced motion there is no intro, so the button would do nothing
   const magicReady = useUi((s) => s.magicReady)
+  const reduced = useReducedMotion()
+  const offered = magicReady && !reduced
   const replay = (): void => {
     window.dispatchEvent(new CustomEvent(REPLAY_EVENT))
   }
@@ -62,12 +66,18 @@ export function Contact({ base }: { base: '' | '/' }) {
                   </li>
                 ))}
               </ul>
-              {magicReady && (
-                <button type="button" onClick={replay} className="btn btn-secondary mt-6 min-h-11 px-4 text-sm">
-                  <Icon name="sparkles" className="size-4 text-magic" />
-                  Replay the magic
-                </button>
-              )}
+              {/* its space is kept from the first paint (no late layout shift at the page end); until the 3D
+                  layer is ready it is invisible, so it is out of the tab order and the accessibility tree */}
+              <button
+                type="button"
+                onClick={replay}
+                disabled={!offered}
+                aria-hidden={!offered || undefined}
+                className={`btn btn-secondary mt-6 min-h-11 px-4 text-sm ${offered ? '' : 'invisible'}`}
+              >
+                <Icon name="sparkles" className="size-4 text-magic" />
+                Replay the magic
+              </button>
             </div>
           </div>
 

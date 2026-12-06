@@ -9,6 +9,8 @@ COPY index.html vite.config.ts tsconfig.json eslint.config.js ./
 COPY src ./src
 COPY scripts ./scripts
 COPY tests ./tests
+# tests/magic-logic.test.ts checks the dragon choreography against the animation manifest (clip names, root speeds).
+COPY art/manifest/animations.json ./art/manifest/animations.json
 # tests/content.test.tsx checks the facts against the Phase 1 audit, so the gate needs it in the image.
 COPY docs/revamp/audit/content-inventory.md ./docs/revamp/audit/content-inventory.md
 COPY public ./public

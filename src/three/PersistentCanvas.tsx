@@ -5,9 +5,14 @@
  */
 import { View } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { ErrorBoundary } from '../components/ErrorBoundary.tsx'
+import { useMagic } from '../store/magic.ts'
 import { dprFor, FpsProbe, useQuality } from '../store/quality.ts'
 import { anyViewVisible } from './registry.ts'
+
+/** The wizard and the dragon (src/magic/): its own lazy chunk, sharing this chunk's three.js. */
+const MagicScene = lazy(() => import('../magic/MagicScene.tsx'))
 
 /**
  * Views render with a scissor and turn off R3F's automatic render, so nothing clears the parts of the
@@ -53,6 +58,7 @@ function FpsMonitor() {
 
 export default function PersistentCanvas() {
   const tier = useQuality((s) => s.tier)
+  const magicOn = useMagic((s) => s.phase !== 'off' && s.phase !== 'fallback')
   const setCanvas = useQuality((s) => s.setCanvas)
   // antialias is fixed when the context is created, so it follows the first tier only
   const [antialias] = useState(() => tier !== 'low')
@@ -82,6 +88,19 @@ export default function PersistentCanvas() {
       <ScrollSync />
       <FpsMonitor />
       <View.Port />
+      {magicOn && (
+        // a magic-layer failure falls back to the static dragon image; the graph keeps the canvas
+        <ErrorBoundary
+          onError={() => {
+            useMagic.getState().setIntro(false)
+            useMagic.getState().setPhase('fallback')
+          }}
+        >
+          <Suspense fallback={null}>
+            <MagicScene />
+          </Suspense>
+        </ErrorBoundary>
+      )}
     </Canvas>
   )
 }

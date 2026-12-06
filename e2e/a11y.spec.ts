@@ -2,6 +2,7 @@
  * Keyboard and screen-reader behaviour of the two overlays: the chat dialog and the mobile menu.
  * Runs against the built pages (`vite preview` or the nginx image).
  */
+import { disableWebGL } from './helpers.ts'
 import { expect, test } from '@playwright/test'
 
 /** A streaming NDJSON reply that stays open, so the test can press keys mid-stream. */
@@ -92,8 +93,15 @@ test.describe('mobile menu', () => {
 })
 
 test.describe('no dead controls', () => {
-  test('"Replay the magic" is not rendered before the 3D phase can handle it', async ({ page }) => {
+  test('"Replay the magic" is not offered when the 3D layer cannot run (no WebGL): invisible, disabled, out of the tab order', async ({ page }) => {
+    // with the 3D layer up it appears and works: e2e/magic.spec.ts
+    await disableWebGL(page)
     await page.goto('/')
+    await page.waitForTimeout(3000)
     await expect(page.getByRole('button', { name: 'Replay the magic' })).toHaveCount(0)
+    // its space is kept (no late layout shift), but nothing can reach it
+    const hidden = page.locator('#contact button', { hasText: 'Replay the magic' })
+    await expect(hidden).toBeHidden()
+    await expect(hidden).toBeDisabled()
   })
 })

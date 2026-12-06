@@ -8,6 +8,7 @@
  */
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { ErrorBoundary } from '../components/ErrorBoundary.tsx'
+import { useMagic } from '../store/magic.ts'
 import { useQuality } from '../store/quality.ts'
 import { canUse3D } from './capability.ts'
 
@@ -26,6 +27,11 @@ export function CanvasHost() {
       if (!cancelled) setStart(true)
     }
     const idle = (): void => {
+      // the first-visit intro is waiting on screen: start at load, not at idle
+      if (useMagic.getState().introOpen) {
+        begin()
+        return
+      }
       if (typeof window.requestIdleCallback === 'function') idleId = window.requestIdleCallback(begin, { timeout: 4000 })
       else idleId = setTimeout(begin, 1500) as unknown as number
     }

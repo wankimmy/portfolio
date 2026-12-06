@@ -29,7 +29,7 @@ describe('prerender template', () => {
 })
 
 describe('Replay the magic', () => {
-  it('is off by default, so Contact does not render the button (e2e checks the built page)', () => {
+  it('is off by default, so the Contact button stays invisible and disabled (e2e checks the built page)', () => {
     expect(useUi.getInitialState().magicReady).toBe(false)
     useUi.setState({ magicReady: false })
     expect(useUi.getState().magicReady).toBe(false)

@@ -159,7 +159,8 @@ export function ChatWidget() {
   }
 
   return (
-    <div className="fixed right-4 bottom-4 z-30 flex flex-col items-end gap-3 md:right-6 md:bottom-6" data-inert-when-menu>
+    // data-magic-avoid: the 3D dragon is never drawn over it (src/magic/MagicRig.ts)
+    <div className="fixed right-4 bottom-4 z-30 flex flex-col items-end gap-3 md:right-6 md:bottom-6" data-inert-when-menu data-magic-avoid>
       <div
         id="chat-panel"
         role="dialog"

@@ -1,0 +1,198 @@
+/**
+ * The magic layer's pure logic: state priorities, the idle scheduler, stage layout and travel planning, and
+ * the first-visit flag. The browser behaviour is in e2e/magic.spec.ts.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { anchorIn, behaviourFor, maxStep, MODEL_HEIGHT, pickActive, planTravel, ROOT_SPEED, STAGE_BEHAVIOUR } from '../src/magic/choreography.ts'
+import { DRAGON_IDLES, IdleBehaviourScheduler } from '../src/magic/IdleBehaviourScheduler.ts'
+import { CharacterStateMachine, Priority } from '../src/magic/StateMachine.ts'
+import { sections } from '../src/content/sections.ts'
+import manifest from '../art/manifest/animations.json' with { type: 'json' }
+
+describe('CharacterStateMachine (brief section 12 priority order)', () => {
+  it('a more important activity takes over; a less important one is refused', () => {
+    const m = new CharacterStateMachine()
+    expect(m.request({ name: 'idle:Yawn', priority: Priority.Idle })).toBe(true)
+    expect(m.request({ name: 'arrive:about', priority: Priority.Section })).toBe(true)
+    expect(m.request({ name: 'pet', priority: Priority.Interaction })).toBe(true)
+    expect(m.request({ name: 'travel', priority: Priority.Scroll })).toBe(true)
+    expect(m.request({ name: 'pet', priority: Priority.Interaction })).toBe(false)
+    expect(m.request({ name: 'idle:Wave', priority: Priority.Idle })).toBe(false)
+    expect(m.request({ name: 'summon', priority: Priority.Critical })).toBe(true)
+    expect(m.request({ name: 'travel', priority: Priority.Scroll })).toBe(false)
+    expect(m.current?.name).toBe('summon')
+  })
+
+  it('a new scroll move replaces the previous one; interactions and idles never cut their own kind', () => {
+    const m = new CharacterStateMachine()
+    m.request({ name: 'travel', priority: Priority.Scroll })
+    expect(m.request({ name: 'travel', priority: Priority.Scroll })).toBe(true)
+    m.clear()
+    m.request({ name: 'react', priority: Priority.Interaction })
+    expect(m.request({ name: 'sneeze', priority: Priority.Interaction })).toBe(false)
+    m.clear()
+    m.request({ name: 'idle:Yawn', priority: Priority.Idle })
+    expect(m.request({ name: 'idle:Wave', priority: Priority.Idle })).toBe(false)
+  })
+
+  it('a stale finish (already replaced) is ignored; listeners see every change', () => {
+    const m = new CharacterStateMachine()
+    const seen: string[] = []
+    m.onChange((next) => seen.push(next?.name ?? 'none'))
+    m.request({ name: 'travel', priority: Priority.Scroll })
+    m.request({ name: 'summon', priority: Priority.Critical })
+    m.finish('travel')
+    expect(m.current?.name).toBe('summon')
+    m.finish('summon')
+    expect(m.current).toBeNull()
+    expect(seen).toEqual(['travel', 'summon', 'none'])
+  })
+})
+
+describe('IdleBehaviourScheduler', () => {
+  /** a seeded random source (mulberry32) */
+  const seeded = (seed: number) => () => {
+    seed |= 0
+    seed = (seed + 0x6d2b79f5) | 0
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+
+  it('waits a random gap between behaviours and respects every cooldown', () => {
+    const s = new IdleBehaviourScheduler(DRAGON_IDLES, { rng: seeded(7), gap: [4, 9] })
+    const played: { name: string; t: number }[] = []
+    for (let t = 0; t < 3600; t += 0.25) {
+      const pick = s.next(t)
+      if (pick) played.push({ name: pick, t })
+    }
+    expect(played.length).toBeGreaterThan(300)
+    for (let i = 1; i < played.length; i++) expect(played[i]!.t - played[i - 1]!.t).toBeGreaterThanOrEqual(4)
+    for (const entry of DRAGON_IDLES) {
+      const times = played.filter((p) => p.name === entry.name).map((p) => p.t)
+      for (let i = 1; i < times.length; i++) expect(times[i]! - times[i - 1]!).toBeGreaterThanOrEqual(entry.cooldown)
+    }
+  })
+
+  it('yawns and stretches are rare', () => {
+    const s = new IdleBehaviourScheduler(DRAGON_IDLES, { rng: seeded(11), gap: [7, 14] })
+    const counts: Record<string, number> = {}
+    for (let t = 0; t < 7200; t += 0.25) {
+      const pick = s.next(t)
+      if (pick) counts[pick] = (counts[pick] ?? 0) + 1
+    }
+    const total = Object.values(counts).reduce((a, b) => a + b, 0)
+    expect((counts.Yawn ?? 0) / total).toBeLessThan(0.1)
+    expect((counts.Stretch ?? 0) / total).toBeLessThan(0.08)
+    expect(counts.LookAround ?? 0).toBeGreaterThan(counts.Yawn ?? 0)
+  })
+
+  it('a section boost changes the odds and a zero weight excludes a behaviour', () => {
+    const s = new IdleBehaviourScheduler(DRAGON_IDLES, { rng: seeded(3), gap: [1, 1] })
+    for (let t = 1; t < 2000; t += 1) expect(['Yawn', 'Stretch']).not.toContain(s.next(t, { Yawn: 0, Stretch: 0 }))
+  })
+
+  it('defer() pushes the next pick out (an interaction just happened)', () => {
+    const s = new IdleBehaviourScheduler(DRAGON_IDLES, { rng: () => 0, gap: [2, 2] })
+    s.defer(0, 30)
+    expect(s.next(10)).toBeNull()
+    expect(s.next(31)).not.toBeNull()
+  })
+})
+
+describe('choreography', () => {
+  const vp = { width: 1440, height: 900, header: 64 }
+  const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height })
+
+  it('every page section has a behaviour, and every clip it names exists in the manifest', () => {
+    const clips = new Set(manifest.dragon.clips.map((c) => c.name))
+    for (const s of sections) expect(STAGE_BEHAVIOUR[s.id], s.id).toBeDefined()
+    for (const b of Object.values(STAGE_BEHAVIOUR)) for (const clip of b.arrive ?? []) expect(clips.has(clip), clip).toBe(true)
+    expect(behaviourFor('contact').rest).toBe('sleep')
+    expect(behaviourFor('tech').rest).toBe('read')
+  })
+
+  it('root speeds match the manifest (no foot sliding)', () => {
+    expect(ROOT_SPEED.Walk).toBe(manifest.dragon.root_speed_mps.Walk)
+    expect(ROOT_SPEED.Run).toBe(manifest.dragon.root_speed_mps.Run)
+  })
+
+  it('the active stage is the last section whose top passed 45% of the viewport', () => {
+    const list = [
+      { id: 'home', top: -900 },
+      { id: 'about', top: 300 },
+      { id: 'experience', top: 1400 },
+    ]
+    expect(pickActive(list, vp)).toBe('about')
+    expect(pickActive([{ id: 'home', top: 0 }, { id: 'about', top: 800 }], vp)).toBe('home')
+  })
+
+  it('a dragon always stands inside its stage box, sized to fit, on its side', () => {
+    for (const box of [rect(40, 100, 400, 1400), rect(1000, -600, 420, 2000), rect(1100, 200, 300, 160), rect(20, 30, 112, 72)]) {
+      for (const side of ['left', 'right', 'corner'] as const) {
+        const a = anchorIn(box, side, vp, 300)
+        const w = a.size * 1.25
+        expect(a.y).toBeLessThanOrEqual(box.bottom + 0.01)
+        expect(a.y - a.size).toBeGreaterThanOrEqual(box.top - 0.01)
+        expect(a.x - w / 2).toBeGreaterThanOrEqual(box.left - 0.01)
+        expect(a.x + w / 2).toBeLessThanOrEqual(box.right + 0.01)
+        expect(a.size).toBeLessThanOrEqual(300)
+      }
+    }
+  })
+
+  it('in a tall box it stays beside the reading line while the box is in view (no pinning, inside the box)', () => {
+    const a = anchorIn(rect(40, -500, 400, 2000), 'left', vp, 300)
+    expect(a.y).toBeCloseTo(vp.height * 0.7)
+    // the box is scrolling out at the top: the dragon goes with it
+    const b = anchorIn(rect(40, -1800, 400, 2000), 'left', vp, 300)
+    expect(b.y).toBeLessThanOrEqual(200)
+  })
+
+  it('travel: short sideways hops walk or run at the authored pace, cross-screen moves fly, flights stay short', () => {
+    const at = (x: number, y: number) => ({ x, y, size: 275 })
+    const walk = planTravel(at(300, 600), at(360, 600), { reduced: false, compact: false })
+    expect(walk.mode).toBe('walk')
+    // ground speed in model metres per second equals the root speed times the playback rate
+    const metres = (60 * MODEL_HEIGHT) / 275
+    expect(metres / walk.duration).toBeCloseTo(ROOT_SPEED.Walk * walk.timeScale, 5)
+    const run = planTravel(at(300, 600), at(450, 620), { reduced: false, compact: false })
+    expect(run.mode).toBe('run')
+    expect(run.timeScale).toBeLessThanOrEqual(1.8)
+    expect(planTravel(at(300, 600), at(1100, 400), { reduced: false, compact: false }).mode).toBe('fly')
+    expect(planTravel(at(1100, -3000), at(300, 600), { reduced: false, compact: false }).duration).toBeLessThanOrEqual(1.6)
+    expect(planTravel(at(300, 600), at(1100, 400), { reduced: true, compact: false }).mode).toBe('fade')
+    expect(planTravel(at(300, 600), at(1100, 400), { reduced: false, compact: true }).mode).toBe('pop')
+  })
+
+  it('maxStep measures the biggest frame-to-frame jump', () => {
+    expect(maxStep([{ x: 0, y: 0 }, { x: 3, y: 4 }, { x: 3, y: 5 }])).toBe(5)
+    expect(maxStep([])).toBe(0)
+  })
+})
+
+describe('first-visit flag', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  it('reads and writes localStorage, and treats blocked storage as "seen" without throwing', async () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('window', {
+      localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) },
+    })
+    const prefs = await import('../src/magic/prefs.ts')
+    expect(prefs.introSeen()).toBe(false)
+    prefs.markIntroSeen()
+    expect(prefs.introSeen()).toBe(true)
+
+    vi.stubGlobal('window', {
+      get localStorage(): Storage {
+        throw new Error('SecurityError')
+      },
+    })
+    expect(prefs.introSeen()).toBe(true)
+    expect(() => prefs.markIntroSeen()).not.toThrow()
+  })
+})

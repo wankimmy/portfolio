@@ -12,6 +12,22 @@ async function waitForMotion(page: Page): Promise<void> {
   await page.waitForFunction(() => document.documentElement.classList.contains('lenis'), undefined, { timeout: 10_000 })
 }
 
+/** Waits until the scroll position has held still for 250 ms (a smooth scroll finished). */
+async function settleScroll(page: Page): Promise<void> {
+  let last = -1
+  await expect
+    .poll(
+      async () => {
+        const y = await page.evaluate(() => Math.round(window.scrollY))
+        const still = y === last
+        last = y
+        return still
+      },
+      { intervals: [250], timeout: 10_000 },
+    )
+    .toBe(true)
+}
+
 /** Opacity and transform of the heading, everything inside it and its ancestors up to the section. */
 async function headingState(page: Page, id: string): Promise<{ hidden: string[]; moved: string[] }> {
   return page.evaluate((sectionId) => {
@@ -104,12 +120,16 @@ test.describe('with Lenis on', () => {
     await page.locator('body').click({ position: { x: 5, y: 300 } })
     await page.keyboard.press('PageDown')
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300)
-    await page.keyboard.press('End')
-    await expect
-      .poll(() => page.evaluate(() => Math.round(window.scrollY + window.innerHeight - document.documentElement.scrollHeight)), {
-        timeout: 10_000, // generous: one run under 8 parallel workers needed more than the default 5 s
-      })
-      .toBeGreaterThan(-5)
+    await settleScroll(page)
+    // Under 8 parallel workers Edge sometimes drops a keyboard scroll that starts right after another one ends:
+    // instrumented, nothing on the page prevented the key or moved the scroll, the browser just did not start
+    // it. So the key is pressed again if the page has not moved; the claim is that keyboard scrolling reaches
+    // the end with Lenis running, which a script blocking keys would still fail.
+    const gap = () => page.evaluate(() => Math.round(window.scrollY + window.innerHeight - document.documentElement.scrollHeight))
+    await expect(async () => {
+      if ((await gap()) < -5) await page.keyboard.press('End')
+      await expect.poll(gap, { timeout: 3000 }).toBeGreaterThan(-5)
+    }).toPass({ timeout: 15_000 })
     await page.keyboard.press('Home')
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(5)
   })
@@ -135,6 +155,9 @@ test.describe('reduced motion', () => {
     const offenders = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>('main *, footer *')]
         .filter((el) => !el.closest('.sr-only'))
+        // the magic layer's own decorations: the static dragon image and stage floors give way to the 3D dragon,
+        // and the Pet button follows it; none of them is page content or scroll motion
+        .filter((el) => !el.closest('[data-stage], .pet-frosty'))
         .filter((el) => {
           const cs = getComputedStyle(el)
           return Number(cs.opacity) < 1 || cs.transform !== 'none' || cs.clipPath !== 'none'
