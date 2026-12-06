@@ -283,7 +283,12 @@ describe('bundle split (needs a build; skipped without dist/)', () => {
     const staticImports = [...main.matchAll(/(?:^|[;\n])import\s*[^(]*?from\s*"\.\/([^"]+)"/g)].map((m) => m[1])
     expect(staticImports).not.toContain(threeChunk)
     expect(html).not.toContain(threeChunk)
-    for (const f of files) expect(readFileSync(join(assets, f), 'utf8')).not.toContain('syntheticGraph')
+    for (const f of files) {
+      const code = readFileSync(join(assets, f), 'utf8')
+      expect(code).not.toContain('syntheticGraph')
+      // the graph mount counter is injected by e2e/graph.spec.ts only: no debug hook or switch ships
+      for (const hook of ['__orbitMounts', '__graphMounts', 'debug=graph', '__graphPerf']) expect(code, `${f} ships ${hook}`).not.toContain(hook)
+    }
   })
 
   it.skipIf(!built)('no prerendered page prints filler ("previous graph", "not stated in the site content", review finding 4)', () => {

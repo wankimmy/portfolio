@@ -48,6 +48,45 @@ const useHydrated = (): boolean =>
     () => false,
   )
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/** Some part of the element's box is on screen (and it is rendered at all). */
+function onScreen(el: Element): boolean {
+  const r = el.getBoundingClientRect()
+  return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth
+}
+
+/**
+ * Where focus goes when the panel closes. The invoker (search box, list link, the graph) when it is on screen.
+ * The sheet stays open while the page scrolls, so the invoker can be thousands of px away: focusing it there
+ * leaves the keyboard user's focus off screen (preventScroll) or yanks the page to it (without). Then: the
+ * graph if it is on screen, else the first focusable on screen in the section under the middle of the
+ * screen, else the focusable on screen nearest that middle.
+ */
+function returnFocus(invoker: HTMLElement | null, graphViewport: HTMLElement | null): HTMLElement | null {
+  const usable = (el: Element | null | undefined): el is HTMLElement =>
+    el instanceof HTMLElement && el.isConnected && !el.closest('[data-graph-sheet], [inert], [aria-hidden="true"]') && onScreen(el)
+  if (usable(invoker)) return invoker
+  if (usable(graphViewport)) return graphViewport
+  const cx = window.innerWidth / 2
+  const cy = window.innerHeight / 2
+  const section = document.elementFromPoint(cx, cy)?.closest('section')
+  const inSection = section ? [...section.querySelectorAll(FOCUSABLE)].find(usable) : undefined
+  if (inSection) return inSection
+  let best: HTMLElement | null = null
+  let bestD = Infinity
+  for (const el of document.querySelectorAll(FOCUSABLE)) {
+    if (!usable(el)) continue
+    const r = el.getBoundingClientRect()
+    const d = Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy)
+    if (d < bestD) {
+      bestD = d
+      best = el
+    }
+  }
+  return best
+}
+
 const LIST_ORDER = nodesByCategory().flatMap((g) => g.nodes.map((n) => n.id))
 /** Connected ids, from the one neighbour helper the detail panel uses too (src/knowledge/graph.ts). */
 const neighboursOf = (id: string): string[] => neighbours(id).map((n) => n.node.id)
@@ -164,9 +203,9 @@ export function KnowledgeGraph() {
 
   const closePanel = useCallback(() => {
     useGraph.getState().deselect()
-    const back = focusReturn.el?.isConnected ? focusReturn.el : viewport
     requestAnimationFrame(() => {
-      back?.focus({ preventScroll: true })
+      // measured after the panel is gone; preventScroll: closing never moves the page
+      returnFocus(focusReturn.el, viewport)?.focus({ preventScroll: true })
     })
   }, [viewport])
 

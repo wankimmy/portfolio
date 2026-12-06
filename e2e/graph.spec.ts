@@ -43,6 +43,33 @@ async function clickSomeNode(page: Page): Promise<string> {
 
 const scrollY = (page: Page) => page.evaluate(() => window.scrollY)
 
+/** Projected node centres (px from the viewport's top-left) of every visible node label, by node id. */
+async function labelPoints(page: Page): Promise<Map<string, { x: number; y: number }>> {
+  const rows = await page
+    .locator('[data-graph-label][data-node]:not([data-node=""])')
+    .evaluateAll((els) =>
+      els
+        .filter((e) => (e as HTMLElement).style.visibility !== 'hidden' && !(e.getAttribute('data-node') ?? '').startsWith('cluster:'))
+        .map((e) => [e.getAttribute('data-node') ?? '', Number(e.getAttribute('data-sx')), Number(e.getAttribute('data-sy'))] as const),
+    )
+  return new Map(rows.map(([id, x, y]) => [id, { x, y }]))
+}
+
+/** The viewport edge point farthest from every labelled node, with the drag direction that stays inside. */
+function emptyPoint(box: { x: number; y: number; width: number; height: number }, nodes: Map<string, { x: number; y: number }>) {
+  const candidates = [
+    { x: 12, y: box.height / 2, dx: 1 },
+    { x: 12, y: 24, dx: 1 },
+    { x: 12, y: box.height - 24, dx: 1 },
+    { x: box.width - 12, y: box.height / 2, dx: -1 },
+    { x: box.width - 12, y: 24, dx: -1 },
+    { x: box.width - 12, y: box.height - 24, dx: -1 },
+  ]
+  const clearance = (c: { x: number; y: number }) => Math.min(...[...nodes.values()].map((p) => Math.hypot(p.x - c.x, p.y - c.y)))
+  const best = candidates.reduce((a, b) => (clearance(b) > clearance(a) ? b : a))
+  return { x: box.x + best.x, y: box.y + best.y, dx: best.dx }
+}
+
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -186,6 +213,33 @@ test.describe('desktop', () => {
     await expect(page.getByTestId('graph-panel-side')).toHaveCount(0)
   })
 
+  test('the deferred deep-link scroll never pulls the page back after the user scrolled away', async ({ page }) => {
+    // hold the hero image: the window `load` event waits for it, and the deep link re-measures on load
+    let release: () => void = () => undefined
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route('**/images/fallback/dragon-hero.webp', async (route) => {
+      await held
+      await route.continue()
+    })
+    try {
+      await page.goto('/?node=redis#star-map', { waitUntil: 'domcontentloaded' })
+      await expect(page.getByRole('complementary', { name: 'Redis' })).toBeVisible({ timeout: 20_000 })
+      await expect.poll(() => scrollY(page), { timeout: 10_000 }).toBeGreaterThan(1000)
+      expect(await page.evaluate(() => document.readyState), 'load is still pending').not.toBe('complete')
+      // the visitor wheels back to the top while the page is still loading
+      await page.mouse.move(720, 200)
+      for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -1500)
+      await expect.poll(() => scrollY(page), { timeout: 15_000 }).toBeLessThan(5)
+    } finally {
+      release()
+    }
+    await page.waitForFunction(() => document.readyState === 'complete', undefined, { timeout: 20_000 })
+    await page.waitForTimeout(800)
+    expect(await scrollY(page), 'the load listener jumped back to the graph').toBeLessThan(50)
+  })
+
   test('a malformed node id in the URL never blanks the page', async ({ page }) => {
     // decodeURIComponent throws a URIError on these; it runs in the first effect, where an uncaught throw
     // unmounts the prerendered tree and leaves a white page. A mangled shared link must render the home page.
@@ -201,14 +255,31 @@ test.describe('desktop', () => {
   })
 
   test('fullscreen toggles 5 times without remounting the graph or leaking listeners', async ({ page }) => {
+    // Test-only mount counter, injected here and never shipped: GraphScene builds one OrbitControls per mount,
+    // and OrbitControls.connect() is the only code that adds a `contextmenu` listener to the graph viewport.
+    // A remount (new scene, new controls) adds a second one, whatever happens to the DOM nodes.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __orbitMounts: number }
+      w.__orbitMounts = 0
+      const add = Reflect.get(EventTarget.prototype, 'addEventListener') as (this: EventTarget, type: string, ...rest: unknown[]) => void
+      EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, ...rest: unknown[]) {
+        if (type === 'contextmenu' && this instanceof HTMLElement && this.dataset.testid === 'graph-viewport') w.__orbitMounts++
+        add.call(this, type, ...rest)
+      }
+    })
     await openGraph(page)
+    const mounts = () => page.evaluate(() => (window as unknown as { __orbitMounts: number }).__orbitMounts)
+    expect(await mounts(), 'the counter sees the one OrbitControls of the live graph').toBe(1)
     const cdp = await page.context().newCDPSession(page)
     await cdp.send('Performance.enable')
     await cdp.send('HeapProfiler.enable')
     const listeners = async (): Promise<number> => {
       await cdp.send('HeapProfiler.collectGarbage')
       const { metrics } = await cdp.send('Performance.getMetrics')
-      return metrics.find((m) => m.name === 'JSEventListeners')?.value ?? 0
+      const metric = metrics.find((m) => m.name === 'JSEventListeners')
+      // a missing metric used to read as 0 on both sides, so the leak bound passed without measuring anything
+      if (!metric) throw new Error(`CDP Performance.getMetrics has no JSEventListeners (got: ${metrics.map((m) => m.name).join(', ')})`)
+      return metric.value
     }
     // the shell, the viewport and the label pool are the graph subtree: a remount replaces all of them
     await page.evaluate(() => {
@@ -245,8 +316,10 @@ test.describe('desktop', () => {
     }))
     // the same DOM nodes, so the same scene, engine and OrbitControls: no remount, nothing to leak
     expect(same).toEqual({ shell: true, viewport: true, label: true })
+    expect(await mounts(), 'OrbitControls (and so GraphScene) mounted again during the toggles').toBe(1)
     const after = await listeners()
-    expect(after - before, `JSEventListeners ${String(before)} -> ${String(after)}`).toBeLessThanOrEqual(10)
+    expect(before).toBeGreaterThan(0)
+    expect(after - before, `JSEventListeners ${String(before)} -> ${String(after)}`).toBeLessThanOrEqual(3)
     // fullscreen is a class and a scroll lock, not a second document
     await expect(page.locator('html')).not.toHaveClass(/graph-fullscreen/)
   })
@@ -270,6 +343,82 @@ test.describe('desktop', () => {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
     await page.mouse.wheel(0, 400)
     await expect.poll(() => scrollY(page)).toBeGreaterThan(before + 100)
+  })
+
+  test('a 45 px drag that starts on empty space enters explore mode and rotates the camera', async ({ page }) => {
+    await openGraph(page)
+    await holdStill(page)
+    const box = await viewport(page).boundingBox()
+    if (!box) throw new Error('no viewport box')
+    const before = await labelPoints(page)
+    expect(before.size).toBeGreaterThan(3)
+    const start = emptyPoint(box, before)
+    // the press lands on the canvas, not on a label
+    expect(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-graph-label]') == null, [start.x, start.y] as const)).toBe(true)
+    await page.mouse.move(start.x, start.y)
+    await page.mouse.down()
+    for (let i = 1; i <= 45; i++) await page.mouse.move(start.x + start.dx * i, start.y)
+    await page.mouse.up()
+    await expect(page.locator('[data-graph-shell]')).toHaveAttribute('data-explore', 'true')
+    // damping settles, then every labelled node has moved on screen: the camera turned, nothing was dragged
+    await page.waitForTimeout(900)
+    const after = await labelPoints(page)
+    const shifts = [...before].flatMap(([id, p]) => {
+      const q = after.get(id)
+      return q ? [Math.hypot(q.x - p.x, q.y - p.y)] : []
+    })
+    expect(shifts.length).toBeGreaterThan(3)
+    shifts.sort((a, b) => a - b)
+    expect(shifts[Math.floor(shifts.length / 2)], 'median on-screen shift of the labelled nodes').toBeGreaterThan(15)
+  })
+
+  test('a drag that starts on a node moves the node and does not enter explore mode', async ({ page }) => {
+    await openGraph(page)
+    await holdStill(page)
+    const box = await viewport(page).boundingBox()
+    if (!box) throw new Error('no viewport box')
+    const points = await labelPoints(page)
+    // a node whose centre is not under a label (a label press is a label press, not a node drag) and that has
+    // room to move 45 px to the right inside the viewport
+    let id = ''
+    for (const [nid, p] of points) {
+      if (p.x < 40 || p.x > box.width - 80 || p.y < 40 || p.y > box.height - 40) continue
+      const x = box.x + p.x
+      const y = box.y + p.y
+      const free = await page.evaluate(([px, py]) => {
+        const el = document.elementFromPoint(px, py)
+        return !!el?.closest('[data-testid="graph-viewport"]') && !el.closest('[data-graph-label]')
+      }, [x, y] as const)
+      if (free) {
+        id = nid
+        break
+      }
+    }
+    expect(id, 'a node with a free centre').not.toBe('')
+    // the label pool re-places labels every frame, so a label can drop out for a frame: wait for it
+    const at = async () => {
+      let p: { x: number; y: number } | undefined
+      await expect.poll(async () => (p = (await labelPoints(page)).get(id)) !== undefined, { timeout: 3000, message: `label for ${id}` }).toBe(true)
+      if (!p) throw new Error(`label for ${id} gone`)
+      return p
+    }
+    const p0 = await at()
+    await page.mouse.move(box.x + p0.x, box.y + p0.y)
+    await page.waitForTimeout(250)
+    const p1 = await at()
+    await page.mouse.down()
+    for (let i = 1; i <= 45; i++) await page.mouse.move(box.x + p1.x + i, box.y + p1.y)
+    await page.waitForTimeout(300)
+    // 45 px is past the drag threshold, yet a press on a node is a node drag, never the explore gesture
+    expect(await page.locator('[data-graph-shell]').getAttribute('data-explore'), 'a node drag entered explore mode').toBeNull()
+    // while held, the node follows the pointer
+    const held = await at()
+    await page.mouse.up()
+    expect(held.x - p1.x, `node ${id} x ${String(p1.x)} -> ${String(held.x)}`).toBeGreaterThan(30)
+    expect(Math.abs(held.y - p1.y)).toBeLessThan(15)
+    await expect(page.locator('[data-graph-shell]')).not.toHaveAttribute('data-explore', 'true')
+    // and no panel opened: a drag is not a click
+    await expect(page.getByTestId('graph-panel-side')).toHaveCount(0)
   })
 
   test('keyboard: arrows move between topics, Enter opens one, arrows then walk its neighbours', async ({ page }) => {
@@ -335,6 +484,72 @@ test.describe('mobile', () => {
     await expect(sheet).toBeVisible({ timeout: 20_000 })
     await expect(sheet).toBeInViewport()
     await expect(page.locator('[data-graph-stage]')).toBeInViewport()
+    // In viewport is not enough: the sheet covers the lower 56% of the screen, and the link used to land on the
+    // section heading with the whole 3D viewport under the sheet. Measure the graph that is actually visible:
+    // between the header (html scroll-padding-top) and the sheet's top edge.
+    await page.waitForLoadState('load')
+    await expect
+      .poll(
+        async () =>
+          page.evaluate(() => {
+            const v = document.querySelector('[data-testid="graph-viewport"]')?.getBoundingClientRect()
+            const s = document.querySelector('[data-testid="graph-panel-sheet"]')?.getBoundingClientRect()
+            if (!v || !s) return -1
+            const header = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+            return Math.round(Math.min(v.bottom, s.top) - Math.max(v.top, header))
+          }),
+        { timeout: 10_000, message: 'px of graph visible between the header and the sheet' },
+      )
+      .toBeGreaterThanOrEqual(120)
+  })
+
+  test('closing the sheet never sends focus off screen and never scrolls the page', async ({ page }) => {
+    for (const how of ['Close button', 'Escape'] as const) {
+      await openGraph(page)
+      const box = page.getByRole('combobox', { name: 'Search topics' })
+      await box.fill('Docker')
+      await expect(page.getByRole('option', { name: /Docker/ })).toBeVisible()
+      // the search box is the focus-return target
+      await box.press('Enter')
+      const sheet = page.getByTestId('graph-panel-sheet')
+      await expect(sheet).toBeVisible()
+      // back to the top of the page: the search box is now thousands of px below the viewport
+      await page.mouse.move(195, 120)
+      for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -1200)
+      await expect
+        .poll(async () => page.evaluate(() => document.querySelector('[data-graph-stage]')?.getBoundingClientRect().top ?? 0), { timeout: 15_000 })
+        .toBeGreaterThan(844)
+      // Lenis eases the wheel for a while: take the baseline once the page has stopped moving
+      let last = -1
+      await expect
+        .poll(
+          async () => {
+            const now = await scrollY(page)
+            const still = now === last
+            last = now
+            return still
+          },
+          { timeout: 15_000, intervals: [300] },
+        )
+        .toBe(true)
+      const y = await scrollY(page)
+      if (how === 'Close button') await sheet.getByRole('button', { name: 'Close details' }).click()
+      else {
+        await page.locator('#graph-panel-title-sheet').focus()
+        await page.keyboard.press('Escape')
+      }
+      await expect(sheet).toBeHidden()
+      await page.waitForTimeout(400)
+      const focus = await page.evaluate(() => {
+        const el = document.activeElement
+        if (!el || el === document.body) return null
+        const r = el.getBoundingClientRect()
+        return { tag: el.tagName, top: Math.round(r.top), bottom: Math.round(r.bottom), h: window.innerHeight }
+      })
+      expect(focus, `${how}: focus dropped to <body>`).not.toBeNull()
+      expect(focus && focus.bottom > 0 && focus.top < focus.h, `${how}: focus went to ${JSON.stringify(focus)}`).toBe(true)
+      expect(Math.abs((await scrollY(page)) - y), `${how}: the page scrolled`).toBeLessThan(4)
+    }
   })
 
   test('scrolling the stage out of view keeps the sheet and its focus', async ({ page }) => {
