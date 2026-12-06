@@ -68,7 +68,6 @@ interface QualityState {
   canvas: CanvasStatus
   /** a feature (the graph) asked for the canvas before the idle loader ran */
   wanted: boolean
-  setTier: (tier: Tier) => void
   degrade: () => void
   setCanvas: (status: CanvasStatus) => void
   want: () => void
@@ -84,9 +83,6 @@ export const useQuality = create<QualityState>()((set, get) => ({
   tier: initialTier(signals()),
   canvas: 'idle',
   wanted: false,
-  setTier: (tier) => {
-    set({ tier })
-  },
   degrade: () => {
     const tier = lowerTier(get().tier)
     if (tier !== get().tier) set({ tier })

@@ -6,20 +6,11 @@
 import { useEffect, useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { Icon } from '../components/Icon.tsx'
 import { projects } from '../content/projects.ts'
-import { categoryLabel, getNode, neighbours, type Neighbour } from '../knowledge/graph.ts'
+import { categoryLabel, getNode, neighbours, TYPE_LABEL, type Neighbour } from '../knowledge/graph.ts'
 import { publicEdgeNote, type KnowledgeNode } from '../knowledge/schema.ts'
 import { CATEGORY_COLOR } from './palette.ts'
 import { useGraph } from './state.ts'
 import { nodePageUrl } from './url.ts'
-
-const TYPE_LABEL: Record<KnowledgeNode['type'], string> = {
-  technology: 'Technology',
-  concept: 'Concept',
-  project: 'Project',
-  experience: 'Experience',
-  service: 'Service',
-  note: 'Public note',
-}
 
 const GROUPS: { title: string; types: KnowledgeNode['type'][] }[] = [
   { title: 'Related concepts', types: ['concept', 'note', 'service'] },

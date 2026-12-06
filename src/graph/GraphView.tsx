@@ -14,20 +14,22 @@ import layout from '../knowledge/graph.layout.json' with { type: 'json' }
 import type { CategoryId } from '../knowledge/schema.ts'
 import { setViewVisible } from '../three/registry.ts'
 import { createBridge, LABEL_POOL, pick } from './bridge.ts'
-import { GraphScene, type CameraMemory } from './GraphScene.tsx'
+import { GraphScene } from './GraphScene.tsx'
 import { buildModel, type GraphModel, type ModelInput } from './model.ts'
 import { useGraph } from './state.ts'
 
 export interface GraphViewProps {
   viewport: HTMLElement
   reduced: boolean
-  memory: CameraMemory
   onReady: () => void
   /** a node was chosen by pointer: the island remembers the viewport as the focus return point */
   onPick: () => void
   /** the wheel was used outside explore mode */
   onWheelHint: () => void
 }
+
+/** Pointer travel, px, before a press becomes a drag (a resting mouse moves a pixel or two, not 5). */
+const DRAG_PX = 14
 
 const realModel = (): GraphModel => buildModel(graph, (layout as unknown as { positions: Record<string, [number, number, number]> }).positions)
 
@@ -41,7 +43,7 @@ async function perfModel(): Promise<GraphModel | null> {
   return buildModel(input)
 }
 
-export default function GraphView({ viewport, reduced, memory, onReady, onPick, onWheelHint }: GraphViewProps) {
+export default function GraphView({ viewport, reduced, onReady, onPick, onWheelHint }: GraphViewProps) {
   const [bridge] = useState(createBridge)
   const [model, setModel] = useState<GraphModel | null>(() => (import.meta.env.MODE === 'perf' ? null : realModel()))
   const hoveredId = useGraph((s) => s.hoveredId)
@@ -82,7 +84,7 @@ export default function GraphView({ viewport, reduced, memory, onReady, onPick, 
   // pointer input on the viewport: hover, tap or click to select, drag a node, drag the view to explore
   useEffect(() => {
     bridge.coarse = window.matchMedia('(hover: none), (pointer: coarse)').matches
-    let down: null | { x: number; y: number; t: number; id: string | null; cluster: CategoryId | null; type: string; moved: boolean; label: boolean } = null
+    let down: null | { x: number; y: number; t: number; id: string | null; cluster: CategoryId | null; type: string; moved: boolean; label: boolean; rotate: boolean } = null
     const local = (e: PointerEvent | MouseEvent): [number, number] => {
       const r = viewport.getBoundingClientRect()
       return [e.clientX - r.left, e.clientY - r.top]
@@ -104,16 +106,21 @@ export default function GraphView({ viewport, reduced, memory, onReady, onPick, 
         type: e.pointerType,
         moved: false,
         label: label !== null,
+        // a press on empty space is the only one that starts the graph's own rotate gesture: a press that
+        // landed on a node or a label drags that, and never turns explore mode on
+        rotate: !labelId && !hit,
       }
       const s = useGraph.getState()
       if (down.id && !down.label && (e.pointerType !== 'touch' || s.explore)) bridge.dragStart(down.id)
     }
     const onMove = (e: PointerEvent): void => {
       if (down) {
-        if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) {
+        if (!down.moved && Math.hypot(e.clientX - down.x, e.clientY - down.y) > DRAG_PX) {
           down.moved = true
-          // click-drag on desktop is an explicit "explore" gesture
-          if (down.type === 'mouse') useGraph.getState().enterExplore()
+          // A deliberate rotate on desktop is an explicit "explore" gesture. Below DRAG_PX the pointer is just
+          // resting on the mouse: entering explore there would cancel every wheel event after a stray nudge and
+          // trap the page (owner rule: page scroll is never trapped outside explore mode).
+          if (down.type === 'mouse' && down.rotate) useGraph.getState().enterExplore()
         }
         if (down.moved) bridge.dragMove(e.clientX, e.clientY)
         return
@@ -188,7 +195,7 @@ export default function GraphView({ viewport, reduced, memory, onReady, onPick, 
   return (
     <>
       <View className="absolute inset-0" style={{ pointerEvents: 'none' }}>
-        {model && <GraphScene model={model} bridge={bridge} reduced={reduced} onReady={onReady} memory={memory} />}
+        {model && <GraphScene model={model} bridge={bridge} reduced={reduced} onReady={onReady} />}
       </View>
       <div ref={stopPress} className="graph-labels pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
         {Array.from({ length: LABEL_POOL }, (_, i) => (

@@ -43,7 +43,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
       copyPublicDir: !isSsrBuild,
       emptyOutDir: true,
       // three.js, R3F and Drei end up in one lazy shared chunk (loaded by src/three/CanvasHost.tsx), never in
-      // the main one; tests/bundle.test.ts checks that. A manual chunk group is NOT used on purpose: it pulls
+      // the main one; tests/graph-ui.test.ts ("bundle split") checks that. A manual chunk group is NOT used on purpose: it pulls
       // React in with it and makes the main chunk import three.js eagerly. three.js alone is ~650 kB minified.
       chunkSizeWarningLimit: 1000,
     },

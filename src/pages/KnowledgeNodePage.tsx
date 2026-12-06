@@ -1,18 +1,9 @@
 import { Icon } from '../components/Icon.tsx'
 import { projects } from '../content/projects.ts'
 import { nodeUrl } from '../graph/url.ts'
-import { categoryLabel, neighbours } from '../knowledge/graph.ts'
+import { categoryLabel, neighbours, TYPE_LABEL } from '../knowledge/graph.ts'
 import { publicEdgeNote, type KnowledgeNode } from '../knowledge/schema.ts'
 import { Contact } from '../sections/Contact.tsx'
-
-const TYPE_LABEL: Record<KnowledgeNode['type'], string> = {
-  technology: 'Technology',
-  concept: 'Concept',
-  project: 'Project',
-  experience: 'Experience',
-  service: 'Service',
-  note: 'Public note',
-}
 
 /** One page per graph node, prerendered at build time (/knowledge/<id>/). */
 export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {

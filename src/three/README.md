@@ -87,3 +87,21 @@ layer instead (`src/motion/sections.ts` reveals `[data-graph-bg]`, not `[data-gr
 5. Provide a DOM fallback for `unavailable` and `error`, and an accessible non-3D path.
 6. Keep its three.js imports in lazy chunks; `tests/graph-ui.test.ts` checks that the entry chunk never imports
    the three.js chunk.
+7. Keep the stage mounted across visual states. Fullscreen is a class and a scroll lock on the shell, never a
+   portal or a different parent: rendering the same tree in two places makes React unmount and remount it, which
+   costs a scene, a force-graph engine and an OrbitControls generation per toggle (measured: heap 11.1 -> 17.1 MB
+   and 366 -> 680 `JSEventListeners` over five fullscreen round trips, before the fix; +0.9 MB and +1 listener
+   after it, all within noise). `e2e/graph.spec.ts` guards this with a DOM mark on the shell, the viewport and the
+   label pool, plus CDP listener counts after `HeapProfiler.collectGarbage`.
+
+## Package pins (`three-forcegraph`, `d3-force-3d`)
+
+`r3f-forcegraph@1.1.1` declares `three-forcegraph: "1"`, so every install would drift to whatever "1" resolves to
+next; `overrides` in `package.json` pins `three-forcegraph` and its layout engine `d3-force-3d`, and
+`dependencies` pins `d3-force-3d` too so `npm ls` shows one copy of each and no second three.js graph engine.
+The graph is laid out ahead of time (`scripts/build-graph-layout.ts` writes `src/knowledge/graph.layout.json`) and
+`src/graph/forces.ts` replaces the engine's own forces, so an engine change is a silent visual regression that
+only the e2e picking and label tests would catch. The pins were `1.43.6` / `3.0.6` with no stated reason; both were
+raised to `1.43.7` / `3.0.8` (the same dependency sets, `d3-force-3d: "2 - 3"`) and kept because lint, typecheck,
+vitest, the production build, `e2e/graph.spec.ts` (18 tests) and the Docker build stayed green. Raise them the same
+way: bump both, read `npm ls`, then run the whole pass signal.

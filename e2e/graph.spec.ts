@@ -76,13 +76,13 @@ test.describe('desktop', () => {
     for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -300)
     await page.waitForTimeout(900)
     expect(Math.abs((await scrollY(page)) - pinned)).toBeLessThan(4)
-    // zooming in pushes the same node away from the centre
+    // zooming in pushes the same node away from the centre. The label can be dropped while the camera moves,
+    // so wait for it and assert it is there: a silently skipped assertion here proved nothing.
     const after = page.locator(`[data-graph-label][data-node="${String(id)}"]`)
-    if (await after.count()) {
-      const ax = Number(await after.getAttribute('data-sx'))
-      const ay = Number(await after.getAttribute('data-sy'))
-      expect(Math.hypot(ax - vb.width / 2, ay - vb.height / 2)).toBeGreaterThan(spread)
-    }
+    await expect(after).toHaveCount(1, { timeout: 10_000 })
+    const ax = Number(await after.getAttribute('data-sx'))
+    const ay = Number(await after.getAttribute('data-sy'))
+    expect(Math.hypot(ax - vb.width / 2, ay - vb.height / 2)).toBeGreaterThan(spread)
 
     await page.keyboard.press('Escape')
     await expect(page.locator('[data-graph-shell]')).not.toHaveAttribute('data-explore', 'true')
@@ -163,14 +163,113 @@ test.describe('desktop', () => {
     await expect(page.getByRole('complementary', { name: 'PHP' })).toBeVisible()
   })
 
-  test('deep links open the graph focused on a node (canonical and alias forms)', async ({ page }) => {
+  test('deep links open the graph focused on a node, with the panel in the viewport (canonical and alias forms)', async ({ page }) => {
+    // toBeVisible only proves a non-zero box: the panel used to be open 5100 px below the fold, invisible to
+    // whoever opened the shared link. toBeInViewport is the claim the link makes.
     await page.goto('/?node=redis#star-map')
-    await expect(page.getByRole('complementary', { name: 'Redis' })).toBeVisible({ timeout: 20_000 })
+    const canonical = page.getByRole('complementary', { name: 'Redis' })
+    await expect(canonical).toBeVisible({ timeout: 20_000 })
+    await expect(canonical).toBeInViewport({ timeout: 20_000 })
+    await expect(page.locator('[data-testid="graph-viewport"]')).toBeInViewport()
+
     await page.goto('/#knowledge?node=mqtt')
-    await expect(page.getByRole('complementary', { name: 'MQTT' })).toBeVisible({ timeout: 20_000 })
+    const alias = page.getByRole('complementary', { name: 'MQTT' })
+    await expect(alias).toBeVisible({ timeout: 20_000 })
+    await expect(alias).toBeInViewport({ timeout: 20_000 })
     await expect(page).toHaveURL(/\?node=mqtt#star-map$/)
+
+    // the deselect form is a share link too: nodeUrl(null) writes it, so it must land on the graph
+    await page.goto('/#star-map')
+    await expect(page.locator('[data-testid="graph-viewport"]')).toBeInViewport({ timeout: 20_000 })
+
     await page.goto('/?node=not-a-node#star-map')
     await expect(page.getByTestId('graph-panel-side')).toHaveCount(0)
+  })
+
+  test('a malformed node id in the URL never blanks the page', async ({ page }) => {
+    // decodeURIComponent throws a URIError on these; it runs in the first effect, where an uncaught throw
+    // unmounts the prerendered tree and leaves a white page. A mangled shared link must render the home page.
+    const errors: string[] = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    for (const path of ['/?node=%#star-map', '/?node=%25#star-map', '/?node=a%2#star-map', '/?node=%E0%A4%A#star-map', '/#knowledge?node=%']) {
+      await page.goto(path)
+      await expect(page.locator('#root')).not.toBeEmpty()
+      await expect(page.getByRole('heading', { level: 2, name: /Explore My Knowledge Universe/ })).toBeVisible({ timeout: 20_000 })
+      await expect(page.getByTestId('graph-panel-side')).toHaveCount(0)
+    }
+    expect(errors).toEqual([])
+  })
+
+  test('fullscreen toggles 5 times without remounting the graph or leaking listeners', async ({ page }) => {
+    await openGraph(page)
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Performance.enable')
+    await cdp.send('HeapProfiler.enable')
+    const listeners = async (): Promise<number> => {
+      await cdp.send('HeapProfiler.collectGarbage')
+      const { metrics } = await cdp.send('Performance.getMetrics')
+      return metrics.find((m) => m.name === 'JSEventListeners')?.value ?? 0
+    }
+    // the shell, the viewport and the label pool are the graph subtree: a remount replaces all of them
+    await page.evaluate(() => {
+      const marks = { '__mark-shell': '[data-graph-shell]', '__mark-viewport': '[data-testid="graph-viewport"]', '__mark-label': '[data-graph-label]' }
+      for (const [mark, sel] of Object.entries(marks)) {
+        const el = document.querySelector(sel)
+        if (el) el.setAttribute(mark, '1')
+      }
+    })
+    const before = await listeners()
+    const fs = page.getByRole('button', { name: /^(Fullscreen|Leave fullscreen)$/ })
+    const size = page.viewportSize()
+    for (let i = 0; i < 5; i++) {
+      await fs.click()
+      await expect(page.locator('[data-graph-shell]')).toHaveClass(/fixed/)
+      // the shell is still inside the stage: fixed positioning has to cover the whole viewport anyway
+      const box = await page.locator('[data-graph-shell]').boundingBox()
+      if (!box || !size) throw new Error('no shell box')
+      expect(box.x).toBeLessThanOrEqual(1)
+      expect(box.y).toBeLessThanOrEqual(1)
+      expect(box.width).toBeGreaterThanOrEqual(size.width - 1)
+      expect(box.height).toBeGreaterThanOrEqual(size.height - 1)
+      // the page under it is locked (body scroll off) and the canvas is lifted above the page content
+      expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe('hidden')
+      await page.waitForTimeout(250)
+      await fs.click()
+      await expect(page.locator('[data-graph-shell]')).not.toHaveClass(/fixed/)
+      await page.waitForTimeout(250)
+    }
+    const same = await page.evaluate(() => ({
+      shell: document.querySelector('[data-graph-shell][__mark-shell]') !== null,
+      viewport: document.querySelector('[data-testid="graph-viewport"][__mark-viewport]') !== null,
+      label: document.querySelector('[data-graph-label][__mark-label]') !== null,
+    }))
+    // the same DOM nodes, so the same scene, engine and OrbitControls: no remount, nothing to leak
+    expect(same).toEqual({ shell: true, viewport: true, label: true })
+    const after = await listeners()
+    expect(after - before, `JSEventListeners ${String(before)} -> ${String(after)}`).toBeLessThanOrEqual(10)
+    // fullscreen is a class and a scroll lock, not a second document
+    await expect(page.locator('html')).not.toHaveClass(/graph-fullscreen/)
+  })
+
+  test('a stray 10 px drag does not enter explore mode, so the wheel still scrolls the page', async ({ page }) => {
+    await openGraph(page)
+    await holdStill(page)
+    const box = await viewport(page).boundingBox()
+    if (!box) throw new Error('no viewport box')
+    // empty space at the top-left corner of the viewport: a press there is the rotate gesture, but 10 px of
+    // travel is a resting hand, not a drag
+    const x = box.x + 12
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    for (let i = 1; i <= 10; i++) await page.mouse.move(x + i, y)
+    await page.mouse.up()
+    await expect(page.locator('[data-graph-shell]')).not.toHaveAttribute('data-explore', 'true')
+
+    const before = await scrollY(page)
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.mouse.wheel(0, 400)
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(before + 100)
   })
 
   test('keyboard: arrows move between topics, Enter opens one, arrows then walk its neighbours', async ({ page }) => {
@@ -216,6 +315,8 @@ test.describe('mobile', () => {
     await openGraph(page)
     const box = page.getByRole('combobox', { name: 'Search topics' })
     await box.fill('Docker')
+    // Fuse loads in its own chunk: Enter before the result list exists picks nothing
+    await expect(page.getByRole('option', { name: /Docker/ })).toBeVisible()
     await box.press('Enter')
     const sheet = page.getByTestId('graph-panel-sheet')
     await expect(sheet).toBeVisible()
@@ -224,6 +325,37 @@ test.describe('mobile', () => {
     expect(r?.width).toBeLessThanOrEqual(390)
     await sheet.getByRole('button', { name: 'Close details' }).click()
     await expect(sheet).toBeHidden()
+  })
+
+  test('a canonical deep link opens the bottom sheet over the graph', async ({ page }) => {
+    // before the fix the sheet only mounted once an IntersectionObserver saw the stage: a phone that landed
+    // on ?node=redis saw the hero and a scroll position of zero, and nothing happened
+    await page.goto('/?node=redis#star-map')
+    const sheet = page.getByTestId('graph-panel-sheet')
+    await expect(sheet).toBeVisible({ timeout: 20_000 })
+    await expect(sheet).toBeInViewport()
+    await expect(page.locator('[data-graph-stage]')).toBeInViewport()
+  })
+
+  test('scrolling the stage out of view keeps the sheet and its focus', async ({ page }) => {
+    await openGraph(page)
+    const box = page.getByRole('combobox', { name: 'Search topics' })
+    await box.fill('Docker')
+    // Fuse loads in its own chunk: Enter before the result list exists picks nothing
+    await expect(page.getByRole('option', { name: /Docker/ })).toBeVisible()
+    await box.press('Enter')
+    const sheet = page.getByTestId('graph-panel-sheet')
+    await expect(sheet).toBeVisible()
+    // the heading of the panel has focus on open; scrolling away used to unmount the sheet and drop focus to body
+    await expect(page.locator('#graph-panel-title-sheet')).toBeFocused()
+    // back up to the top of the page with real wheel input (Lenis owns the scroll): the stage leaves the viewport
+    await page.mouse.move(195, 120)
+    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -1200)
+    await expect
+      .poll(async () => page.evaluate(() => document.querySelector('[data-graph-stage]')?.getBoundingClientRect().top ?? 0), { timeout: 15_000 })
+      .toBeGreaterThan(844)
+    await expect(sheet).toBeVisible()
+    expect(await page.evaluate(() => document.activeElement?.tagName ?? '')).toBe('H3')
   })
 
   test('touch outside explore mode leaves the page to scroll (touch-action pan-y)', async ({ page }) => {

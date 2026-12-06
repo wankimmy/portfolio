@@ -39,6 +39,19 @@ describe('graph URL scheme', () => {
     expect(parseNodeUrl(loc('/?node='), isNode).id).toBeNull()
     expect(parseNodeUrl(loc('/'), isNode).id).toBeNull()
   })
+  it('treats an unparseable percent-encoding as no node instead of throwing (URIError)', () => {
+    // decodeURIComponent throws on these; parseNodeUrl runs in the graph's first effect, and an uncaught throw
+    // there unmounts the whole prerendered page. A mangled link must render the home page, not a white screen.
+    for (const raw of ['%', '%25', 'a%2', '%E0%A4%A', '%zz', '%ED%A0%80']) {
+      expect(() => parseNodeUrl(loc(`/?node=${raw}#star-map`), isNode), raw).not.toThrow()
+      expect(parseNodeUrl(loc(`/?node=${raw}#star-map`), isNode)).toEqual({ id: null, alias: false, page: false })
+      expect(parseNodeUrl(loc(`/#knowledge?node=${raw}`), isNode).id).toBeNull()
+      expect(parseNodeUrl(loc(`/#star-map?node=${raw}`), isNode).id).toBeNull()
+    }
+    // a well-formed escape still decodes, and the node page path survives one it cannot read
+    expect(parseNodeUrl(loc('/?node=%70hp'), isNode).id).toBe('php')
+    expect(parseNodeUrl(loc('/knowledge/%/'), isNode)).toEqual({ id: null, alias: true, page: true })
+  })
   it('only reads the query on the home page', () => {
     expect(parseNodeUrl(loc('/other/?node=php'), isNode).id).toBeNull()
   })

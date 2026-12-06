@@ -12,11 +12,10 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExtern
 import { createPortal } from 'react-dom'
 import { ErrorBoundary } from '../components/ErrorBoundary.tsx'
 import { Icon, type IconName } from '../components/Icon.tsx'
-import { categoryLabel, getNode, graph, nodesByCategory } from '../knowledge/graph.ts'
+import { categoryLabel, getNode, graph, neighbours, nodesByCategory } from '../knowledge/graph.ts'
 import { CATEGORIES } from '../knowledge/schema.ts'
 import { useQuality } from '../store/quality.ts'
 import { DetailPanel } from './DetailPanel.tsx'
-import type { CameraMemory } from './GraphScene.tsx'
 import { CATEGORY_COLOR } from './palette.ts'
 import { SearchBox } from './SearchBox.tsx'
 import { focusReturn, useGraph } from './state.ts'
@@ -50,11 +49,8 @@ const useHydrated = (): boolean =>
   )
 
 const LIST_ORDER = nodesByCategory().flatMap((g) => g.nodes.map((n) => n.id))
-const NEIGHBOURS = new Map<string, string[]>(graph.nodes.map((n) => [n.id, []]))
-for (const e of graph.edges) {
-  NEIGHBOURS.get(e.source)?.push(e.target)
-  NEIGHBOURS.get(e.target)?.push(e.source)
-}
+/** Connected ids, from the one neighbour helper the detail panel uses too (src/knowledge/graph.ts). */
+const neighboursOf = (id: string): string[] => neighbours(id).map((n) => n.node.id)
 
 function ToolButton({
   icon,
@@ -106,11 +102,9 @@ export function KnowledgeGraph() {
   const wrapper = useRef<HTMLDivElement>(null)
   const shell = useRef<HTMLDivElement | null>(null)
   const [near, setNear] = useState(false)
-  const [onScreen, setOnScreen] = useState(false)
   const [live, setLive] = useState(false)
   const [hint, setHint] = useState(false)
   const [announce, setAnnounce] = useState('')
-  const [memory] = useState<CameraMemory>(() => ({ revealed: false }))
   const usedFullscreenApi = useRef(false)
 
   const has3D = canvas !== 'unavailable' && canvas !== 'error'
@@ -120,7 +114,7 @@ export function KnowledgeGraph() {
     useGraph.getState().setAutoRotate(!reduced)
   }, [reduced])
 
-  // load the 3D part when the stage nears the viewport; track whether it is on screen (mobile sheet)
+  // load the 3D part when the stage nears the viewport
   useEffect(() => {
     const el = wrapper.current
     if (!el) return
@@ -134,14 +128,9 @@ export function KnowledgeGraph() {
       },
       { rootMargin: '900px 0px' },
     )
-    const seen = new IntersectionObserver(([e]) => {
-      setOnScreen(e?.isIntersecting ?? false)
-    })
     nearIo.observe(el)
-    seen.observe(el)
     return () => {
       nearIo.disconnect()
-      seen.disconnect()
     }
   }, [want])
 
@@ -168,7 +157,7 @@ export function KnowledgeGraph() {
     () =>
       useGraph.subscribe((s, prev) => {
         const node = s.selectedId && s.selectedId !== prev.selectedId ? getNode(s.selectedId) : undefined
-        if (node) setAnnounce(`${node.label}, ${categoryLabel(node.category)}. ${String(NEIGHBOURS.get(node.id)?.length ?? 0)} connections. Details open.`)
+        if (node) setAnnounce(`${node.label}, ${categoryLabel(node.category)}. ${String(neighboursOf(node.id).length)} connections. Details open.`)
       }),
     [],
   )
@@ -295,7 +284,7 @@ export function KnowledgeGraph() {
     }
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault()
-      const ring = (s.selectedId ? (NEIGHBOURS.get(s.selectedId) ?? []) : LIST_ORDER).filter(visible)
+      const ring = (s.selectedId ? neighboursOf(s.selectedId) : LIST_ORDER).filter(visible)
       if (ring.length === 0) {
         setAnnounce('No connected topics.')
         return
@@ -336,7 +325,9 @@ export function KnowledgeGraph() {
 
   const allCollapsed = collapsed.length === CATEGORIES.length - (selectedId ? 1 : 0) && collapsed.length > 0
   const panelOpen = selectedId !== null && getNode(selectedId) !== undefined
-  const sheetOpen = mounted && panelOpen && !desktop && (onScreen || fullscreen)
+  // The sheet stays mounted while a node is selected: closing it on scroll unmounted the focused panel and
+  // dropped keyboard focus to <body>. It is fixed to the bottom of the screen, so it is always in reach.
+  const sheetOpen = mounted && panelOpen && !desktop
 
   const shellNode = (
     <div
@@ -450,7 +441,6 @@ export function KnowledgeGraph() {
                 <GraphView
                   viewport={viewport}
                   reduced={reduced}
-                  memory={memory}
                   onReady={() => {
                     setLive(true)
                   }}
@@ -543,18 +533,14 @@ export function KnowledgeGraph() {
 
   return (
     <>
+      {/* Fullscreen is a class on the shell, never a different parent: rendering it in the stage on one state and
+          portal'd to body on the other made React unmount and remount the whole graph (new scene, new engine, new
+          OrbitControls) on every toggle, and the previous generation never came back. One tree, two styles. */}
       <div ref={wrapper} data-graph-stage className="graph-stage relative mt-12 h-[clamp(32rem,80svh,46rem)] lg:h-[clamp(36rem,78vh,48rem)]">
         <div data-graph-bg aria-hidden="true" className="absolute inset-0 rounded-card bg-frost" />
-        {fullscreen && mounted
-          ? createPortal(
-              <>
-                {/* under the canvas (z-44 in fullscreen), like data-graph-bg in the page */}
-                <div aria-hidden="true" className="fixed inset-0 z-[43] bg-frost" />
-                {shellNode}
-              </>,
-              document.body,
-            )
-          : shellNode}
+        {/* frost under the canvas while fullscreen (z-43, below the canvas at 44): the canvas is transparent */}
+        <div aria-hidden="true" className={`fixed inset-0 z-[43] bg-frost ${fullscreen ? '' : 'hidden'}`} />
+        {shellNode}
       </div>
       <p id="graph-help" className="mt-3 text-sm text-slate">
         {has3D
