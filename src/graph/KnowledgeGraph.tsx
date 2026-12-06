@@ -57,15 +57,34 @@ function onScreen(el: Element): boolean {
 }
 
 /**
+ * Nothing fixed or sticky (the header, the chat button) sits over the middle of the element's on-screen part.
+ * An element scrolled under the sticky header is on screen by its box, yet its focus ring is hidden.
+ */
+function uncovered(el: Element): boolean {
+  const r = el.getBoundingClientRect()
+  const x = (Math.max(r.left, 0) + Math.min(r.right, window.innerWidth)) / 2
+  const y = (Math.max(r.top, 0) + Math.min(r.bottom, window.innerHeight)) / 2
+  const hit = document.elementFromPoint(x, y)
+  if (!hit) return false
+  // walk up from what is on top to the first ancestor that holds the element: a fixed or sticky layer on the way covers it
+  for (let a: Element | null = hit; a && !a.contains(el); a = a.parentElement) {
+    const position = getComputedStyle(a).position
+    if (position === 'fixed' || position === 'sticky') return false
+  }
+  return true
+}
+
+/**
  * Where focus goes when the panel closes. The invoker (search box, list link, the graph) when it is on screen.
  * The sheet stays open while the page scrolls, so the invoker can be thousands of px away: focusing it there
  * leaves the keyboard user's focus off screen (preventScroll) or yanks the page to it (without). Then: the
  * graph if it is on screen, else the first focusable on screen in the section under the middle of the
- * screen, else the focusable on screen nearest that middle.
+ * screen, else the focusable on screen nearest that middle. "On screen" excludes anything under the sticky
+ * header or another fixed layer.
  */
 function returnFocus(invoker: HTMLElement | null, graphViewport: HTMLElement | null): HTMLElement | null {
   const usable = (el: Element | null | undefined): el is HTMLElement =>
-    el instanceof HTMLElement && el.isConnected && !el.closest('[data-graph-sheet], [inert], [aria-hidden="true"]') && onScreen(el)
+    el instanceof HTMLElement && el.isConnected && !el.closest('[data-graph-sheet], [inert], [aria-hidden="true"]') && onScreen(el) && uncovered(el)
   if (usable(invoker)) return invoker
   if (usable(graphViewport)) return graphViewport
   const cx = window.innerWidth / 2

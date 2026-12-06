@@ -346,10 +346,39 @@ test.describe('desktop', () => {
   })
 
   test('a 45 px drag that starts on empty space enters explore mode and rotates the camera', async ({ page }) => {
+    // Test-only camera probe, injected here and never shipped: OrbitControls binds its handlers to itself
+    // (`onContextMenu.bind(this)`) and connect() adds that one to the graph viewport. Remembering bind's
+    // `this` for that listener hands the test the live controls, whose public getAzimuthalAngle() and
+    // getPolarAngle() say where the camera looks from. A pan moves the camera without turning it.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __orbit?: unknown }
+      const owners = new WeakMap<object, unknown>()
+      const bind = Reflect.get(Function.prototype, 'bind') as (this: unknown, thisArg: unknown, ...args: unknown[]) => object
+      Function.prototype.bind = function (this: unknown, thisArg: unknown, ...args: unknown[]) {
+        const bound = bind.call(this, thisArg, ...args)
+        if (thisArg !== null && typeof thisArg === 'object') owners.set(bound, thisArg)
+        return bound
+      } as typeof Function.prototype.bind
+      const add = Reflect.get(EventTarget.prototype, 'addEventListener') as (this: EventTarget, type: string, listener: unknown, ...rest: unknown[]) => void
+      EventTarget.prototype.addEventListener = function (this: EventTarget, type: string, listener: unknown, ...rest: unknown[]) {
+        if (type === 'contextmenu' && this instanceof HTMLElement && this.dataset.testid === 'graph-viewport' && typeof listener === 'function') {
+          w.__orbit = owners.get(listener)
+        }
+        add.call(this, type, listener, ...rest)
+      }
+    })
+    const angles = () =>
+      page.evaluate(() => {
+        const c = (window as unknown as { __orbit?: { getAzimuthalAngle?: () => number; getPolarAngle?: () => number } }).__orbit
+        if (typeof c?.getAzimuthalAngle !== 'function' || typeof c.getPolarAngle !== 'function') return null
+        return { az: c.getAzimuthalAngle(), polar: c.getPolarAngle() }
+      })
     await openGraph(page)
     await holdStill(page)
     const box = await viewport(page).boundingBox()
     if (!box) throw new Error('no viewport box')
+    const pose0 = await angles()
+    expect(pose0, 'the probe found the live OrbitControls').not.toBeNull()
     const before = await labelPoints(page)
     expect(before.size).toBeGreaterThan(3)
     const start = emptyPoint(box, before)
@@ -370,6 +399,12 @@ test.describe('desktop', () => {
     expect(shifts.length).toBeGreaterThan(3)
     shifts.sort((a, b) => a - b)
     expect(shifts[Math.floor(shifts.length / 2)], 'median on-screen shift of the labelled nodes').toBeGreaterThan(15)
+    // on-screen movement alone is what a pan does too: the camera's orientation must have turned
+    const pose1 = await angles()
+    if (!pose0 || !pose1) throw new Error('camera probe lost')
+    const turn = Math.max(Math.abs(Math.atan2(Math.sin(pose1.az - pose0.az), Math.cos(pose1.az - pose0.az))), Math.abs(pose1.polar - pose0.polar))
+    const pose = `az ${pose0.az.toFixed(3)} -> ${pose1.az.toFixed(3)}, polar ${pose0.polar.toFixed(3)} -> ${pose1.polar.toFixed(3)}`
+    expect(turn, `camera turn in radians (${pose})`).toBeGreaterThan(0.05)
   })
 
   test('a drag that starts on a node moves the node and does not enter explore mode', async ({ page }) => {
@@ -476,31 +511,104 @@ test.describe('mobile', () => {
     await expect(sheet).toBeHidden()
   })
 
-  test('a canonical deep link opens the bottom sheet over the graph', async ({ page }) => {
-    // before the fix the sheet only mounted once an IntersectionObserver saw the stage: a phone that landed
-    // on ?node=redis saw the hero and a scroll position of zero, and nothing happened
-    await page.goto('/?node=redis#star-map')
+  test('a canonical deep link opens the bottom sheet over the graph (portrait and short landscape)', async ({ page }) => {
+    // 844x390 is a phone on its side: a 56svh sheet there left 83 px of graph under the header
+    for (const size of [
+      { width: 390, height: 844 },
+      { width: 844, height: 390 },
+    ]) {
+      const at = `${String(size.width)}x${String(size.height)}`
+      await page.setViewportSize(size)
+      // a fresh load each time: going to the URL the page already shows is only a jump to its hash
+      await page.goto('about:blank')
+      // before the fix the sheet only mounted once an IntersectionObserver saw the stage: a phone that landed
+      // on ?node=redis saw the hero and a scroll position of zero, and nothing happened
+      await page.goto('/?node=redis#star-map')
+      const sheet = page.getByTestId('graph-panel-sheet')
+      await expect(sheet, at).toBeVisible({ timeout: 20_000 })
+      await expect(sheet, at).toBeInViewport()
+      await expect(page.locator('[data-graph-stage]'), at).toBeInViewport()
+      // In viewport is not enough: the sheet covers the lower part of the screen, and the link used to land on
+      // the section heading with the whole 3D viewport under the sheet. Measure the graph that is actually
+      // visible: between the header (html scroll-padding-top) and the sheet's top edge.
+      await page.waitForLoadState('load')
+      await expect
+        .poll(
+          async () =>
+            page.evaluate(() => {
+              const v = document.querySelector('[data-testid="graph-viewport"]')?.getBoundingClientRect()
+              const s = document.querySelector('[data-testid="graph-panel-sheet"]')?.getBoundingClientRect()
+              if (!v || !s) return -1
+              const header = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
+              return Math.round(Math.min(v.bottom, s.top) - Math.max(v.top, header))
+            }),
+          { timeout: 10_000, message: `${at}: px of graph visible between the header and the sheet` },
+        )
+        .toBeGreaterThanOrEqual(120)
+      // a shorter sheet is still a usable one: its controls are on screen and its body scrolls inside
+      await expect(sheet.getByRole('button', { name: 'Close details' }), at).toBeInViewport({ ratio: 1 })
+      const scrolled = await sheet.locator('[data-lenis-prevent]').evaluate((el) => {
+        const before = el.scrollTop
+        el.scrollTop = before + 60
+        return { overflow: el.scrollHeight > el.clientHeight, moved: el.scrollTop > before, h: el.clientHeight }
+      })
+      expect(scrolled.overflow && scrolled.moved, `${at}: the sheet body scrolls inside (${JSON.stringify(scrolled)})`).toBe(true)
+      expect(scrolled.h, `${at}: room for content in the sheet`).toBeGreaterThanOrEqual(80)
+    }
+  })
+
+  test('closing the sheet never focuses something under the sticky header', async ({ page }) => {
+    await openGraph(page)
+    const box = page.getByRole('combobox', { name: 'Search topics' })
+    await box.fill('Docker')
+    await expect(page.getByRole('option', { name: /Docker/ })).toBeVisible()
+    // the search box is the focus-return target
+    await box.press('Enter')
     const sheet = page.getByTestId('graph-panel-sheet')
-    await expect(sheet).toBeVisible({ timeout: 20_000 })
-    await expect(sheet).toBeInViewport()
-    await expect(page.locator('[data-graph-stage]')).toBeInViewport()
-    // In viewport is not enough: the sheet covers the lower 56% of the screen, and the link used to land on the
-    // section heading with the whole 3D viewport under the sheet. Measure the graph that is actually visible:
-    // between the header (html scroll-padding-top) and the sheet's top edge.
-    await page.waitForLoadState('load')
-    await expect
-      .poll(
-        async () =>
-          page.evaluate(() => {
-            const v = document.querySelector('[data-testid="graph-viewport"]')?.getBoundingClientRect()
-            const s = document.querySelector('[data-testid="graph-panel-sheet"]')?.getBoundingClientRect()
-            if (!v || !s) return -1
-            const header = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0
-            return Math.round(Math.min(v.bottom, s.top) - Math.max(v.top, header))
-          }),
-        { timeout: 10_000, message: 'px of graph visible between the header and the sheet' },
-      )
-      .toBeGreaterThanOrEqual(120)
+    await expect(sheet).toBeVisible()
+    // the selection eases the stage under the header: let it finish, then park the search box under the
+    // sticky header. It is on screen by its box, but the header covers it.
+    let last = -1
+    const settle = () =>
+      expect
+        .poll(
+          async () => {
+            const now = await scrollY(page)
+            const still = now === last
+            last = now
+            return still
+          },
+          { timeout: 15_000, intervals: [300] },
+        )
+        .toBe(true)
+    await settle()
+    await page.evaluate(() => {
+      const input = document.querySelector('[role="combobox"][aria-label="Search topics"]') ?? document.querySelector('input[role="combobox"]')
+      if (input) window.scrollTo({ top: window.scrollY + input.getBoundingClientRect().top - 15, behavior: 'instant' })
+    })
+    await settle()
+    const parked = await box.evaluate((el) => {
+      const r = el.getBoundingClientRect()
+      const header = document.querySelector('header')?.getBoundingClientRect().bottom ?? 0
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), header: Math.round(header), covered: !!hit && !el.contains(hit) }
+    })
+    expect(parked.top > 0 && parked.top < parked.header && parked.covered, `search box parked under the header: ${JSON.stringify(parked)}`).toBe(true)
+    await sheet.getByRole('button', { name: 'Close details' }).click()
+    await expect(sheet).toBeHidden()
+    await page.waitForTimeout(400)
+    const focus = await page.evaluate(() => {
+      const el = document.activeElement
+      if (!el || el === document.body) return null
+      const r = el.getBoundingClientRect()
+      // the middle of the part of the element that is inside the window
+      const x = (Math.max(r.left, 0) + Math.min(r.right, window.innerWidth)) / 2
+      const y = (Math.max(r.top, 0) + Math.min(r.bottom, window.innerHeight)) / 2
+      const hit = document.elementFromPoint(x, y)
+      return { tag: el.tagName, label: el.getAttribute('aria-label') ?? el.textContent?.slice(0, 40), top: Math.round(r.top), seen: !!hit && el.contains(hit), by: hit?.closest('header') ? 'header' : (hit?.tagName ?? null) }
+    })
+    expect(focus, 'focus dropped to <body>').not.toBeNull()
+    expect(focus?.seen, `focus went to something covered: ${JSON.stringify(focus)}`).toBe(true)
   })
 
   test('closing the sheet never sends focus off screen and never scrolls the page', async ({ page }) => {
