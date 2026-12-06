@@ -4,7 +4,7 @@
     "mobile": "public/models/dragon-mobile.glb",
     "fps": 30,
     "in_place": true,
-    "rest_pose": "cat sit (same as SitIdle frame 0)",
+    "rest_pose": "neutral cat sit; SitIdle (the hero pose) adds a slight forward lean and a raised, tilted head",
     "root_speed_mps": {
       "Walk": 0.09,
       "Run": 0.183

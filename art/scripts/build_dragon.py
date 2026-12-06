@@ -72,11 +72,14 @@ def np_image(name, arr, path=None):
     return im
 
 
+CLAY_ROUGH = 0.46      # owner 2026-12-06 (v2.1): slightly glossier clay, roughness about 0.4 to 0.5
+
+
 def make_materials():
     eye_img = np_image("dragon_eye_tex", dm.eye_texture(512), repo("art", "source", "textures", "dragon-eye.png"))
     return {
-        "clay": ds.material("dragon_clay", rough=0.62, spec=0.35, vcol="Col"),
-        "clay_m": ds.material("dragon_clay_mobile", rough=0.62, spec=0.35, vcol="Col"),
+        "clay": ds.material("dragon_clay", rough=CLAY_ROUGH, spec=0.40, vcol="Col"),
+        "clay_m": ds.material("dragon_clay_mobile", rough=CLAY_ROUGH, spec=0.40, vcol="Col"),
         "eye": ds.material("dragon_eye", rough=0.08, spec=0.6, image=eye_img),
         "shine": ds.material("dragon_eye_shine", (1, 1, 1), rough=0.3, spec=0.2, emit=(1, 1, 1), emit_strength=1.6),
     }
@@ -111,7 +114,7 @@ def build_lod(lod, mats):
     dm.set_colors(head.data, dm.body_colors(head.data, "head"))
     for o, side in zip(horns, (1, -1)):
         dm.set_colors(o.data, dm.tip_colors(o.data, dm.sx(dm.HORN_L[0], side), dm.sx(dm.HORN_L[2], side), 0.5))
-    for o in frills + nubs:
+    for o in nubs:                     # the cheek spikes carry their own tan tips (build_frill)
         dm.set_colors(o.data, dm.body_colors(o.data, "nub"))
     clay = [torso, tail, fin] + flegs + hlegs + [w[0] for w in wings] + [w[1] for w in wings]         + [head, mouth] + horns + frills + nubs
     clay_mat = mats["clay"] if lod == "desktop" else mats["clay_m"]
@@ -140,7 +143,7 @@ def build_lod(lod, mats):
                 eye_centres=centres, project=project)
 
 
-GREY = (0.16, 0.16, 0.165)
+GREY = (0.034, 0.034, 0.035)     # dark grey seamless backdrop, like the style reference
 REF_IMG = None
 
 
@@ -175,7 +178,7 @@ def texture(objs, mats, lod):
     path = repo("art", "source", "textures", f"dragon-clay{suffix}.png")
     clay = mats["clay"] if lod == "desktop" else mats["clay_m"]
     img = db.bake_atlas(objs, clay, size, path, others=[mats["eye"], mats["shine"]])
-    ds.material(clay.name, rough=0.62, spec=0.35, image=img)
+    ds.material(clay.name, rough=CLAY_ROUGH, spec=0.40, image=img)
     # The atlas now holds the colours. Drop the bake-only attributes so the GLB has no COLOR_0:
     # three.js GLTFLoader turns on vertexColors for it and would tint the atlas a second time.
     for o in objs:
@@ -211,8 +214,9 @@ def preview(parts, mats):
 
 def hero_grey(path):
     stage = coll("stage_grey")
-    cam = ds.build_stage(stage, backdrop=GREY)
-    ds.aim_camera(cam, 9, dist=2.3, target=(0, 0.0, 0.27), elev_deg=4, lens=70)
+    cam = ds.build_stage(stage, backdrop=GREY, ref_look=True)
+    # low three-quarter front view at about eye level
+    ds.aim_camera(cam, 14, dist=2.3, target=(0, 0.0, 0.29), elev_deg=3, lens=70)
     ds.render(path, 1100, 600)
     for ob in list(stage.objects):
         bpy.data.objects.remove(ob, do_unlink=True)
@@ -232,6 +236,8 @@ def set_pose(rig, keys, clip, frame):
         ad.action = act
         if act is not None and len(act.slots):
             ad.action_slot = act.slots[0]
+    # step off and back so the new action is evaluated even when the frame number did not change
+    bpy.context.scene.frame_set(frame + 1)
     bpy.context.scene.frame_set(frame)
 
 
@@ -279,18 +285,20 @@ def renders(rig, head, keys, hide):
     stage = coll("stage")
     cam = ds.build_stage(stage)
     tiles = []
-    rest_pose(rig, keys)                       # rest pose = the cat sit (SitIdle)
+    rest_pose(rig, keys)
+    set_pose(rig, keys, "SitIdle", 0)          # the hero sit: SitIdle frame 0
     for i, yaw in enumerate((0, 90, 180, 35)):
         ds.aim_camera(cam, yaw, dist=2.15)
         p = os.path.join(tmp, f"view{i}.png")
         ds.render(p, 520, 620)
         tiles.append(p)
+    rest_pose(rig, keys)                       # expressions on the bind pose, no face action
     expressions = [{}, {"blink_L": 1, "blink_R": 1}, {"smile": 1}, {"mouth_open": 1}, {"squint": 1}]
     for i, ex in enumerate(expressions):
         for k in keys:
             for b in k.key_blocks[1:]:
                 b.value = ex.get(b.name, 0.0)
-        ds.aim_camera(cam, 12, dist=0.95, target=(0, -0.03, 0.38), elev_deg=4)
+        ds.aim_camera(cam, 12, dist=0.95, target=(0, -0.03, 0.38 + dm.HL), elev_deg=4)
         p = os.path.join(tmp, f"expr{i}.png")
         ds.render(p, 416, 400)
         tiles.append(p)
@@ -299,8 +307,9 @@ def renders(rig, head, keys, hide):
     ds.compose_sheet(tiles[4:], 5, 416, 400, os.path.join(tmp, "row2.png"))
     ds.compose_sheet_rows([os.path.join(tmp, "row1.png"), os.path.join(tmp, "row2.png")],
                           repo("art", "renders", "dragon-sheet.png"))
-    # Hero fallback: the sitting pose, three-quarter, on white.
-    ds.aim_camera(cam, 24, dist=2.0, target=(0, 0.0, 0.27), elev_deg=6)
+    # Hero fallback: the sitting pose (SitIdle frame 0), three-quarter, on white.
+    set_pose(rig, keys, "SitIdle", 0)
+    ds.aim_camera(cam, 24, dist=2.05, target=(0, 0.0, 0.29), elev_deg=6)
     hero = repo("public", "images", "fallback", "dragon-hero.webp")
     os.makedirs(os.path.dirname(hero), exist_ok=True)
     ds.render(hero, 1000, 1000)
@@ -314,6 +323,7 @@ def renders(rig, head, keys, hide):
     if os.path.exists(ref):
         side_by_side(os.path.join(prev, "hero-grey.png"), ref, os.path.join(prev, "dragon-vs-reference.png"))
     os.remove(os.path.join(prev, "hero-grey.png"))
+    rest_pose(rig, keys)
     for p in os.listdir(tmp):
         os.remove(os.path.join(tmp, p))
     os.rmdir(tmp)
@@ -360,7 +370,7 @@ def write_manifest(meta, look_at):
         "mobile": "public/models/dragon-mobile.glb",
         "fps": 30,
         "in_place": True,
-        "rest_pose": "cat sit (same as SitIdle frame 0)",
+        "rest_pose": "neutral cat sit; SitIdle (the hero pose) adds a slight forward lean and a raised, tilted head",
         "root_speed_mps": {"Walk": walk_v, "Run": run_v},
         "notes": {
             "Walk": f"four-beat walk (LH, LF, RH, RF); each foot travels {da.WALK_STRIDE} m per "

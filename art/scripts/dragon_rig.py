@@ -36,7 +36,7 @@ def bone_specs(eye_centres):
     add("chest", CHEST_H, dm.NECK_A, "spine", True)
     add("neck", dm.NECK_A, dm.NECK_B, "chest", True)
     add("head", dm.NECK_B, dm.NECK_B + V((0, 0, 0.17)), "neck", True)
-    add("jaw", V((0, -0.060, 0.345)), V((0, -0.125, 0.334)), "head", True)
+    add("jaw", V((0, -0.060, 0.345 + dm.HL)), V((0, -0.140, 0.332 + dm.HL)), "head", True)
     for side, nm in ((1, "L"), (-1, "R")):
         m = lambda v: dm.sx(v, side)  # noqa: E731
         c = eye_centres[0 if side > 0 else 1]
@@ -443,7 +443,7 @@ def build_shape_keys(head, project, eye_centres):
 
     co = base.copy()
     co[mouth_idx] = mouth_coords("open")
-    w = field(V((0, -0.10, 0.315)), 0.03)  # soft chin drop below the mouth
+    w = field(V((0, -0.11, 0.313 + dm.HL)), 0.03)  # soft chin drop below the mouth
     co[skin_idx] += np.outer(w, [0, 0.0, -0.004])
     key("mouth_open", co)
 

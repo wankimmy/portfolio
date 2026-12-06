@@ -14,7 +14,7 @@ import numpy as np
 
 import dragon_model as dm
 
-FRECKLE_SCALE = 72.0  # voronoi cells per metre: dots of about 4 to 7 mm
+FRECKLE_SCALE = 76.0  # voronoi cells per metre: dots of about 4 to 9 mm, varied
 
 
 def _clay_faces(o, clay):
@@ -62,9 +62,9 @@ def _bake_nodes(mat, target):
     L(geo.outputs["Position"], vor.inputs["Vector"])
     sep = N("ShaderNodeSeparateColor")
     L(vor.outputs["Color"], sep.inputs["Color"])
-    rad = N("ShaderNodeMapRange")              # dot radius 0.14 .. 0.27 of a cell
-    rad.inputs["To Min"].default_value = 0.14
-    rad.inputs["To Max"].default_value = 0.27
+    rad = N("ShaderNodeMapRange")              # dot radius 0.16 .. 0.34 of a cell
+    rad.inputs["To Min"].default_value = 0.16
+    rad.inputs["To Max"].default_value = 0.34
     L(sep.outputs["Red"], rad.inputs["Value"])
     lo = N("ShaderNodeMath")
     lo.operation = "SUBTRACT"
@@ -89,9 +89,14 @@ def _bake_nodes(mat, target):
     fac.operation = "MULTIPLY"
     L(dot.outputs["Result"], fac.inputs[0])
     L(keep.outputs[0], fac.inputs[1])
+    tone = N("ShaderNodeMix")                  # each dot somewhere between the two freckle colours
+    tone.data_type = "RGBA"
+    tone.inputs["A"].default_value = (*dm.FRECKLE, 1)
+    tone.inputs["B"].default_value = (*dm.FRECKLE_DARK, 1)
+    L(sep.outputs["Blue"], tone.inputs["Factor"])
     mix = N("ShaderNodeMix")
     mix.data_type = "RGBA"
-    mix.inputs["B"].default_value = (*dm.FRECKLE, 1)
+    L(tone.outputs["Result"], mix.inputs["B"])
     L(fac.outputs[0], mix.inputs["Factor"])
     L(col.outputs["Color"], mix.inputs["A"])
     L(mix.outputs["Result"], emit.inputs["Color"])
@@ -156,9 +161,9 @@ def bake_atlas(objs, clay, size, path, others=()):
     bpy.data.images.remove(emit_img)
     bpy.data.images.remove(ao_img)
     ao = np.clip(ao, 0, 1)
-    warm = np.array([1.0, 0.90, 0.82], dtype=np.float32)
+    warm = np.array([1.0, 0.84, 0.72], dtype=np.float32)
     tint = warm + (1 - warm) * np.sqrt(ao)       # creases lean warm, like light through clay
-    lin = col * (0.88 + 0.12 * ao) * tint
+    lin = col * (0.80 + 0.20 * ao) * tint        # v2.1: stronger occlusion in the creases
     srgb = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * np.power(np.clip(lin, 0, None), 1 / 2.4) - 0.055)
     out = np.ones((size, size, 4), dtype=np.float32)
     out[..., :3] = np.clip(srgb, 0, 1)

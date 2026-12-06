@@ -264,13 +264,15 @@ def stand(f, T=105):
 
 
 def sit(f, T=90):
-    """SitIdle = the rest pose (cat sit) with breathing, head drift and a lazy tail tip."""
+    """SitIdle = the cat sit leaning a little forward, head slightly raised and tilted, with
+    breathing, head drift and a lazy tail tip."""
     P = Pose()
     ph = TAU * f / T
     b = math.sin(2 * ph)
-    P.r("spine", -0.5 * b)                     # breathing
-    P.r("neck", 0.6 * math.sin(2 * ph - 0.6), 3 * math.sin(ph - 0.7))
-    P.r("head", 1.0 * math.sin(2 * ph - 0.9), 5 * math.sin(ph - 0.9), 2.5 * math.sin(ph - 0.2))
+    P.r("spine", 3.0 - 0.5 * b)                # slight forward lean + breathing
+    P.r("chest", 2.5)
+    P.r("neck", -4.0 + 0.6 * math.sin(2 * ph - 0.6), 3 * math.sin(ph - 0.7))
+    P.r("head", -6.0 + 1.0 * math.sin(2 * ph - 0.9), 5 * math.sin(ph - 0.9), 4.0 + 2.5 * math.sin(ph - 0.2))
     P.wings(1, lift=1.5 * math.sin(2 * ph - 1.2))
     for i, t in enumerate(TAIL[3:], 3):
         P.r(t, 0, 7 * math.sin(ph - 0.6 * i), 0)
@@ -293,8 +295,8 @@ def sleep(f, T=120):
         w = FKM.head[f"ik_hand_{s}"]
         plant(P, f"ik_hand_{s}", (w.x * 0.85, sh.y - 0.090, w.z))
     # the body is tipped forward, so the proud wings now lie over the back like a blanket
-    P.wings(1, twist=-10, flap=18, lift=-34)
-    P.wings(2, lift=-30)
+    P.wings(1, twist=-10, flap=18, lift=-46)     # v2.1 bind wing sits higher: fold it further down
+    P.wings(2, lift=-36)
     P.wings(3, lift=-48)
     P.wings(4, lift=-34)
     P.wings(5, lift=-18)
@@ -735,7 +737,7 @@ def wakeup_clip(f):
     P.wings(1, lift=20 * stretch)
     P.face("mouth_open", 0.6 * stretch)
     P.face("squint", 0.5 * stretch)
-    w = track(f, [(0, 0), (44, 0), (50, -0.03), (66, 1.02, smooth), (N, 1)])
+    w = track(f, [(0, 0), (44, 0), (66, 1.02, smooth), (N, 1)])   # no dip below the sit (floor)
     out = blend(P, st, w)
     for s, d in (("L", 0), ("R", 3)):
         k = (f"ik_hand_{s}", "l")

@@ -31,56 +31,70 @@ def srgb_to_lin(hexstr):
 # Palette (STYLE_GUIDE, owner 2026-12-06: like art/ref/dragon-style-reference.png).
 CLAY = srgb_to_lin("#F4F1EC")       # warm white body
 TAN = srgb_to_lin("#D9B98C")        # belly plate, horn tips, toe tips, tail fin
-MEMBRANE = srgb_to_lin("#E3C79F")   # wing membranes (lighter tan)
-FRECKLE = srgb_to_lin("#D9954A")    # gold-orange dots
+MEMBRANE = srgb_to_lin("#EBD3AE")   # wing membranes (light tan)
+FRECKLE = srgb_to_lin("#D9954A")    # gold-orange dots (the bake varies them toward FRECKLE_DARK)
+FRECKLE_DARK = srgb_to_lin("#C98543")
 MOUTH = srgb_to_lin("#6B4636")      # smile line
 TONGUE = srgb_to_lin("#E39191")
-RIB = srgb_to_lin("#CFAE7F")          # wing finger ribs
-FIN = srgb_to_lin("#D6A064")          # tail fin, a warmer tan
+RIB = srgb_to_lin("#D8B98C")          # wing finger ribs
+FIN = srgb_to_lin("#D69A5C")          # tail fin, a warmer tan
 
 # ----------------------------------------------------------------------------- landmarks
-HEAD_C = Vector((0.0, -0.024, 0.405))
-HEAD_R = (0.126, 0.104, 0.102)
-SNOUT_C = Vector((0.0, -0.096, 0.362))
-MUZZLE_C = Vector((0.0, -0.128, 0.371))
-CHEEK_L = Vector((0.080, -0.060, 0.352))
-NOSTRIL_L = Vector((0.012, -0.141, 0.380))
-MOUTH_Z = 0.339
+HL = 0.025             # v2.1: the head sits this much higher than v2 (a slimmer, longer neck)
+HEAD_C = Vector((0.0, -0.024, 0.405 + HL))
+HEAD_R = (0.124, 0.100, 0.085)      # flatter on top
+SNOUT_C = Vector((0.0, -0.128, 0.356 + HL))    # short rounded muzzle, forward and a little down
+MUZZLE_C = Vector((0.0, -0.152, 0.370 + HL))   # nose tip
+CHEEK_L = Vector((0.088, -0.050, 0.352 + HL))
+NOSTRIL_L = Vector((0.013, -0.175, 0.376 + HL))
+MOUTH_Z = 0.338 + HL
 
-EYE_R = 0.044          # eyeball radius (a true sphere: it can rotate in its socket)
-EYE_X = 0.074
-EYE_Z = 0.393
+EYE_R = 0.054          # eyeball radius (a true sphere: it can rotate in its socket)
+EYE_X = 0.077
+EYE_Z = 0.397 + HL
 EYE_TOE = math.radians(20.0)
-EYE_PROTRUDE = 0.020   # how far the eyeball dome stands out of the skin
+EYE_PROTRUDE = 0.020   # how far the eyeball dome stands out of the skin (the lids cover the rest)
 
 NECK_A = Vector((0.0, -0.014, 0.232))
-NECK_B = Vector((0.0, -0.022, 0.330))
+NECK_B = Vector((0.0, -0.022, 0.330 + HL))
 
-SHOULDER_L = Vector((0.052, -0.030, 0.205))
-ELBOW_L = Vector((0.057, -0.024, 0.118))
-WRIST_L = Vector((0.060, -0.064, 0.032))
-PAW_L = Vector((0.060, -0.100, 0.014))      # front toe base
+SHOULDER_L = Vector((0.048, -0.030, 0.205))
+ELBOW_L = Vector((0.054, -0.026, 0.118))
+WRIST_L = Vector((0.058, -0.064, 0.032))
+PAW_L = Vector((0.058, -0.100, 0.014))      # front toe base
 
 HIP_L = Vector((0.062, 0.036, 0.080))
-KNEE_L = Vector((0.092, -0.030, 0.066))
-ANKLE_L = Vector((0.095, 0.040, 0.024))     # heel, at the back
-TOE_L = Vector((0.098, -0.046, 0.012))      # hind toe base
+KNEE_L = Vector((0.094, -0.034, 0.070))
+ANKLE_L = Vector((0.100, 0.034, 0.024))     # heel, at the back
+TOE_L = Vector((0.106, -0.066, 0.012))      # hind toe base (the hind feet show beside the front paws)
 
-# Wing (left), rest = half raised: shoulder, elbow, wrist, three finger tips, flank attach.
-WING_S = Vector((0.045, 0.040, 0.228))
-WING_E = Vector((0.128, 0.070, 0.262))
-WING_W = Vector((0.196, 0.080, 0.300))
-WING_T = [Vector((0.360, 0.096, 0.212)), Vector((0.290, 0.100, 0.170)), Vector((0.200, 0.090, 0.150))]
-WING_B = Vector((0.060, 0.066, 0.165))
+
+def _wing_xf(d, scale=0.80, lift=6.0, back=10.0):
+    """v2 wing layout -> smaller, tilted up and swept back (relative to the shoulder)."""
+    x, y, z = d[0] * scale, d[1] * scale, d[2] * scale
+    cl, sl = math.cos(math.radians(lift)), math.sin(math.radians(lift))
+    x, z = x * cl - z * sl, x * sl + z * cl
+    cb, sb = math.cos(math.radians(back)), math.sin(math.radians(back))
+    x, y = x * cb - y * sb, x * sb + y * cb
+    return Vector((x, y, z))
+
+
+# Wing (left): shoulder, elbow, wrist, three finger tips, flank attach. Set high on the shoulders.
+WING_S = Vector((0.046, 0.034, 0.234))
+WING_E = WING_S + _wing_xf((0.083, 0.030, 0.046))     # leading edge rises about 35 deg
+WING_W = WING_S + _wing_xf((0.151, 0.040, 0.094))
+WING_T = [WING_S + _wing_xf(d) for d in ((0.315, 0.056, -0.016), (0.245, 0.060, -0.058), (0.155, 0.050, -0.078))]
+WING_B = WING_S + _wing_xf((0.015, 0.026, -0.063))
 
 # Tail centreline (lies on the floor, curls round to the dragon's left) and radii.
 TAIL_CTRL = [Vector((0.0, 0.070, 0.075)), Vector((0.004, 0.140, 0.044)), Vector((0.046, 0.200, 0.030)),
              Vector((0.118, 0.218, 0.024)), Vector((0.182, 0.178, 0.020)), Vector((0.232, 0.122, 0.017)),
              Vector((0.284, 0.090, 0.016))]
-TAIL_RAD = [0.046, 0.036, 0.028, 0.022, 0.017, 0.013, 0.010]
+TAIL_RAD = [0.052, 0.040, 0.030, 0.022, 0.016, 0.012, 0.009]
 N_TAIL = 6
 
-HORN_L = [Vector((0.070, -0.010, 0.462)), Vector((0.082, -0.002, 0.512)), Vector((0.094, 0.028, 0.544))]
+# Short thick horns at the top-outer corners of the head, curving out and back.
+HORN_L = [Vector((0.082, 0.004, 0.452 + HL)), Vector((0.100, 0.018, 0.496 + HL)), Vector((0.118, 0.046, 0.518 + HL))]
 
 
 def mirror(v):
@@ -394,9 +408,9 @@ def build_torso(lod):
     ob, mb = new_metaball("torso_mb", 0.004)
     mb_ellipsoid(mb, Vector((0, 0.034, 0.078)), (0.088, 0.086, 0.080))   # bottom
     mb_ellipsoid(mb, Vector((0, 0.002, 0.135)), (0.076, 0.070, 0.076))   # belly
-    mb_ellipsoid(mb, Vector((0, -0.014, 0.196)), (0.060, 0.056, 0.056))  # chest
-    mb_capsule(mb, NECK_A, NECK_B, 0.050, 0.044)
-    faces = 3300 if lod == "desktop" else 1350
+    mb_ellipsoid(mb, Vector((0, -0.014, 0.194)), (0.055, 0.053, 0.054))  # narrow chest
+    mb_capsule(mb, NECK_A, NECK_B, 0.042, 0.035)                          # slim neck
+    faces = 3300 if lod == "desktop" else 1300
     torso = blob_to_quads(ob, "torso", 0.0038, faces)
     floor_clamp(torso.data)
     # Soft horizontal grooves across the belly plate (clay-soft, never scaly).
@@ -411,16 +425,16 @@ def build_torso(lod):
 
 
 def plate_rows():
-    return [0.075 + 0.026 * k for k in range(10)]
+    return [0.075 + 0.026 * k for k in range(12)]
 
 
 def belly_plate_mask(co, nr):
     """Tan belly plate from the throat down to the belly, on the front of the torso."""
     z = co[:, 2]
-    half_w = np.interp(z, [0.04, 0.10, 0.18, 0.25, 0.33], [0.032, 0.046, 0.040, 0.026, 0.022])
+    half_w = np.interp(z, [0.04, 0.10, 0.18, 0.25, 0.36], [0.034, 0.050, 0.044, 0.025, 0.021])
     across = 1 - smoothstep(half_w - 0.007, half_w + 0.003, np.abs(co[:, 0]))
     front = smoothstep(-0.15, -0.45, nr[:, 1])
-    height = smoothstep(0.035, 0.055, z) * (1 - smoothstep(0.322, 0.338, z))
+    height = smoothstep(0.035, 0.055, z) * (1 - smoothstep(0.340 + HL, 0.356 + HL, z))
     return across * front * height
 
 
@@ -448,20 +462,20 @@ def tail_joints():
 
 
 def build_tail_fin(lod):
-    """Small two-lobed tan fin at the tail tip (leaf / heart-like)."""
+    """Larger three-lobed tan fin at the tail tip (leaf / flower-like)."""
     j = tail_joints()
     tip, d = j[-1], (j[-1] - j[-2]).normalized()
     up = Vector((0, 0, 1))
     side = d.cross(up).normalized()
     lobes = []
-    for sgn, deg in ((1, 62.0), (-1, 14.0)):   # both lobes rise off the floor, splayed like a leaf pair
+    for sgn, deg, ln in ((1, 74.0, 0.026), (0, 40.0, 0.030), (-1, 8.0, 0.025)):   # fan of three, all off the floor
         bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=18 if lod == "desktop" else 8,
-                                  v_segments=10 if lod == "desktop" else 6, radius=1.0)
-        for v in bm.verts:   # teardrop leaf along +x, flat in z
+        bmesh.ops.create_uvsphere(bm, u_segments=12 if lod == "desktop" else 8,
+                                  v_segments=7 if lod == "desktop" else 5, radius=1.0)
+        for v in bm.verts:   # rounded leaf along +x, flat in z
             x = v.co.x
-            k = 0.55 + 0.45 * (1 - (x + 1) / 2) ** 0.3
-            v.co = Vector((0.024 * (x + 1), v.co.y * 0.018 * k, v.co.z * 0.0045))
+            k = 0.45 + 0.55 * (1 - (x + 1) / 2) ** 0.25
+            v.co = Vector((ln * (x + 1), v.co.y * 0.021 * k, v.co.z * 0.0050))
         ob = bm_to_object(bm, f"fin_{sgn}")
         ang = math.radians(deg)
         # leaf frame: x along the splayed lobe direction, z = leaf normal (faces front / back)
@@ -480,19 +494,46 @@ def build_tail_fin(lod):
 
 # --------------------------------------------------------------------------- legs
 
+FRONT_TOES = (-0.017, 0.0, 0.017)
+HIND_TOES = (-0.017, 0.0, 0.017)
+
+
+def toe_tips(part, side=1):
+    """Centres of the rounded tan toe tips (claws) of one paw: 3 per paw."""
+    if part == "fleg":
+        return [sx(Vector((PAW_L.x + dx, -0.1155, 0.0085)), side) for dx in FRONT_TOES]
+    return [sx(Vector((TOE_L.x + dx, TOE_L.y - 0.0155, 0.0080)), side) for dx in HIND_TOES]
+
+
+def _toe_tip_objects(part, side, lod):
+    objs = []
+    for k, c in enumerate(toe_tips(part, side)):
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=8 if lod == "desktop" else 6,
+                                  v_segments=5 if lod == "desktop" else 4, radius=1.0)
+        for v in bm.verts:     # soft rounded nail, a little longer than wide, flat underneath
+            v.co = Vector((v.co.x * 0.0068, v.co.y * 0.0080, v.co.z * 0.0056))
+        ob = bm_to_object(bm, f"toe_{part}_{side}_{k}")
+        ob.data.transform(Matrix.Translation(c) @ Matrix.Rotation(math.radians(-12), 4, "X"))
+        shade_smooth(ob.data)
+        objs.append(ob)
+    return objs
+
+
 def build_front_legs(lod):
     parts = []
     for side in (1, -1):
         ob, mb = new_metaball(f"fleg_mb_{side}", 0.003)
         s = lambda v: sx(v, side)  # noqa: E731
-        mb_ball(mb, s(SHOULDER_L) + Vector((0.004 * side, 0.004, 0.0)), 0.036)
-        mb_capsule(mb, s(SHOULDER_L), s(ELBOW_L), 0.031, 0.028)
-        mb_capsule(mb, s(ELBOW_L), s(WRIST_L), 0.027, 0.024)
-        mb_ellipsoid(mb, s(Vector((0.060, -0.074, 0.019))), (0.029, 0.034, 0.019))
-        for dx in (-0.016, 0.0, 0.016):
-            mb_ball(mb, s(Vector((0.060 + dx * 1.1, -0.104, 0.0125))), 0.0122, stiff=1.2)
-        faces = 520 if lod == "desktop" else 210
+        mb_ball(mb, s(SHOULDER_L) + Vector((0.004 * side, 0.004, 0.0)), 0.030)
+        mb_capsule(mb, s(SHOULDER_L), s(ELBOW_L), 0.025, 0.021)        # slim legs
+        mb_capsule(mb, s(ELBOW_L), s(WRIST_L), 0.0205, 0.019)
+        mb_ellipsoid(mb, s(Vector((PAW_L.x, -0.076, 0.019))), (0.030, 0.034, 0.019))   # big round paw
+        for dx in FRONT_TOES:
+            mb_ball(mb, s(Vector((PAW_L.x + dx, -0.103, 0.0125))), 0.0118, stiff=1.3)
+        faces = 520 if lod == "desktop" else 200
         o = blob_to_quads(ob, f"fleg_{'L' if side > 0 else 'R'}", 0.0026, faces)
+        o = join([o] + _toe_tip_objects("fleg", side, lod), o.name)
         floor_clamp(o.data)
         parts.append(o)
     return parts
@@ -504,14 +545,15 @@ def build_hind_legs(lod):
         ob, mb = new_metaball(f"hleg_mb_{side}", 0.003)
         s = lambda v: sx(v, side)  # noqa: E731
         mb_ball(mb, s(HIP_L) + Vector((-0.006 * side, 0.004, 0.004)), 0.034)
-        # rounded haunch: the folded thigh bulging on the flank
-        mb_ellipsoid(mb, s(Vector((0.090, 0.004, 0.074))), (0.048, 0.064, 0.052))
-        mb_capsule(mb, s(KNEE_L), s(ANKLE_L), 0.022, 0.018)
-        mb_ellipsoid(mb, s(Vector((0.098, -0.004, 0.017))), (0.027, 0.050, 0.017))
-        for dx in (-0.016, 0.0, 0.016):
-            mb_ball(mb, s(Vector((0.098 + dx * 1.1, -0.054, 0.0118))), 0.0115, stiff=1.2)
-        faces = 600 if lod == "desktop" else 240
+        # large round haunch: the folded thigh bulging on the flank
+        mb_ellipsoid(mb, s(Vector((0.090, 0.008, 0.082))), (0.054, 0.066, 0.062))
+        mb_capsule(mb, s(KNEE_L), s(ANKLE_L), 0.021, 0.017)
+        mb_ellipsoid(mb, s(Vector((TOE_L.x, -0.018, 0.017))), (0.028, 0.056, 0.017))
+        for dx in HIND_TOES:
+            mb_ball(mb, s(Vector((TOE_L.x + dx * 1.0, TOE_L.y - 0.004, 0.0118))), 0.0112, stiff=1.3)
+        faces = 600 if lod == "desktop" else 230
         o = blob_to_quads(ob, f"hleg_{'L' if side > 0 else 'R'}", 0.0028, faces)
+        o = join([o] + _toe_tip_objects("hleg", side, lod), o.name)
         floor_clamp(o.data)
         parts.append(o)
     return parts
@@ -607,7 +649,7 @@ def build_wing(side, lod):
     # Arm and finger ribs (white clay), plus a little thumb nub at the wrist.
     rib_objs = []
     arm_pts, _ = resample(catmull([S, E, W], 4), 10)
-    arm_r = list(np.linspace(0.0125, 0.0085, len(arm_pts)))
+    arm_r = list(np.linspace(0.0095, 0.0065, len(arm_pts)))     # slim pale leading-edge bone
     rib_objs.append(tube("wing_arm", arm_pts, arm_r, 10 if lod == "desktop" else 7))
     for k, t in enumerate(T):
         fp, _ = resample([W, W.lerp(t, 0.5) + n * 0.004, t], 8)
@@ -645,44 +687,51 @@ def _seg_dist(q, a, b):
 # --------------------------------------------------------------------------- head parts
 
 def build_horn(side, lod):
-    """Ear-like horn sweeping back and up, slightly flattened, tan tip."""
+    """Short thick horn at the top-outer corner of the head, curving out and back, tan tip."""
     p = [sx(h, side) for h in HORN_L]
-    pts, _ = resample(catmull(p, 6), 16 if lod == "desktop" else 8)
+    pts, _ = resample(catmull(p, 6), 14 if lod == "desktop" else 7)
     s = np.linspace(0, 1, len(pts))
-    rad = list(0.024 * (1 - s) ** 0.7 + 0.0065)
-    ob = tube(f"horn_{side}", pts, rad, 16 if lod == "desktop" else 8, flat=0.72, tip_len=0.008)
+    rad = list(0.0215 * (1 - s) ** 0.85 + 0.0085)
+    ob = tube(f"horn_{side}", pts, rad, 16 if lod == "desktop" else 8, flat=0.86, tip_len=0.0095)
     shade_smooth(ob.data)
     return ob
 
 
+# Cheek / jaw spikes (left side): (base, direction, length, base radius). Upper one at the back of
+# the cheek, a smaller one lower at the jaw; both point sideways and a little back.
+SPIKES_L = [(Vector((0.104, 0.014, 0.394 + HL)), Vector((0.90, 0.36, 0.30)), 0.050, 0.0230),
+            (Vector((0.098, -0.010, 0.338 + HL)), Vector((0.88, 0.42, -0.10)), 0.030, 0.0115)]
+
+
 def build_frill(side, lod):
-    """Small soft fin on the side of the head, with a round bud below it."""
-    base = Vector((0.110 * side, 0.012, 0.420))
-    d = Vector((0.78 * side, 0.40, 0.48)).normalized()
-    pts = [base, base + d * 0.022, base + d * 0.044]
-    ob = tube(f"frill_{side}", pts, [0.019, 0.0135, 0.006], 10 if lod == "desktop" else 7, flat=0.45, tip_len=0.008)
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=10 if lod == "desktop" else 7, v_segments=7 if lod == "desktop" else 5,
-                              radius=0.0105)
-    bud = bm_to_object(bm, f"bud_{side}")
-    bud.data.transform(Matrix.Translation((0.110 * side, -0.004, 0.366)))
-    frill = join([ob, bud], f"frill_{'L' if side > 0 else 'R'}")
+    """Short soft cheek and jaw spikes with tan tips."""
+    objs = []
+    for k, (base, d, ln, r0) in enumerate(SPIKES_L):
+        b = sx(base, side)
+        dv = sx(d, side).normalized()
+        pts = [b, b + dv * ln * 0.5, b + dv * ln]
+        ob = tube(f"spike_{side}_{k}", pts, [r0, r0 * 0.78, r0 * 0.42], 10 if lod == "desktop" else 7,
+                  flat=0.55, tip_len=r0 * 0.60)
+        set_colors(ob.data, tip_colors(ob.data, b, b + dv * (ln + r0 * 0.55), 0.48))
+        objs.append(ob)
+    frill = join(objs, f"frill_{'L' if side > 0 else 'R'}")
     subdivide(frill, 1 if lod == "desktop" else 0)
+    shade_smooth(frill.data)
     return frill
 
 
 def build_nubs(head, torso, lod):
-    """3 soft nubs over the top of the head and 2 down the back of the neck."""
+    """Crest: 4 rounded nubs along the top of the head (smaller toward the back), 3 down the neck."""
     dg = bpy.context.evaluated_depsgraph_get()
     bvh_h = BVHTree.FromObject(head, dg)
     bvh_t = BVHTree.FromObject(torso, dg)
     specs = []
-    for ang, r in ((-14, 0.0130), (10, 0.0140), (34, 0.0125), (58, 0.0110)):
+    for ang, r in ((0, 0.0205), (21, 0.0185), (41, 0.0158), (60, 0.0128)):
         a = math.radians(ang)
         d = Vector((0, math.sin(a), math.cos(a)))
         hit, nrm = ray_surface(bvh_h, HEAD_C + d * 0.3, -d)
         specs.append((hit, nrm, r, "head"))
-    for z, r in ((0.300, 0.0105), (0.262, 0.0090)):
+    for z, r in ((0.322 + HL * 0.5, 0.0092), (0.290, 0.0084), (0.258, 0.0076)):
         o = Vector((0, 0.3, z))
         hit, nrm = ray_surface(bvh_t, o, Vector((0, -1, 0)))
         specs.append((hit, nrm, r, "neck"))
@@ -690,9 +739,9 @@ def build_nubs(head, torso, lod):
     for k, (hit, nrm, r, bone) in enumerate(specs):
         if hit is None:
             continue
-        axis = (nrm + Vector((0, 0.15 if bone == "head" else 0.45, 0.25 if bone == "head" else 0))).normalized()
-        pts = [hit - nrm * r * 0.5, hit + axis * r * 0.5, hit + axis * r * 1.35]
-        ob = tube(f"nub_{k}", pts, [r, r * 0.85, r * 0.45], 10 if lod == "desktop" else 7, tip_len=r * 0.45)
+        axis = (nrm + Vector((0, 0.12 if bone == "head" else 0.45, 0.20 if bone == "head" else 0))).normalized()
+        pts = [hit - nrm * r * 0.5, hit + axis * r * 0.50, hit + axis * r * 1.20]
+        ob = tube(f"nub_{k}", pts, [r, r * 0.88, r * 0.55], 10 if lod == "desktop" else 7, tip_len=r * 0.62)
         subdivide(ob, 1 if lod == "desktop" else 0)
         ob["bone"] = bone
         objs.append(ob)
@@ -708,16 +757,17 @@ def eye_frame(side):
 
 
 def build_head_skin(lod):
-    """Big round head with cheeks, a short rounded snout and muzzle bump, soft lid rims."""
-    ob, mb = new_metaball("head_mb", 0.0038)
+    """Big head, wide at the cheeks, brow ridges, a short rounded muzzle that protrudes forward
+    and a little down from between the eyes, soft lid rims round the eyes."""
+    ob, mb = new_metaball("head_mb", 0.0036)
     mb_ellipsoid(mb, HEAD_C, HEAD_R)
-    mb_ellipsoid(mb, SNOUT_C, (0.050, 0.042, 0.034))
-    mb_ellipsoid(mb, Vector((0, -0.088, 0.402)), (0.026, 0.040, 0.036), stiff=1.4)   # bridge between the eyes
-    mb_ball(mb, MUZZLE_C, 0.020, stiff=1.6)
-    mb_ellipsoid(mb, Vector((0, -0.086, 0.334)), (0.052, 0.036, 0.020))     # chin
+    mb_ellipsoid(mb, SNOUT_C, (0.050, 0.044, 0.034))                                  # muzzle
+    mb_ellipsoid(mb, Vector((0, -0.100, 0.398 + HL)), (0.022, 0.040, 0.028), stiff=1.4)   # bridge between the eyes
+    mb_ball(mb, MUZZLE_C, 0.022, stiff=1.6)                                            # nose tip
+    mb_ellipsoid(mb, Vector((0, -0.098, 0.328 + HL)), (0.046, 0.040, 0.020))         # chin
     for side in (1, -1):
-        mb_ball(mb, sx(CHEEK_L, side), 0.040, stiff=1.4)
-    mb_ellipsoid(mb, Vector((0, 0.006, 0.336)), (0.070, 0.064, 0.050))      # jowl over the neck top
+        mb_ball(mb, sx(CHEEK_L, side), 0.047, stiff=1.4)                               # wide cheeks
+    mb_ellipsoid(mb, Vector((0, 0.004, 0.338 + HL)), (0.056, 0.054, 0.042))          # jowl over the neck top
     # Find where the eyes sit on the plain head, then add soft lid rims around them.
     probe = eval_to_mesh(ob, "head_probe")
     pob = link_scene(bpy.data.objects.new("head_probe", probe))
@@ -734,19 +784,26 @@ def build_head_skin(lod):
             a = math.radians(a_deg)
             lift = math.sin(a)
             p = plane_c + (r * math.cos(a) + u * math.sin(a)) * (rho + 0.0015) - f * 0.002
-            mb_ball(mb, p, 0.0052 + 0.0022 * lift, stiff=1.1)
+            mb_ball(mb, p, 0.0042 + 0.0014 * lift, stiff=1.1)
         for a_deg in range(205, 336, 22):  # lower lid, thinner
             a = math.radians(a_deg)
             p = plane_c + (r * math.cos(a) + u * math.sin(a)) * (rho + 0.0012) - f * 0.002
             mb_ball(mb, p, 0.0040, stiff=1.1)
+        # one smooth brow bulge above the upper lid (no lumps, no crease)
+        p = plane_c + u * (rho + 0.0130) - f * 0.012
+        rot = Matrix((r, f, u)).transposed().to_quaternion()
+        mb_ellipsoid(mb, p, (0.030, 0.014, 0.011), rot=rot, stiff=0.8)
     remove(pob)
-    faces = 3500 if lod == "desktop" else 1700
+    faces = 3500 if lod == "desktop" else 1650
     head = blob_to_quads(ob, "head_skin", 0.0032, faces)
-    # Tiny nostril dimples on the muzzle.
+    # Two small nostril dimples at the muzzle tip (found on the final surface).
     me = head.data
+    bvh = BVHTree.FromObject(head, bpy.context.evaluated_depsgraph_get())
     co, nr = verts_np(me), normals_np(me)
     for side in (1, -1):
-        co -= nr * (0.0016 * gauss(co, sx(NOSTRIL_L, side), 0.0042))[:, None]
+        hit, _ = ray_surface(bvh, Vector((NOSTRIL_L.x * side, -0.5, NOSTRIL_L.z)), Vector((0, 1, 0)))
+        c = hit if hit is not None else sx(NOSTRIL_L, side)
+        co -= nr * (0.0042 * gauss(co, c, 0.0042))[:, None]
     set_verts(me, co)
     return head, centres
 
@@ -778,7 +835,7 @@ def build_eyes(centres, lod):
         L = Vector((-0.30, -0.88, 0.37)).normalized()
         S2 = Vector((0.26, -0.93, -0.22)).normalized()
         sh = []
-        for dirv, ang in ((L, 0.30), (S2, 0.13)):
+        for dirv, ang in ((L, 0.20), (S2, 0.095)):
             sh.append(_cap(c, dirv, ang, EYE_R + 0.0007, 10 if lod == "desktop" else 7))
         shines.append(join(sh, f"shine_{'L' if side > 0 else 'R'}"))
     return eyes, shines
@@ -823,31 +880,50 @@ def _cap(c, axis, ang, radius, seg):
     return ob
 
 
+IRIS_DEG = 35.0        # iris edge, degrees from the eye axis (about 78% of the visible eye)
+PUPIL_DEG = 19.5       # pupil edge (about 47% of the visible eye)
+
+
+def lin_to_srgb(lin):
+    lin = np.clip(lin, 0, None)
+    return np.where(lin <= 0.0031308, lin * 12.92, 1.055 * np.power(lin, 1 / 2.4) - 0.055)
+
+
 def eye_texture(size=512):
-    """Golden-green iris with darker limbal ring and fibres, big black pupil (RGBA float)."""
+    """Golden-green iris (radial gradient, lighter inner ring, fibres, darker rim), black pupil,
+    a thin dark limbal ring, a dark olive rim out to the lids, and an eye white beyond that is only
+    seen when the eye turns far.
+    Returns sRGB-encoded RGBA floats (the PNG is a colour map; three.js reads it as sRGB)."""
     yy, xx = np.mgrid[0:size, 0:size]
     x = (xx + 0.5) / size - 0.5
     y = (yy + 0.5) / size - 0.5
     rr = np.sqrt(x * x + y * y) / 0.5          # 0 centre .. 1 at EYE_UV_MAX
     th = rr * math.degrees(EYE_UV_MAX)         # degrees from the eye axis
     ang = np.arctan2(y, x)
-    iris_deg, pupil_deg = 52.0, 37.0
-    inner = srgb_to_lin("#CDBE45")
-    mid = srgb_to_lin("#B8A23A")
-    outer = srgb_to_lin("#8A7A22")
-    limbal = srgb_to_lin("#3A3414")
-    t = np.clip((th - pupil_deg) / (iris_deg - pupil_deg), 0, 1)
-    col = np.where(t[..., None] < 0.45,
-                   inner + (mid - inner) * (t[..., None] / 0.45),
-                   mid + (outer - mid) * ((t[..., None] - 0.45) / 0.55))
+    t = np.clip((th - PUPIL_DEG) / (IRIS_DEG - PUPIL_DEG), 0, 1)[..., None]
+    stops = [(0.00, "#E6D774"), (0.16, "#D9CA5E"), (0.45, "#BFB043"), (0.80, "#97892C"), (1.00, "#6E6420")]
+    col = np.zeros((size, size, 3))
+    for (t0, c0), (t1, c1) in zip(stops[:-1], stops[1:]):
+        k = np.clip((t - t0) / (t1 - t0), 0, 1)
+        seg = (t >= t0) & (t <= t1)
+        col = np.where(seg, srgb_to_lin(c0) + (srgb_to_lin(c1) - srgb_to_lin(c0)) * k, col)
+    lower = smoothstep(0.0, 1.0, -np.sin(ang))[..., None]       # a little lighter low in the iris
+    col = col * (1 + 0.18 * lower)
     fib = 0.5 + 0.5 * np.sin(ang * 46 + np.sin(ang * 7) * 2.0) * np.sin(ang * 23 + 1.3)
-    col = col * (0.88 + 0.16 * fib[..., None])
-    ring = smoothstep(iris_deg - 7, iris_deg - 1, th)
-    col = col * (1 - ring[..., None]) + limbal * ring[..., None]
-    pup = 1 - smoothstep(pupil_deg - 1.2, pupil_deg + 0.6, th)
-    col = col * (1 - pup[..., None]) + srgb_to_lin("#050403") * pup[..., None]
+    col = col * (0.90 + 0.14 * fib[..., None])
+    band = srgb_to_lin("#221C0E")                                # thin dark limbal ring
+    ring = smoothstep(IRIS_DEG - 3.0, IRIS_DEG + 0.5, th)[..., None]
+    col = col * (1 - ring) + band * ring
+    rim = srgb_to_lin("#3E3719")                                 # dark olive rim that fills the opening at rest
+    rr2 = smoothstep(IRIS_DEG + 3.0, IRIS_DEG + 6.0, th)[..., None]
+    col = col * (1 - rr2) + rim * rr2
+    white = srgb_to_lin("#F1EDE4")                               # eye white: only seen when the eye turns far,
+    wt = smoothstep(48.0, 54.0, th)[..., None]                   # so a turned eye never shows a dark smear
+    col = col * (1 - wt) + white * wt
+    pup = (1 - smoothstep(PUPIL_DEG - 1.0, PUPIL_DEG + 0.6, th))[..., None]
+    col = col * (1 - pup) + srgb_to_lin("#050403") * pup
     out = np.ones((size, size, 4), dtype=np.float32)
-    out[..., :3] = col
+    out[..., :3] = lin_to_srgb(col)
     return out
 
 
@@ -859,19 +935,19 @@ def mouth_shape(kind):
     """2D (x, z) grids for the mouth decal and tongue, same topology per key."""
     nu, nv = MOUTH_NU, MOUTH_NV
     u = np.linspace(-1, 1, nu + 1)
-    if kind == "neutral":       # gentle closed smile line
-        w, curve, th, tip = 0.070, 0.0085, 0.0018, 0.0
-    elif kind == "smile":       # wide, deep, corners up
-        w, curve, th, tip = 0.084, 0.0200, 0.0030, 0.0040
-    elif kind == "open":
-        w, curve, th, tip = 0.050, 0.0040, 0.0260, 0.0
+    if kind == "neutral":       # wide gentle closed smile along the muzzle, corners up
+        w, curve, th, tip = 0.094, 0.0100, 0.0019, 0.0030
+    elif kind == "smile":       # wider, deeper, corners well up
+        w, curve, th, tip = 0.104, 0.0200, 0.0030, 0.0055
+    elif kind == "open":        # rounded oval
+        w, curve, th, tip = 0.046, 0.0030, 0.0240, 0.0
     else:                       # puff: small pursed line
         w, curve, th, tip = 0.026, 0.0015, 0.0034, 0.0
     up = curve * (u ** 2) - curve * 0.62 + tip * np.abs(u) ** 6
-    prof = np.sqrt(np.clip(1 - u ** 2, 0, 1)) ** (0.55 if kind == "open" else 0.75)
+    prof = np.sqrt(np.clip(1 - u ** 2, 0, 1)) ** (1.0 if kind == "open" else 0.75)
     lo = up - th * prof
-    if kind == "open":
-        up = up + 0.002 * prof
+    if kind == "open":          # the top arcs up too, so the opening is an oval, never a box
+        up = up + 0.0045 * np.sqrt(np.clip(1 - u ** 2, 0, 1))
     mouth = []
     for j in range(nv + 1):
         t = j / nv
@@ -885,8 +961,8 @@ def mouth_shape(kind):
         if kind == "open":
             tw = 0.028
             uu = tu * tw / w
-            lo_t = (curve * uu ** 2 - curve * 0.62) - th * np.sqrt(np.clip(1 - uu ** 2, 0, 1)) ** 0.55
-            top = lo_t + 0.012 * np.sqrt(np.clip(1 - tu ** 2, 0, 1))
+            lo_t = (curve * uu ** 2 - curve * 0.62) - th * np.sqrt(np.clip(1 - uu ** 2, 0, 1))
+            top = lo_t + 0.010 * np.sqrt(np.clip(1 - tu ** 2, 0, 1))
             z = top * (1 - t) + (lo_t + 0.0012) * t
             x = tu * tw / 2
         else:
@@ -933,29 +1009,42 @@ def build_mouth(head, lod):
 # --------------------------------------------------------------------------- colours
 
 def freckle_mask_body(co, part):
-    """Where freckles may appear (0..1); the bake scatters the dots inside it."""
+    """Where freckle dots appear (0..1 = chance per dot cell): clusters, not an even scatter."""
+    w = np.zeros(len(co))
     if part == "torso":
-        w = np.zeros(len(co))
-        for side in (1, -1):   # shoulders
-            w = np.maximum(w, gauss(co, (0.060 * side, -0.040, 0.212), 0.036))
-        return w
-    if part == "fleg":
-        z = co[:, 2]
-        return smoothstep(0.03, 0.06, z) * (1 - smoothstep(0.17, 0.21, z)) * 0.85
-    if part == "hleg":
-        return smoothstep(0.03, 0.06, co[:, 2]) * 0.8
-    if part == "tail":
-        return 0.55 * np.ones(len(co))
-    return np.zeros(len(co))
+        for side in (1, -1):   # shoulder clusters
+            w = np.maximum(w, gauss(co, (0.058 * side, -0.030, 0.214), 0.028))
+            w = np.maximum(w, 0.8 * gauss(co, (0.072 * side, 0.010, 0.150), 0.022))
+    elif part == "fleg":
+        for side in (1, -1):   # upper leg and wrist clusters on the front
+            w = np.maximum(w, gauss(co, (PAW_L.x * side, -0.048, 0.150), 0.020))
+            w = np.maximum(w, gauss(co, (PAW_L.x * side, -0.082, 0.050), 0.019))
+    elif part == "hleg":
+        for side in (1, -1):   # a big patch on the outer haunch, a few on the foot
+            w = np.maximum(w, gauss(co, (0.138 * side, -0.010, 0.104), 0.034))
+            w = np.maximum(w, 0.7 * gauss(co, (TOE_L.x * side, -0.030, 0.030), 0.016))
+    elif part == "tail":
+        for k, c in enumerate(tail_joints()[1:6]):
+            w = np.maximum(w, (0.9 if k % 2 == 0 else 0.6) * gauss(co, (c.x, c.y, c.z + 0.012), 0.026))
+    return np.clip(w * 1.15, 0, 1)
 
 
 def freckle_mask_head(co):
-    w = gauss(co, (0.0, -0.090, 0.458), 0.048)              # forehead
+    w = gauss(co, (0.0, -0.100, 0.455 + HL), 0.030)            # forehead patch between the eyes
+    w = np.maximum(w, 0.8 * gauss(co, (0.0, -0.040, 0.495 + HL), 0.032))   # top of the head
     for side in (1, -1):
-        w = np.maximum(w, gauss(co, (0.104 * side, -0.050, 0.400), 0.032))  # beside the eyes
-        w = np.maximum(w, gauss(co, (0.092 * side, -0.070, 0.350), 0.026))  # cheeks
-    w = np.maximum(w, 0.7 * gauss(co, (0.0, -0.118, 0.405), 0.012))       # bridge of the snout
-    return np.clip(w * 1.3, 0, 1)
+        w = np.maximum(w, 0.8 * gauss(co, (0.100 * side, -0.066, 0.356 + HL), 0.019))  # a few on each cheek
+        w = np.maximum(w, 0.7 * gauss(co, (0.114 * side, -0.032, 0.418 + HL), 0.018))  # beside the eyes
+    return np.clip(w * 1.2, 0, 1)
+
+
+def head_plate_mask(co, nr):
+    """The tan plate continues under the chin and up the throat to just below the mouth."""
+    across = 1 - smoothstep(0.016, 0.023, np.abs(co[:, 0]))
+    under = smoothstep(0.05, 0.45, -nr[:, 2] - 0.4 * nr[:, 1])
+    below = 1 - smoothstep(MOUTH_Z - 0.026, MOUTH_Z - 0.016, co[:, 2])
+    front = 1 - smoothstep(-0.060, -0.040, co[:, 1])        # the throat front only, not the jowl underside
+    return across * under * below * front
 
 
 def body_colors(me, part):
@@ -965,12 +1054,13 @@ def body_colors(me, part):
     if part == "torso":
         w = belly_plate_mask(co, nr)
     elif part in ("fleg", "hleg"):
-        toe_y = -0.107 if part == "fleg" else -0.057
-        w = smoothstep(toe_y + 0.005, toe_y - 0.006, co[:, 1]) * (1 - smoothstep(0.014, 0.024, co[:, 2]))
+        for c in toe_tips(part, 1) + toe_tips(part, -1):
+            d = np.linalg.norm(co - np.array(c), axis=1)
+            w = np.maximum(w, 1 - smoothstep(0.0078, 0.0092, d))
+    elif part == "head":
+        w = head_plate_mask(co, nr)
     elif part == "membrane":
         col = np.tile(MEMBRANE, (len(co), 1))
-    elif part in ("horn", "frill"):
-        pass
     elif part == "fin":
         col = np.tile(FIN, (len(co), 1))
     col = col * (1 - w[:, None]) + TAN * w[:, None]

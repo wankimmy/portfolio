@@ -48,8 +48,10 @@ node art/harness/render-strips.mjs wizard wizard-mobile --strips=wizard --expect
 - **Style reference (v2, 2026-12-06):** the owner supplied a watermarked stock image,
   `art/ref/dragon-style-reference.png` (gitignored). It was used only as a style reference (proportions,
   palette, mood) for an original model. Nothing was traced, sampled or projected from it, and it is never
-  shipped or copied: the only file that shows it is the local look-dev comparison
-  `art/renders/_preview/dragon-vs-reference.png`, which is gitignored too.
+  shipped or copied: the only files that show it are the local look-dev comparisons
+  `art/renders/_preview/dragon-vs-reference.png` and `dragon-head-compare.png` (v2.1), which are gitignored
+  too. v2.1 matched the owner's 12-point feature list by eye, with the same procedural tools; the image was
+  never used as a texture, a projection or an image-to-3D input.
 - **ArtCraft:** skipped per the owner decision of 2026-12-06. No ArtCraft concepts or prompts were made, and
   `art/artcraft-prompts.md` was not written.
 - Sources (all in this repo):

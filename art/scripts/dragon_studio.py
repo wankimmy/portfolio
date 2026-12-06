@@ -50,8 +50,9 @@ def material(name, base=(1, 1, 1), rough=0.75, spec=0.3, vcol=None, emit=None, e
     return mat
 
 
-def build_stage(coll, backdrop=None):
-    """backdrop None = pure white seamless studio; an (r, g, b) linear colour = plain backdrop."""
+def build_stage(coll, backdrop=None, ref_look=False):
+    """backdrop None = pure white seamless studio; an (r, g, b) linear colour = plain backdrop.
+    ref_look: look-dev like the style reference (soft top key, stronger rim, a lighter floor)."""
     scene = bpy.context.scene
     try:
         scene.render.engine = "BLENDER_EEVEE"
@@ -100,16 +101,60 @@ def build_stage(coll, backdrop=None):
         coll.objects.link(ob)
         return ob
 
-    area("key", (-0.9, -1.1, 1.4), 1.4, 22)
-    area("fill", (1.2, -0.9, 0.6), 1.6, 7, (0.95, 0.97, 1.0))
-    area("rim", (0.5, 1.2, 1.1), 0.8, 14, (0.9, 0.95, 1.0))
+    if ref_look:
+        area("key", (-0.35, -0.75, 1.9), 1.8, 30, (1.0, 0.97, 0.93))      # soft top key
+        area("fill", (1.2, -1.0, 0.5), 1.8, 6, (0.95, 0.97, 1.0))
+        area("rim", (-0.6, 1.1, 0.9), 0.9, 26, (1.0, 0.98, 0.95))
+        area("rim2", (0.7, 1.0, 0.7), 0.7, 14, (0.95, 0.97, 1.0))
+    else:
+        area("key", (-0.9, -1.1, 1.4), 1.4, 22)
+        area("fill", (1.2, -0.9, 0.6), 1.6, 7, (0.95, 0.97, 1.0))
+        area("rim", (0.5, 1.2, 1.1), 0.8, 14, (0.9, 0.95, 1.0))
     me = bpy.data.meshes.new("floor")
-    s = 6.0
-    me.from_pydata([(-s, -s, 0), (s, -s, 0), (s, s, 0), (-s, s, 0)], [], [(0, 1, 2, 3)])
-    floor = bpy.data.objects.new("floor", me)
     fc = backdrop or (1, 1, 1)
-    floor.data.materials.append(material("studio_floor" if backdrop is None else "studio_floor_grey", fc, rough=0.9,
-                                         spec=0.1, emit=fc, emit_strength=0.86))
+    if ref_look and backdrop:
+        # seamless cyc: floor curving up into a wall behind, darker toward the top
+        prof = [(y, 0.0) for y in np.linspace(-6.0, 1.4, 12)]
+        for k in range(1, 13):
+            t = math.radians(-90 + 90 * k / 12)
+            prof.append((1.4 + 1.4 * math.cos(t), 1.4 + 1.4 * math.sin(t)))
+        prof += [(2.8, z) for z in (2.5, 4.0, 8.0)]
+        xs = (-9.0, 9.0)
+        verts = [(x, y, z) for (y, z) in prof for x in xs]
+        faces = [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(prof) - 1)]
+        me.from_pydata(verts, [], faces)
+        floor = bpy.data.objects.new("floor", me)
+        mat = bpy.data.materials.get("studio_cyc") or bpy.data.materials.new("studio_cyc")
+        try:
+            mat.use_nodes = True
+        except Exception:
+            pass
+        n = mat.node_tree
+        n.nodes.clear()
+        o = n.nodes.new("ShaderNodeOutputMaterial")
+        bs = n.nodes.new("ShaderNodeBsdfPrincipled")
+        bs.inputs["Base Color"].default_value = (*[min(1.0, c * 1.6) for c in backdrop], 1)
+        bs.inputs["Roughness"].default_value = 0.95
+        bs.inputs["Specular IOR Level"].default_value = 0.05
+        tc = n.nodes.new("ShaderNodeTexCoord")
+        sp = n.nodes.new("ShaderNodeSeparateXYZ")
+        rp = n.nodes.new("ShaderNodeValToRGB")
+        n.links.new(tc.outputs["Object"], sp.inputs[0])
+        n.links.new(sp.outputs["Z"], rp.inputs["Fac"])
+        rp.color_ramp.elements[0].position = 0.0
+        rp.color_ramp.elements[0].color = (*[min(1.0, c * 1.7) for c in backdrop], 1)
+        rp.color_ramp.elements[1].position = 1.0
+        rp.color_ramp.elements[1].color = (*[c * 0.85 for c in backdrop], 1)
+        n.links.new(rp.outputs["Color"], bs.inputs["Emission Color"])
+        bs.inputs["Emission Strength"].default_value = 1.0
+        n.links.new(bs.outputs["BSDF"], o.inputs["Surface"])
+        floor.data.materials.append(mat)
+    else:
+        s6 = 6.0
+        me.from_pydata([(-s6, -s6, 0), (s6, -s6, 0), (s6, s6, 0), (-s6, s6, 0)], [], [(0, 1, 2, 3)])
+        floor = bpy.data.objects.new("floor", me)
+        floor.data.materials.append(material("studio_floor" if backdrop is None else "studio_floor_grey", fc,
+                                             rough=0.9, spec=0.1, emit=fc, emit_strength=0.86))
     coll.objects.link(floor)
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.lens = 85
