@@ -43,13 +43,13 @@
           "up": "+z",
           "forward": "+y",
           "pitch_up_axis": "+x",
-          "note": "the eye's +y is its gaze, toed out 20 deg from the head's forward"
+          "note": "the eye's +y is its gaze, toed out 10 deg from the head's forward"
         },
         "eye_R": {
           "up": "+z",
           "forward": "+y",
           "pitch_up_axis": "+x",
-          "note": "the eye's +y is its gaze, toed out 20 deg from the head's forward"
+          "note": "the eye's +y is its gaze, toed out 10 deg from the head's forward"
         }
       },
       "pivots": "neck pivots at the base of the neck, head at the top of the neck, each eye at its eyeball centre",

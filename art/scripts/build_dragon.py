@@ -1,7 +1,11 @@
-"""Build Frosty v2, the baby ice dragon, from scratch (model, rig, shape keys, textures, 25 clips).
+"""Build Frosty, the baby ice dragon, from scratch (model, rig, shape keys, textures, 25 clips).
 
     "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --factory-startup \
-        --python art/scripts/build_dragon.py [-- --preview | --poses | --no-renders]
+        --python art/scripts/build_dragon.py [-- --preview | --poses | --no-renders | --v21 | --tris]
+
+v3 (default): the body sculpt comes from tools/ref/frosty-hunyuan-raw-s21.glb through
+dragon_v3_sculpt.py (owner decision 2026-12-06; see art/manifest/provenance.md), with procedural
+v2 eyes, v2.1 wings, tail, fin and hind legs. --v21 builds the all-procedural v2.1 model instead.
 
 --preview renders the unrigged model only; --poses renders a debug grid of clip frames
 (both into the gitignored art/renders/_preview).
@@ -10,6 +14,7 @@ Writes art/source/dragon.blend with collections EXPORT_dragon, EXPORT_dragon_mob
 EXPORT_ice-crystal (export them with export_glb.py -- dragon ice-crystal), plus the
 reference sheet art/renders/dragon-sheet.png and public/images/fallback/dragon-hero.webp.
 """
+import math
 import os
 import sys
 
@@ -24,9 +29,11 @@ import dragon_bake as db  # noqa: E402
 import dragon_model as dm  # noqa: E402
 import dragon_rig as dr  # noqa: E402
 import dragon_studio as ds  # noqa: E402
+import dragon_v3_sculpt as v3  # noqa: E402
 
 REPO = os.path.abspath(os.path.join(HERE, "..", ".."))
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+V3 = "--v21" not in ARGS
 
 
 def repo(*p):
@@ -76,7 +83,8 @@ CLAY_ROUGH = 0.46      # owner 2026-12-06 (v2.1): slightly glossier clay, roughn
 
 
 def make_materials():
-    eye_img = np_image("dragon_eye_tex", dm.eye_texture(512), repo("art", "source", "textures", "dragon-eye.png"))
+    tex = v3.eye_texture(512) if V3 else dm.eye_texture(512)
+    eye_img = np_image("dragon_eye_tex", tex, repo("art", "source", "textures", "dragon-eye.png"))
     return {
         "clay": ds.material("dragon_clay", rough=CLAY_ROUGH, spec=0.40, vcol="Col"),
         "clay_m": ds.material("dragon_clay_mobile", rough=CLAY_ROUGH, spec=0.40, vcol="Col"),
@@ -87,6 +95,8 @@ def make_materials():
 
 def build_lod(lod, mats):
     """All parts of one LOD, coloured, with materials, unjoined."""
+    if V3:
+        return v3.build_lod(lod, mats, "--tris" in ARGS)
     torso = dm.build_torso(lod)
     tail, _ = dm.build_tail(lod)
     fin = dm.build_tail_fin(lod)
@@ -168,6 +178,8 @@ def side_by_side(left, right, out, h=700):
 
 
 def clay_objects(parts):
+    if "clay" in parts:
+        return parts["clay"]
     return [parts["torso"], parts["tail"], parts["fin"]] + parts["flegs"] + parts["hlegs"]         + [w[0] for w in parts["wings"]] + [w[1] for w in parts["wings"]]         + [parts["head"], parts["mouth"]] + parts["horns"] + parts["frills"] + parts["nubs"]
 
 
@@ -186,6 +198,9 @@ def texture(objs, mats, lod):
             a = o.data.color_attributes.get(name)
             if a is not None:
                 o.data.color_attributes.remove(a)
+        a = o.data.attributes.get("lid")             # bake-only face tag
+        if a is not None:
+            o.data.attributes.remove(a)
     return img
 
 
@@ -298,7 +313,7 @@ def renders(rig, head, keys, hide):
         for k in keys:
             for b in k.key_blocks[1:]:
                 b.value = ex.get(b.name, 0.0)
-        ds.aim_camera(cam, 12, dist=0.95, target=(0, -0.03, 0.38 + dm.HL), elev_deg=4)
+        ds.aim_camera(cam, 12, dist=0.95, target=getattr(dm, "FACE_TARGET", (0, -0.03, 0.38 + dm.HL)), elev_deg=4)
         p = os.path.join(tmp, f"expr{i}.png")
         ds.render(p, 416, 400)
         tiles.append(p)
@@ -400,9 +415,9 @@ LOOK_AT = {
         "neck": {"up": "+y", "forward": "+z", "pitch_up_axis": "-x"},
         "head": {"up": "+y", "forward": "+z", "pitch_up_axis": "-x"},
         "eye_L": {"up": "+z", "forward": "+y", "pitch_up_axis": "+x",
-                  "note": "the eye's +y is its gaze, toed out 20 deg from the head's forward"},
+                  "note": "the eye's +y is its gaze, toed out 14 deg from the head's forward"},
         "eye_R": {"up": "+z", "forward": "+y", "pitch_up_axis": "+x",
-                  "note": "the eye's +y is its gaze, toed out 20 deg from the head's forward"},
+                  "note": "the eye's +y is its gaze, toed out 14 deg from the head's forward"},
     },
     "pivots": "neck pivots at the base of the neck, head at the top of the neck, each eye at its eyeball centre",
     "limits_deg": {"head_neck": {"yaw": 55, "up": 25, "down": 20}, "eyes": {"yaw": 25, "pitch": 25}},
@@ -415,20 +430,30 @@ LOOK_AT = {
 
 
 def main():
+    if V3 and not os.path.exists(v3.RAW):
+        raise SystemExit("[dragon] " + v3.RAW_HELP)
     reset()
+    if V3:
+        v3.apply_constants()
+        toe = f"toed out {round(math.degrees(dm.EYE_TOE))} deg from the head's forward"
+        for k in ("eye_L", "eye_R"):
+            LOOK_AT["axes"][k]["note"] = f"the eye's +y is its gaze, {toe}"
+    weight_all = v3.weight_all if V3 else dr.weight_all
+    join_parts = v3.join_parts if V3 else dr.join_parts
     mats = make_materials()
     parts = build_lod("desktop", mats)
     if "--preview" in ARGS:
         preview(parts, mats)
         return
     rig = dr.build_armature(parts["eye_centres"])
-    dr.weight_all(parts, rig)
-    body, head = dr.join_parts(parts, rig, "")
+    weight_all(parts, rig)
+    body, head = join_parts(parts, rig, "")
     texture([body, head], mats, "desktop")       # before the shape keys (the bake moves vertices)
     dr.build_shape_keys(head, parts["project"], parts["eye_centres"])
     mparts = build_lod("mobile", mats)
-    dr.weight_all(mparts, rig)
-    mbody, mhead = dr.join_parts(mparts, rig, "_mobile")
+    v3.finish_hi()
+    weight_all(mparts, rig)
+    mbody, mhead = join_parts(mparts, rig, "_mobile")
     texture([mbody, mhead], mats, "mobile")       # before the shape keys (the bake moves vertices)
     dr.build_shape_keys(mhead, mparts["project"], mparts["eye_centres"])
     keys = [head.data.shape_keys, mhead.data.shape_keys]

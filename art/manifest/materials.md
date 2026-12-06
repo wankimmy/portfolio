@@ -42,7 +42,17 @@ to 45% mid-turn so the page reads as curling and clears the wizard's beard and s
 `soft-glow.png`, `sparkle.png`, `snowflake.png`: 128 px, white on transparent, generated with numpy in
 `build_props.py`. Tint them in the shader or material.
 
-## Dragon "Frosty" v2.1 (`dragon.glb`, `dragon-mobile.glb`) and `ice-crystal.glb`
+## Dragon "Frosty" v3 (`dragon.glb`, `dragon-mobile.glb`) and `ice-crystal.glb`
+
+v3 (2026-12-06) keeps the materials below. What changed: the body is one sculpt mesh (see `provenance.md`),
+coloured by `dragon_v3_sculpt.sculpt_colors()` with the same palette; the eye is the owner's preferred v2 eye
+(`dragon_v3_sculpt.eye_texture()`): from the eye axis a black pupil to 37°, a golden iris to 52° (`#CDBE45`
+inner to `#B8A23A` to `#8A7A22` outer, fibres), a dark limbal ring `#3A3414` out to the lids and no eye white.
+Like v2, the PNG holds these linear values without sRGB encoding, so three.js shows them darker and richer than
+the hex values; that is the look the owner chose, kept on purpose. Eyeball radius 0.044 m, 0.020 m out of the
+skin, toed out 10°; v2 catchlights (caps of 0.30 and 0.13 rad). The flank under each haunch (hidden at rest,
+seen when Frosty stands) skips the baked occlusion like the lid rims. The v2.1 notes below still describe
+`-- --v21` builds.
 
 Built by `art/scripts/build_dragon.py` (`make_materials()`, `texture()`) with `dragon_studio.material()` and
 `art/scripts/dragon_bake.py`. 3 materials per model, all plain MeshStandard (metallic 0), 2 image maps per model.
@@ -50,14 +60,14 @@ Built by `art/scripts/build_dragon.py` (`make_materials()`, `texture()`) with `d
 | Material | Base colour | Roughness | Notes |
 |---|---|---|---|
 | `dragon_clay` (desktop) / `dragon_clay_mobile` | baked atlas `art/source/textures/dragon-clay.png` (1024 px) / `dragon-clay-mobile.png` (512 px) | 0.46 | specular 0.40. Warm-white, slightly glossy clay (owner v2.1: roughness about 0.4 to 0.5) for body, belly plate, wings, horns, crest, cheek spikes, paws, toe tips, fin and mouth |
-| `dragon_eye` | `art/source/textures/dragon-eye.png` (512 px, sRGB) | 0.08 | specular 0.6. True-sphere eyeballs (separate meshes weighted to `eye_L` / `eye_R`). From the eye axis: black pupil to 19.5°, golden-green iris to 35° (lighter inner ring, radial gradient, fibres), thin dark limbal ring, dark olive rim out to the lids, eye white beyond 48° (only seen when the eye turns far) |
+| `dragon_eye` | `art/source/textures/dragon-eye.png` (512 px, sRGB) | 0.08 | specular 0.6. True-sphere eyeballs (separate meshes weighted to `eye_L` / `eye_R`). Set into a skin socket so the iris fills the lid opening (about 47° from the eye axis). From the eye axis: black pupil to 28°, olive-gold iris to 42° (radial gradient, fibres, lighter low, darker under the upper lid), thin dark limbal ring, dark olive beyond, eye white beyond 57° (only seen when the eye turns far) |
 | `dragon_eye_shine` | `#FFFFFF` | 0.3 | two catchlight caps per eye, emissive white at strength 1.6; weighted to `head`, so they stay fixed while the eyeballs turn |
 
 Clay atlas bake (`dragon_bake.py`, Cycles CPU, before the shape keys are added):
 
 - Palette as vertex colours (`dragon_model.py`): clay `#F4F1EC`; tan `#D9B98C` for the belly plate (chin to
   belly), horn and spike tips and the rounded toe tips; membrane `#EBD3AE`; wing ribs `#D8B98C`; tail fin
-  `#D69A5C`; plus mouth and tongue. The dark outline round each eye is the eye texture's dark rim. A second attribute holds the
+  `#D69A5C`; plus mouth and tongue. Each eye has a soft rounded skin lid rim (part of the head mesh); its faces skip the baked occlusion. A second attribute holds the
   freckle clusters (forehead, top of head, cheeks, shoulders, front legs, haunches, tail).
 - EMIT bake of the colours mixed with freckle dots (3D voronoi, 76 cells per metre, dot radius 0.16 to 0.34
   of a cell, each dot between `#D9954A` and `#C98543`), then AO at 48 samples with the eyeballs tucked away

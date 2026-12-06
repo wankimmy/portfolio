@@ -106,6 +106,49 @@ def _bake_nodes(mat, target):
     nt.nodes.active = tex
 
 
+def _face_mask(objs, attr, size, grow=4):
+    """Pixels of the atlas covered by faces whose int face attribute attr is 1 (grown a little)."""
+    mask = np.zeros((size, size), dtype=bool)
+    for o in objs:
+        me = o.data
+        a = me.attributes.get(attr)
+        if a is None or not me.uv_layers:
+            continue
+        flags = np.zeros(len(me.polygons), dtype=np.int32)
+        a.data.foreach_get("value", flags)
+        uv = np.zeros(len(me.loops) * 2)
+        me.uv_layers.active.data.foreach_get("uv", uv)
+        uv = uv.reshape(-1, 2) * size
+        for p in me.polygons:
+            if not flags[p.index]:
+                continue
+            pts = uv[list(p.loop_indices)]
+            for k in range(1, len(pts) - 1):
+                t = np.array([pts[0], pts[k], pts[k + 1]])
+                x0, y0 = np.floor(t.min(0)).astype(int)
+                x1, y1 = np.ceil(t.max(0)).astype(int)
+                x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, size - 1), min(y1, size - 1)
+                if x1 < x0 or y1 < y0:
+                    continue
+                yy, xx = np.mgrid[y0:y1 + 1, x0:x1 + 1] + 0.5
+                (ax, ay), (bx, by), (cx, cy) = t
+                den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+                if abs(den) < 1e-12:
+                    continue
+                w0 = ((by - cy) * (xx - cx) + (cx - bx) * (yy - cy)) / den
+                w1 = ((cy - ay) * (xx - cx) + (ax - cx) * (yy - cy)) / den
+                inside = (w0 >= -0.02) & (w1 >= -0.02) & (1 - w0 - w1 >= -0.02)
+                mask[y0:y1 + 1, x0:x1 + 1] |= inside
+    for _ in range(grow):
+        g = mask.copy()
+        g[1:] |= mask[:-1]
+        g[:-1] |= mask[1:]
+        g[:, 1:] |= mask[:, :-1]
+        g[:, :-1] |= mask[:, 1:]
+        mask = g
+    return mask
+
+
 def bake_atlas(objs, clay, size, path, others=()):
     """Unwrap, bake and save the atlas; returns the Blender image (sRGB, saved to path)."""
     unwrap(objs, clay)
@@ -147,7 +190,15 @@ def bake_atlas(objs, clay, size, path, others=()):
             saved.append((me, co.copy()))
             co[idx] = co[idx].mean(0)
             dm.set_verts(me, co)
+    # Only these meshes may occlude: the desktop LOD sits on the same spot when the mobile LOD
+    # bakes, and its surface (a hair off the mobile one) blotched the whole mobile AO.
+    hidden = [o for o in bpy.context.scene.objects
+              if o.type in ("MESH", "META", "CURVE") and o not in objs and not o.hide_render]
+    for o in hidden:
+        o.hide_render = True
     bpy.ops.object.bake(type="AO")
+    for o in hidden:
+        o.hide_render = False
     for me, co in saved:
         dm.set_verts(me, co)
     for m, n, act in added:
@@ -161,6 +212,8 @@ def bake_atlas(objs, clay, size, path, others=()):
     bpy.data.images.remove(emit_img)
     bpy.data.images.remove(ao_img)
     ao = np.clip(ao, 0, 1)
+    lid = _face_mask(objs, "lid", size)
+    ao[lid] = 1.0                                # lid rims: no occlusion from the buried half
     warm = np.array([1.0, 0.84, 0.72], dtype=np.float32)
     tint = warm + (1 - warm) * np.sqrt(ao)       # creases lean warm, like light through clay
     lin = col * (0.80 + 0.20 * ao) * tint        # v2.1: stronger occlusion in the creases

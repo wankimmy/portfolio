@@ -43,17 +43,18 @@ FIN = srgb_to_lin("#D69A5C")          # tail fin, a warmer tan
 HL = 0.025             # v2.1: the head sits this much higher than v2 (a slimmer, longer neck)
 HEAD_C = Vector((0.0, -0.024, 0.405 + HL))
 HEAD_R = (0.124, 0.100, 0.085)      # flatter on top
-SNOUT_C = Vector((0.0, -0.128, 0.356 + HL))    # short rounded muzzle, forward and a little down
-MUZZLE_C = Vector((0.0, -0.152, 0.370 + HL))   # nose tip
-CHEEK_L = Vector((0.088, -0.050, 0.352 + HL))
-NOSTRIL_L = Vector((0.013, -0.175, 0.376 + HL))
+SNOUT_C = Vector((0.0, -0.128, 0.346 + HL))    # short rounded muzzle, forward and a little down
+MUZZLE_C = Vector((0.0, -0.152, 0.359 + HL))   # nose tip
+CHEEK_L = Vector((0.088, -0.050, 0.344 + HL))
+NOSTRIL_L = Vector((0.013, -0.175, 0.365 + HL))
 MOUTH_Z = 0.338 + HL
+MOUTH_OPEN_H = 0.0240  # how far the open mouth drops below the mouth line
 
-EYE_R = 0.054          # eyeball radius (a true sphere: it can rotate in its socket)
+EYE_R = 0.056          # eyeball radius (a true sphere: it can rotate in its socket)
 EYE_X = 0.077
 EYE_Z = 0.397 + HL
-EYE_TOE = math.radians(20.0)
-EYE_PROTRUDE = 0.020   # how far the eyeball dome stands out of the skin (the lids cover the rest)
+EYE_TOE = math.radians(14.0)
+EYE_PROTRUDE = 0.018   # how far the eyeball dome stands out of the skin (the lids cover the rest)
 
 NECK_A = Vector((0.0, -0.014, 0.232))
 NECK_B = Vector((0.0, -0.022, 0.330 + HL))
@@ -761,8 +762,8 @@ def build_head_skin(lod):
     and a little down from between the eyes, soft lid rims round the eyes."""
     ob, mb = new_metaball("head_mb", 0.0036)
     mb_ellipsoid(mb, HEAD_C, HEAD_R)
-    mb_ellipsoid(mb, SNOUT_C, (0.050, 0.044, 0.034))                                  # muzzle
-    mb_ellipsoid(mb, Vector((0, -0.100, 0.398 + HL)), (0.022, 0.040, 0.028), stiff=1.4)   # bridge between the eyes
+    mb_ellipsoid(mb, SNOUT_C, (0.041, 0.044, 0.033))                                  # muzzle
+    mb_ellipsoid(mb, Vector((0, -0.100, 0.392 + HL)), (0.014, 0.036, 0.021), stiff=1.4)   # bridge between the eyes
     mb_ball(mb, MUZZLE_C, 0.022, stiff=1.6)                                            # nose tip
     mb_ellipsoid(mb, Vector((0, -0.098, 0.328 + HL)), (0.046, 0.040, 0.020))         # chin
     for side in (1, -1):
@@ -779,6 +780,9 @@ def build_head_skin(lod):
         c = hit - f * (EYE_R - EYE_PROTRUDE)
         centres.append(c)
         rho = math.sqrt(2 * EYE_R * EYE_PROTRUDE - EYE_PROTRUDE ** 2)
+        # Socket: a ball about the eye's size, set a little behind it, so the skin wraps the
+        # eyeball's back and sides (no bulge out of the head). carve_eye_openings cuts the opening.
+        mb_ball(mb, c - f * 0.008, EYE_R - 0.004, stiff=2.0)
         plane_c = c + f * (EYE_R - EYE_PROTRUDE)
         for a_deg in range(10, 171, 16):   # upper lid
             a = math.radians(a_deg)
@@ -796,6 +800,8 @@ def build_head_skin(lod):
     remove(pob)
     faces = 3500 if lod == "desktop" else 1650
     head = blob_to_quads(ob, "head_skin", 0.0032, faces)
+    carve_eye_openings(head, centres)
+    head = join([head] + [lid_ring(side, centres[k], lod) for k, side in enumerate((1, -1))], "head_skin")
     # Two small nostril dimples at the muzzle tip (found on the final surface).
     me = head.data
     bvh = BVHTree.FromObject(head, bpy.context.evaluated_depsgraph_get())
@@ -806,6 +812,69 @@ def build_head_skin(lod):
         co -= nr * (0.0042 * gauss(co, c, 0.0042))[:, None]
     set_verts(me, co)
     return head, centres
+
+
+def carve_eye_openings(head, centres):
+    """Inside the lid circle, pull the skin just under the eyeball surface (so the iris fills the
+    opening and a blink closes over a smooth lid); outside it, make sure the skin covers the ball."""
+    me = head.data
+    co = verts_np(me)
+    th_v = math.degrees(math.acos((EYE_R - EYE_PROTRUDE) / EYE_R))
+    for k, side in enumerate((1, -1)):
+        _, f, _ = eye_frame(side)
+        c, f = np.array(centres[k]), np.array(f)
+        rel = co - c
+        d = np.linalg.norm(rel, axis=1) + 1e-9
+        ang = np.degrees(np.arccos(np.clip((rel @ f) / d, -1, 1)))
+        dirs = rel / d[:, None]
+        near = 1 - smoothstep(EYE_R + 0.010, EYE_R + 0.024, d)
+        w_in = (1 - smoothstep(th_v - 2.5, th_v + 1.0, ang)) * near
+        co = co + (c + dirs * (EYE_R - 0.003) - co) * w_in[:, None]
+        rel = co - c
+        d = np.linalg.norm(rel, axis=1) + 1e-9
+        # Outside the opening the skin must cover the ball: a smooth max (no crease where the
+        # ball passes under the muzzle) lifts any skin that is too close to the eyeball.
+        a0, soft = EYE_R + 0.0015, 0.0025
+        d2 = a0 + soft * np.logaddexp(0.0, (d - a0) / soft)
+        cover = smoothstep(th_v + 0.5, th_v + 3.5, ang)
+        co = co + (c + rel / d[:, None] * d2[:, None] - co) * cover[:, None]
+        # Inside the opening the skin never pokes through the eyeball (lid_ring hides the edge).
+        rel = co - c
+        d = np.linalg.norm(rel, axis=1) + 1e-9
+        ang = np.degrees(np.arccos(np.clip((rel @ f) / d, -1, 1)))
+        inside = (ang < th_v - 0.5) & (d > EYE_R - 0.002) & (d < EYE_R + 0.006)
+        co[inside] = c + (rel / d[:, None])[inside] * (EYE_R - 0.002)
+    set_verts(me, co)
+
+
+def lid_ring(side, c, lod):
+    """A smooth skin lid round the eye opening (thicker on top), hiding the remeshed edge."""
+    r, f, u = eye_frame(side)
+    th = math.acos((EYE_R - EYE_PROTRUDE) / EYE_R) + math.radians(0.5)
+    nu, nv = (30, 5) if lod == "desktop" else (20, 5)
+    bm = bmesh.new()
+    rings = []
+    for i in range(nu):
+        ph = 2 * math.pi * i / nu
+        lat = r * math.cos(ph) + u * math.sin(ph)
+        radial = (f * math.cos(th) + lat * math.sin(th)).normalized()
+        merid = (-f * math.sin(th) + lat * math.cos(th)).normalized()
+        tube_r = 0.0044 + 0.0007 * math.sin(ph)
+        centre = c + radial * (EYE_R + 0.0012)
+        rings.append([bm.verts.new(centre + (radial * math.cos(2 * math.pi * j / nv)
+                                             + merid * math.sin(2 * math.pi * j / nv)) * tube_r)
+                      for j in range(nv)])
+    for i in range(nu):
+        a, b = rings[i], rings[(i + 1) % nu]
+        for j in range(nv):
+            bm.faces.new((a[j], a[(j + 1) % nv], b[(j + 1) % nv], b[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)     # outward, or it bakes and shades dark
+    bm.normal_update()
+    ob = bm_to_object(bm, f"lid_{'L' if side > 0 else 'R'}")
+    shade_smooth(ob.data)
+    # tag the rim faces: the atlas bake keeps them out of the occlusion (half the tube is buried)
+    ob.data.attributes.new("lid", "INT", "FACE").data.foreach_set("value", [1] * len(ob.data.polygons))
+    return ob
 
 
 def build_eyes(centres, lod):
@@ -831,11 +900,11 @@ def build_eyes(centres, lod):
         eb = bm_to_object(bm, f"eye_{'L' if side > 0 else 'R'}")
         shade_smooth(eb.data)
         eyes.append(eb)
-        # catchlights: a big one up toward the key light, a small one low on the other side
+        # catchlights: a big one up toward the key light, a small one high on the other side
         L = Vector((-0.30, -0.88, 0.37)).normalized()
-        S2 = Vector((0.26, -0.93, -0.22)).normalized()
+        S2 = Vector((0.24, -0.92, 0.26)).normalized()
         sh = []
-        for dirv, ang in ((L, 0.20), (S2, 0.095)):
+        for dirv, ang in ((L, 0.17), (S2, 0.085)):
             sh.append(_cap(c, dirv, ang, EYE_R + 0.0007, 10 if lod == "desktop" else 7))
         shines.append(join(sh, f"shine_{'L' if side > 0 else 'R'}"))
     return eyes, shines
@@ -880,8 +949,8 @@ def _cap(c, axis, ang, radius, seg):
     return ob
 
 
-IRIS_DEG = 35.0        # iris edge, degrees from the eye axis (about 78% of the visible eye)
-PUPIL_DEG = 19.5       # pupil edge (about 47% of the visible eye)
+IRIS_DEG = 42.0        # iris edge, degrees from the eye axis (fills about 90% of the visible eye)
+PUPIL_DEG = 28.0       # pupil edge (about 70% of the iris width: a big dark pupil)
 
 
 def lin_to_srgb(lin):
@@ -901,24 +970,25 @@ def eye_texture(size=512):
     th = rr * math.degrees(EYE_UV_MAX)         # degrees from the eye axis
     ang = np.arctan2(y, x)
     t = np.clip((th - PUPIL_DEG) / (IRIS_DEG - PUPIL_DEG), 0, 1)[..., None]
-    stops = [(0.00, "#E6D774"), (0.16, "#D9CA5E"), (0.45, "#BFB043"), (0.80, "#97892C"), (1.00, "#6E6420")]
+    stops = [(0.00, "#7E6E1C"), (0.30, "#B09A2C"), (0.62, "#C7B03E"), (0.86, "#A28E2A"), (1.00, "#55491A")]
     col = np.zeros((size, size, 3))
     for (t0, c0), (t1, c1) in zip(stops[:-1], stops[1:]):
         k = np.clip((t - t0) / (t1 - t0), 0, 1)
         seg = (t >= t0) & (t <= t1)
         col = np.where(seg, srgb_to_lin(c0) + (srgb_to_lin(c1) - srgb_to_lin(c0)) * k, col)
-    lower = smoothstep(0.0, 1.0, -np.sin(ang))[..., None]       # a little lighter low in the iris
-    col = col * (1 + 0.18 * lower)
+    lower = smoothstep(0.0, 1.0, -np.sin(ang))[..., None]       # lighter gold low in the iris,
+    upper = smoothstep(0.0, 1.0, np.sin(ang))[..., None]        # darker under the upper lid
+    col = col * (1 + 0.22 * lower) * (1 - 0.38 * upper)
     fib = 0.5 + 0.5 * np.sin(ang * 46 + np.sin(ang * 7) * 2.0) * np.sin(ang * 23 + 1.3)
     col = col * (0.90 + 0.14 * fib[..., None])
     band = srgb_to_lin("#221C0E")                                # thin dark limbal ring
     ring = smoothstep(IRIS_DEG - 3.0, IRIS_DEG + 0.5, th)[..., None]
     col = col * (1 - ring) + band * ring
-    rim = srgb_to_lin("#3E3719")                                 # dark olive rim that fills the opening at rest
-    rr2 = smoothstep(IRIS_DEG + 3.0, IRIS_DEG + 6.0, th)[..., None]
+    rim = srgb_to_lin("#3A3316")                                 # dark olive rim that fills the opening at rest
+    rr2 = smoothstep(IRIS_DEG + 1.5, IRIS_DEG + 4.0, th)[..., None]
     col = col * (1 - rr2) + rim * rr2
-    white = srgb_to_lin("#F1EDE4")                               # eye white: only seen when the eye turns far,
-    wt = smoothstep(48.0, 54.0, th)[..., None]                   # so a turned eye never shows a dark smear
+    white = srgb_to_lin("#E9E3D6")                               # eye white: only seen when the eye turns far,
+    wt = smoothstep(57.0, 63.0, th)[..., None]                   # so a turned eye never shows a dark smear
     col = col * (1 - wt) + white * wt
     pup = (1 - smoothstep(PUPIL_DEG - 1.0, PUPIL_DEG + 0.6, th))[..., None]
     col = col * (1 - pup) + srgb_to_lin("#050403") * pup
@@ -940,7 +1010,7 @@ def mouth_shape(kind):
     elif kind == "smile":       # wider, deeper, corners well up
         w, curve, th, tip = 0.104, 0.0200, 0.0030, 0.0055
     elif kind == "open":        # rounded oval
-        w, curve, th, tip = 0.046, 0.0030, 0.0240, 0.0
+        w, curve, th, tip = 0.046, 0.0030, MOUTH_OPEN_H, 0.0
     else:                       # puff: small pursed line
         w, curve, th, tip = 0.026, 0.0015, 0.0034, 0.0
     up = curve * (u ** 2) - curve * 0.62 + tip * np.abs(u) ** 6

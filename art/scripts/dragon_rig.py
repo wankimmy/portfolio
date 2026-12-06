@@ -403,8 +403,8 @@ def build_shape_keys(head, project, eye_centres):
         l, d, h = rel @ r, rel @ f, rel @ u
         if mode == "blink":       # closes to a gentle smiling curve just below the middle
             h0 = -0.20 * R
-            h2 = h0 + (h - h0) * 0.07 + 0.0050 * (l / R) ** 2
-            d2 = d * 0.9
+            h2 = h0 + (h - h0) * 0.035 + 0.0050 * (l / R) ** 2
+            d2 = d * 1.0          # the squashed ball stays on the lid surface: a dark closed-eye line
         else:                     # squint: the lower lid rises
             h0 = 0.30 * R
             h2 = h0 + (h - h0) * (1 - 0.55 * amount)
@@ -443,7 +443,7 @@ def build_shape_keys(head, project, eye_centres):
 
     co = base.copy()
     co[mouth_idx] = mouth_coords("open")
-    w = field(V((0, -0.11, 0.313 + dm.HL)), 0.03)  # soft chin drop below the mouth
+    w = field(getattr(dm, "CHIN_C", V((0, -0.11, 0.313 + dm.HL))), 0.03)  # soft chin drop below the mouth
     co[skin_idx] += np.outer(w, [0, 0.0, -0.004])
     key("mouth_open", co)
 

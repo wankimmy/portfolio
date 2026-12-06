@@ -1,137 +1,137 @@
 {
  "floor": {
   "Blink": {
-   "lowestMm": -0.34,
-   "highestLowestMm": -0.34,
+   "lowestMm": -0.07,
+   "highestLowestMm": -0.07,
    "ok": true
   },
   "LookAround": {
-   "lowestMm": -0.38,
-   "highestLowestMm": -0.02,
+   "lowestMm": -0.19,
+   "highestLowestMm": 0.28,
    "ok": true
   },
   "Run": {
-   "lowestMm": -0.19,
-   "highestLowestMm": -0.08,
+   "lowestMm": -0.07,
+   "highestLowestMm": -0.03,
    "ok": true
   },
   "SitIdle": {
-   "lowestMm": -0.34,
-   "highestLowestMm": -0.34,
+   "lowestMm": -0.07,
+   "highestLowestMm": -0.07,
    "ok": true
   },
   "Yawn": {
-   "lowestMm": -0.83,
-   "highestLowestMm": 0.23,
+   "lowestMm": -0.39,
+   "highestLowestMm": 0.44,
    "ok": true
   },
   "Stretch": {
-   "lowestMm": -0.35,
-   "highestLowestMm": -0.09,
+   "lowestMm": -2.3,
+   "highestLowestMm": 0.04,
    "ok": true
   },
   "SleepEnter": {
-   "lowestMm": -0.55,
-   "highestLowestMm": -0.11,
+   "lowestMm": -0.15,
+   "highestLowestMm": 0.02,
    "ok": true
   },
   "SleepIdle": {
-   "lowestMm": -0.19,
-   "highestLowestMm": -0.19,
+   "lowestMm": -0.07,
+   "highestLowestMm": -0.07,
    "ok": true
   },
   "WakeUp": {
-   "lowestMm": -0.54,
-   "highestLowestMm": -0.1,
+   "lowestMm": -0.15,
+   "highestLowestMm": 0.03,
    "ok": true
   },
   "IceBreath": {
-   "lowestMm": -0.25,
-   "highestLowestMm": -0.15,
+   "lowestMm": -0.17,
+   "highestLowestMm": -0.01,
    "ok": true
   },
   "Sneeze": {
-   "lowestMm": -0.42,
-   "highestLowestMm": -0.02,
+   "lowestMm": -0.33,
+   "highestLowestMm": 0.13,
    "ok": true
   },
   "Celebrate": {
-   "lowestMm": -0.25,
-   "highestLowestMm": -0.13,
+   "lowestMm": -0.13,
+   "highestLowestMm": -0.01,
    "ok": true
   },
   "HeadTilt": {
-   "lowestMm": -0.19,
-   "highestLowestMm": -0.19,
+   "lowestMm": -0.07,
+   "highestLowestMm": -0.07,
    "ok": true
   },
   "Peek": {
-   "lowestMm": -0.26,
-   "highestLowestMm": -0.1,
+   "lowestMm": -0.15,
+   "highestLowestMm": 0.02,
    "ok": true
   },
   "Wave": {
-   "lowestMm": -0.41,
-   "highestLowestMm": -0.12,
+   "lowestMm": -0.14,
+   "highestLowestMm": 0,
    "ok": true
   },
   "ReadBook": {
-   "lowestMm": -0.34,
-   "highestLowestMm": -0.34,
+   "lowestMm": -0.07,
+   "highestLowestMm": -0.07,
    "ok": true
   },
   "Idle": {
-   "lowestMm": -0.42,
-   "highestLowestMm": 0.05,
+   "lowestMm": -0.31,
+   "highestLowestMm": 0.19,
    "ok": true
   },
   "LookAtTarget": {
-   "lowestMm": -0.19,
-   "highestLowestMm": -0.19,
+   "lowestMm": -0.07,
+   "highestLowestMm": -0.07,
    "ok": true
   },
   "Walk": {
-   "lowestMm": -0.23,
-   "highestLowestMm": -0.08,
+   "lowestMm": -0.13,
+   "highestLowestMm": 0.06,
    "ok": true
   },
   "TakeOff": {
-   "lowestMm": -0.28,
-   "highestLowestMm": -0.1,
+   "lowestMm": -0.16,
+   "highestLowestMm": 0.02,
    "ok": true
   },
   "Land": {
-   "lowestMm": -0.19,
-   "highestLowestMm": -0.19,
+   "lowestMm": -0.07,
+   "highestLowestMm": -0.07,
    "ok": true
   },
   "StandToSit": {
-   "lowestMm": -1.03,
-   "highestLowestMm": -0.11,
+   "lowestMm": -0.95,
+   "highestLowestMm": 0.02,
    "ok": true
   },
   "SitToStand": {
-   "lowestMm": -0.34,
-   "highestLowestMm": -0.05,
+   "lowestMm": -0.15,
+   "highestLowestMm": 0.07,
    "ok": true
   }
  },
  "loops": {
   "Idle": {
-   "maxDeg": 0.079,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.038,
+   "worstBone": "hips",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   "Walk": {
-   "maxDeg": 0.07,
-   "worstBone": "upperarm_L",
+   "maxDeg": 0.039,
+   "worstBone": "hand_R",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   "Run": {
-   "maxDeg": 0.132,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.031,
+   "worstBone": "hand_L",
    "maxPosMm": 0,
    "maxMorph": 0
   },
@@ -142,26 +142,26 @@
    "maxMorph": 0
   },
   "Glide": {
-   "maxDeg": 0.039,
-   "worstBone": "chest",
+   "maxDeg": 0.047,
+   "worstBone": "upperarm_R",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   "SitIdle": {
-   "maxDeg": 0.034,
-   "worstBone": "chest",
+   "maxDeg": 0.048,
+   "worstBone": "wing_L_04",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   "SleepIdle": {
-   "maxDeg": 0.039,
-   "worstBone": "tail_01",
+   "maxDeg": 0.051,
+   "worstBone": "wing_L_03",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   "ReadBook": {
-   "maxDeg": 0.036,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.048,
+   "worstBone": "wing_L_02",
    "maxPosMm": 0,
    "maxMorph": 0
   }
@@ -186,48 +186,48 @@
   {
    "from": "Land.end",
    "to": "Idle.start",
-   "maxDeg": 0.079,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.038,
+   "worstBone": "hips",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   {
    "from": "StandToSit.end",
    "to": "SitIdle.start",
-   "maxDeg": 0.031,
-   "worstBone": "tail_01",
+   "maxDeg": 0.037,
+   "worstBone": "wing_L_04",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   {
    "from": "SitIdle.start",
    "to": "SitToStand.start",
-   "maxDeg": 0.03,
-   "worstBone": "book_root",
+   "maxDeg": 0.032,
+   "worstBone": "wing_L_02",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   {
    "from": "SitToStand.end",
    "to": "Idle.start",
-   "maxDeg": 0.079,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.038,
+   "worstBone": "hips",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   {
    "from": "SleepEnter.end",
    "to": "SleepIdle.start",
-   "maxDeg": 0.039,
-   "worstBone": "tail_01",
+   "maxDeg": 0.051,
+   "worstBone": "wing_L_03",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   {
    "from": "SleepIdle.start",
    "to": "WakeUp.start",
-   "maxDeg": 0.039,
-   "worstBone": "tail_01",
+   "maxDeg": 0.051,
+   "worstBone": "wing_L_03",
    "maxPosMm": 0,
    "maxMorph": 0
   },
@@ -242,39 +242,39 @@
   {
    "from": "LookAround.end",
    "to": "Idle.start",
-   "maxDeg": 0.079,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.038,
+   "worstBone": "hips",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   {
    "from": "Yawn.end",
    "to": "Idle.start",
-   "maxDeg": 0.079,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.038,
+   "worstBone": "hips",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   {
    "from": "Stretch.end",
    "to": "Idle.start",
-   "maxDeg": 0.127,
+   "maxDeg": 0.155,
    "worstBone": "forearm_L",
-   "maxPosMm": 0.025,
+   "maxPosMm": 0.029,
    "maxMorph": 0
   },
   {
    "from": "IceBreath.end",
    "to": "Idle.start",
-   "maxDeg": 0.079,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.038,
+   "worstBone": "hips",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   {
    "from": "Sneeze.end",
    "to": "Idle.start",
-   "maxDeg": 0.258,
+   "maxDeg": 0.259,
    "worstBone": "head",
    "maxPosMm": 0,
    "maxMorph": 0
@@ -290,32 +290,32 @@
   {
    "from": "HeadTilt.end",
    "to": "Idle.start",
-   "maxDeg": 0.079,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.038,
+   "worstBone": "hips",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   {
    "from": "Peek.end",
    "to": "Idle.start",
-   "maxDeg": 0.079,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.038,
+   "worstBone": "hips",
    "maxPosMm": 0,
    "maxMorph": 0
   },
   {
    "from": "Wave.end",
    "to": "Idle.start",
-   "maxDeg": 0.079,
-   "worstBone": "upperarm_R",
+   "maxDeg": 0.038,
+   "worstBone": "hips",
    "maxPosMm": 0,
    "maxMorph": 0
   }
  ],
  "snapping": {
   "Blink": {
-   "maxStepDegPerFrame": 0.04,
-   "bone": "neck",
+   "maxStepDegPerFrame": 0.05,
+   "bone": "wing_L_02",
    "t": 0.033
   },
   "LookAround": {
@@ -324,9 +324,9 @@
    "t": 1.6
   },
   "Run": {
-   "maxStepDegPerFrame": 22.73,
-   "bone": "shin_R",
-   "t": 0.067
+   "maxStepDegPerFrame": 22.98,
+   "bone": "forearm_R",
+   "t": 0.567
   },
   "SitIdle": {
    "maxStepDegPerFrame": 0.48,
@@ -339,13 +339,13 @@
    "t": 1.833
   },
   "Stretch": {
-   "maxStepDegPerFrame": 4.82,
+   "maxStepDegPerFrame": 4.96,
    "bone": "forearm_L",
-   "t": 2.033
+   "t": 2.067
   },
   "SleepEnter": {
-   "maxStepDegPerFrame": 5.19,
-   "bone": "shin_R",
+   "maxStepDegPerFrame": 5.66,
+   "bone": "shin_L",
    "t": 0.4
   },
   "SleepIdle": {
@@ -354,7 +354,7 @@
    "t": 2.233
   },
   "WakeUp": {
-   "maxStepDegPerFrame": 7.82,
+   "maxStepDegPerFrame": 9.28,
    "bone": "forearm_L",
    "t": 1.6
   },
@@ -369,8 +369,8 @@
    "t": 0.833
   },
   "Celebrate": {
-   "maxStepDegPerFrame": 21.77,
-   "bone": "forearm_R",
+   "maxStepDegPerFrame": 23.14,
+   "bone": "forearm_L",
    "t": 0.4
   },
   "HeadTilt": {
@@ -379,17 +379,17 @@
    "t": 0.367
   },
   "Peek": {
-   "maxStepDegPerFrame": 4.76,
+   "maxStepDegPerFrame": 5.24,
    "bone": "forearm_L",
    "t": 0.4
   },
   "Wave": {
-   "maxStepDegPerFrame": 13.95,
+   "maxStepDegPerFrame": 14.55,
    "bone": "hand_L",
    "t": 0.733
   },
   "ReadBook": {
-   "maxStepDegPerFrame": 8.06,
+   "maxStepDegPerFrame": 8.39,
    "bone": "hand_L",
    "t": 1.033
   },
@@ -399,24 +399,24 @@
    "t": 1.967
   },
   "LookAtTarget": {
-   "maxStepDegPerFrame": 0.1,
-   "bone": "upperarm_L",
+   "maxStepDegPerFrame": 0.04,
+   "bone": "hips",
    "t": 0.033
   },
   "Walk": {
-   "maxStepDegPerFrame": 19.36,
-   "bone": "shin_L",
-   "t": 0.767
+   "maxStepDegPerFrame": 19.09,
+   "bone": "shin_R",
+   "t": 0.5
   },
   "TakeOff": {
-   "maxStepDegPerFrame": 26.91,
-   "bone": "forearm_R",
+   "maxStepDegPerFrame": 28.64,
+   "bone": "forearm_L",
    "t": 0.533
   },
   "Fly": {
    "maxStepDegPerFrame": 9.15,
    "bone": "wing_L_01",
-   "t": 0.533
+   "t": 1
   },
   "Glide": {
    "maxStepDegPerFrame": 0.92,
@@ -424,17 +424,17 @@
    "t": 1.067
   },
   "Land": {
-   "maxStepDegPerFrame": 25.4,
-   "bone": "forearm_R",
+   "maxStepDegPerFrame": 27.24,
+   "bone": "forearm_L",
    "t": 0.667
   },
   "StandToSit": {
-   "maxStepDegPerFrame": 9.43,
+   "maxStepDegPerFrame": 10.27,
    "bone": "forearm_R",
    "t": 0.4
   },
   "SitToStand": {
-   "maxStepDegPerFrame": 8.04,
+   "maxStepDegPerFrame": 9.52,
    "bone": "forearm_L",
    "t": 0.2
   }
