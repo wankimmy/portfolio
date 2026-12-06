@@ -42,19 +42,26 @@ to 45% mid-turn so the page reads as curling and clears the wizard's beard and s
 `soft-glow.png`, `sparkle.png`, `snowflake.png`: 128 px, white on transparent, generated with numpy in
 `build_props.py`. Tint them in the shader or material.
 
-## Dragon "Frosty" (`dragon.glb`, `dragon-mobile.glb`) and `ice-crystal.glb`
+## Dragon "Frosty" v2 (`dragon.glb`, `dragon-mobile.glb`) and `ice-crystal.glb`
 
-Built by `art/scripts/build_dragon.py` (`make_materials()`) with `dragon_studio.material()`. 4 materials, shared
-by the desktop and mobile builds. No image textures. The clay colour comes from vertex colours (`COLOR_0`,
-multiplied by a white base colour), so one material covers body, belly, wing membranes, blush and mouth.
+Built by `art/scripts/build_dragon.py` (`make_materials()`, `texture()`) with `dragon_studio.material()` and
+`art/scripts/dragon_bake.py`. 3 materials per model, all plain MeshStandard (metallic 0), 2 image maps per model.
 
 | Material | Base colour | Roughness | Notes |
 |---|---|---|---|
-| `dragon_clay` | `#FFFFFF` × vertex colour | 0.74 | specular 0.3. Vertex palette (`dragon_model.py`): skin `#91C9F7`, belly and paws `#EAF6FF`, membrane `#C4E3FB`, membrane edge `#E2F2FF`, blush `#F4A9C0`, mouth `#3A1D33`, tongue `#E9899E`, plus a little clay noise |
-| `dragon_eye` | `#17233D` | 0.22 | navy eyes (specular 0.5) |
-| `dragon_eye_shine` | `#FFFFFF` | 0.3 | eye highlight, emissive white at strength 0.6 |
-| `dragon_ice` | `#CFE9FF` | 0.22 | horns and tail tip; alpha 0.88 (BLEND), emissive `#EAF6FF` at strength 0.05 |
+| `dragon_clay` (desktop) / `dragon_clay_mobile` | baked atlas `art/source/textures/dragon-clay.png` (1024 px) / `dragon-clay-mobile.png` (512 px) | 0.62 | specular 0.35. Warm-white matte clay for body, belly plate, wings, horns, nubs, paws, fin and mouth |
+| `dragon_eye` | `art/source/textures/dragon-eye.png` (512 px) | 0.08 | specular 0.6. Glossy golden-green iris with a big black pupil and a dark limbal ring, on true-sphere eyeballs (separate meshes weighted to `eye_L` / `eye_R`) |
+| `dragon_eye_shine` | `#FFFFFF` | 0.3 | two catchlight caps per eye, emissive white at strength 1.6; weighted to `head`, so they stay fixed while the eyeballs turn |
+
+Clay atlas bake (`dragon_bake.py`, Cycles CPU, before the shape keys are added):
+
+- Palette as vertex colours (`dragon_model.py`): clay `#F4F1EC`, tan plate, horn tips and toes `#D9B98C`,
+  membrane `#E3C79F`, wing ribs `#CFAE7F`, tail fin `#D6A064`, plus mouth and tongue. A second attribute marks
+  where freckles may appear.
+- EMIT bake of the colours mixed with gold-orange freckle dots (`#D9954A`, 3D voronoi, 72 cells per metre),
+  then AO at 48 samples with the eyeballs tucked away so they cast no shadow on the lids.
+- numpy combine: `colour × (0.88 + 0.12 × AO)`, with creases tinted warm (fake subsurface), saved as sRGB PNG.
+- The vertex-colour attributes are not exported; the GLB carries only `TEXCOORD_0` for the atlas.
 
 `ice-crystal.glb`: 1 material, `ice_crystal` `#CFE9FF`, roughness 0.2, alpha 0.88 (BLEND), emissive `#EAF6FF`
-at strength 0.08. The eyes use flat materials, not vertex colours: the glTF exporter cannot mix two
-vertex-colour materials on one mesh.
+at strength 0.08 (unchanged from v1).

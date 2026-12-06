@@ -80,6 +80,10 @@ const PROPS = {
     { socket: 'book_socket', model: 'spellbook',
       clipFor: { ReadBook: ['Open', 'end'], TurnPage: ['TurnPage', 10 / 30], CloseBook: ['Close', 3 / 30] } },
   ],
+  // The dragon's book lies on the floor (book_socket is a root child) and only shows in ReadBook.
+  dragon: [
+    { socket: 'book_socket', model: 'spellbook', only: ['ReadBook'], clipFor: { ReadBook: ['Open', 'end'] } },
+  ],
 };
 const props = [];
 
@@ -97,6 +101,7 @@ async function attachProps(loader) {
 
 function syncProps(name, t) {
   for (const p of props) {
+    if (p.only) p.scene.visible = p.only.includes(name);
     if (!p.mixer) continue;
     p.mixer.stopAllAction();
     const spec = p.clipFor && p.clipFor[name];
@@ -167,6 +172,92 @@ function renderStrip(name, n = 6, cellW = 300, cellH = 330) {
   return { png: out.toDataURL('image/png'), metrics, duration: clip.duration };
 }
 
+// Bind-pose local axes of the named bones, as seen in three.js world space (+Y up, +Z = the
+// character's forward, +X = its left): which local axis is up, forward and left.
+function boneAxes(names) {
+  const out = {};
+  const m = new THREE.Matrix4();
+  const axes = [['+x', new THREE.Vector3(1, 0, 0)], ['-x', new THREE.Vector3(-1, 0, 0)], ['+y', new THREE.Vector3(0, 1, 0)],
+    ['-y', new THREE.Vector3(0, -1, 0)], ['+z', new THREE.Vector3(0, 0, 1)], ['-z', new THREE.Vector3(0, 0, -1)]];
+  const sk = skinned[0].skeleton;
+  for (const n of names) {
+    const i = sk.bones.findIndex((b) => b.name === n);
+    m.copy(sk.boneInverses[i]).invert();          // bind world matrix (the skinned meshes sit at the root)
+    const q = new THREE.Quaternion();
+    m.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+    const best = (world) => {
+      let top = null;
+      for (const [k, a] of axes) {
+        const d = a.clone().applyQuaternion(q).dot(world);
+        if (!top || d > top[1]) top = [k, d];
+      }
+      return { axis: top[0], dot: +top[1].toFixed(3) };
+    };
+    out[n] = { up: best(new THREE.Vector3(0, 1, 0)), forward: best(new THREE.Vector3(0, 0, 1)),
+      left: best(new THREE.Vector3(1, 0, 0)) };
+  }
+  return out;
+}
+
+// Look-at proof: from a clip frame, turn neck + head (split) and the eyes about their local axes
+// (yaw = about the local up axis toward the character's left, pitch = forward toward up).
+function lookPose(spec, split, ax) {
+  const vec = (k) => { const v = new THREE.Vector3(); v[k[1]] = k[0] === '+' ? 1 : -1; return v; };
+  const turn = (bone, yawDeg, pitchDeg) => {
+    const b = root.getObjectByName(bone);
+    const a = ax[bone];
+    const up = vec(a.up.axis), fwd = vec(a.forward.axis);
+    const pitchAxis = fwd.clone().cross(up).normalize();        // rotating forward toward up
+    const qy = new THREE.Quaternion().setFromAxisAngle(up, THREE.MathUtils.degToRad(yawDeg));
+    const qp = new THREE.Quaternion().setFromAxisAngle(pitchAxis, THREE.MathUtils.degToRad(pitchDeg));
+    b.quaternion.multiply(qy).multiply(qp);
+  };
+  turn('neck', spec.yaw * split.neck, spec.pitch * split.neck);
+  turn('head', spec.yaw * split.head, spec.pitch * split.head);
+  turn('eye_L', spec.eyeYaw, spec.eyePitch);
+  turn('eye_R', spec.eyeYaw, spec.eyePitch);
+  root.updateMatrixWorld(true);
+}
+
+function renderPoses({ clip = 'SitIdle', t = 0, poses, split = { neck: 0.4, head: 0.6 }, cols = 3, cellW = 360,
+  cellH = 360, yaw = 28, elev = 6, dist = 1.45, ty = 0.36, title = '' }) {
+  const ax = boneAxes(['neck', 'head', 'eye_L', 'eye_R']);
+  const rows = Math.ceil(poses.length / cols);
+  const W = cellW * cols, H = cellH * rows;
+  renderer.setSize(W, H, false);
+  camera.aspect = cellW / cellH;
+  camera.updateProjectionMatrix();
+  renderer.setScissorTest(true);
+  aim(yaw, elev, dist, new THREE.Vector3(0, ty, 0));
+  poses.forEach((p, i) => {
+    show(clip, t);
+    lookPose(p, split, ax);
+    const r = Math.floor(i / cols), c = i % cols;
+    const y = H - (r + 1) * cellH;
+    renderer.setViewport(c * cellW, y, cellW, cellH);
+    renderer.setScissor(c * cellW, y, cellW, cellH);
+    renderer.render(scene, camera);
+  });
+  renderer.setScissorTest(false);
+  const out = document.createElement('canvas');
+  out.width = W;
+  out.height = H + 28;
+  const g = out.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, out.width, out.height);
+  g.drawImage(canvas, 0, 28);
+  g.fillStyle = '#17233d';
+  g.font = '600 15px Poppins, Arial, sans-serif';
+  g.fillText(title || `${modelName} · look-at from ${clip}`, 10, 19);
+  g.font = '12px Arial, sans-serif';
+  g.fillStyle = '#64748b';
+  poses.forEach((p, i) => {
+    const r = Math.floor(i / cols), c = i % cols;
+    g.fillText(p.label || '', c * cellW + 8, 28 + r * cellH + 16);
+  });
+  return { png: out.toDataURL('image/png'), axes: ax };
+}
+
 function resize() {
   renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
   camera.aspect = canvas.clientWidth / canvas.clientHeight;
@@ -200,7 +291,7 @@ loader.load(src, async (gltf) => {
     clips: clips.map((c) => ({ name: c.name, duration: +c.duration.toFixed(4) })),
     stats: { meshes: stats.meshes, triangles: stats.triangles, materials: [...stats.materials],
       bones: [...stats.bones], morphs: [...new Set(stats.morphs)] },
-    show, minY, renderStrip,
+    show, minY, renderStrip, renderPoses, boneAxes,
   };
   try {
     await attachProps(loader);

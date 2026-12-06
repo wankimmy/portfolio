@@ -4,12 +4,69 @@
     "mobile": "public/models/dragon-mobile.glb",
     "fps": 30,
     "in_place": true,
+    "rest_pose": "cat sit (same as SitIdle frame 0)",
+    "root_speed_mps": {
+      "Walk": 0.09,
+      "Run": 0.183
+    },
     "notes": {
-      "Walk": "feet travel 0.065 m per step; move the root at about 0.145 m/s so the planted foot does not slide",
-      "Run": "move the root at about 0.288 m/s",
-      "air": "TakeOff, Fly, Glide and Land lift the hips 0.13 m inside the clip",
+      "Walk": "four-beat walk (LH, LF, RH, RF); each foot travels 0.09 m per 30-frame cycle: move the root forward at 0.09 m/s so planted feet do not slide",
+      "Run": "trot (diagonal pairs); 0.11 m per 18-frame cycle: move the root at 0.183 m/s",
+      "air": "TakeOff, Fly, Glide and Land lift the hips 0.19 m inside the clip",
       "Blink": "morph-only (blink_L, blink_R); layer it additively",
-      "LookAtTarget": "attentive hold pose; add procedural head and eye rotation on top"
+      "LookAtTarget": "attentive standing hold; add the procedural look-at (dragon.lookAt) on top",
+      "ReadBook": "sitting loop looking down at the book on the floor; parent spellbook.glb to the book_socket bone and play its Open clip, holding the last frame"
+    },
+    "lookAt": {
+      "bones": [
+        "neck",
+        "head",
+        "eye_L",
+        "eye_R"
+      ],
+      "split": {
+        "neck": 0.4,
+        "head": 0.6
+      },
+      "axes": {
+        "neck": {
+          "up": "+y",
+          "forward": "+z",
+          "pitch_up_axis": "-x"
+        },
+        "head": {
+          "up": "+y",
+          "forward": "+z",
+          "pitch_up_axis": "-x"
+        },
+        "eye_L": {
+          "up": "+z",
+          "forward": "+y",
+          "pitch_up_axis": "+x",
+          "note": "the eye's +y is its gaze, toed out 20 deg from the head's forward"
+        },
+        "eye_R": {
+          "up": "+z",
+          "forward": "+y",
+          "pitch_up_axis": "+x",
+          "note": "the eye's +y is its gaze, toed out 20 deg from the head's forward"
+        }
+      },
+      "pivots": "neck pivots at the base of the neck, head at the top of the neck, each eye at its eyeball centre",
+      "limits_deg": {
+        "head_neck": {
+          "yaw": 55,
+          "up": 25,
+          "down": 20
+        },
+        "eyes": {
+          "yaw": 25,
+          "pitch": 25
+        }
+      },
+      "catchlight": "separate highlight discs (in dragon_head, weighted to head) stay fixed toward the key light while the eyeballs turn; nothing to re-aim on the site",
+      "blink_note": "blink_L/R squash the eyeball toward its closed curve in the eye's own frame, so blink with the eyes near centre or ease the eye turn back during a blink",
+      "proof": "art/renders/strips/dragon-LookAtRig.png"
     },
     "clips": [
       {
@@ -40,33 +97,33 @@
         "name": "LookAtTarget",
         "frames": 30,
         "seconds": 1.0,
-        "loop": false,
+        "loop": true,
         "frame_start": 0,
         "frame_end": 30
       },
       {
         "name": "Walk",
-        "frames": 24,
-        "seconds": 0.8,
+        "frames": 30,
+        "seconds": 1.0,
         "loop": true,
         "frame_start": 0,
-        "frame_end": 24
+        "frame_end": 30
       },
       {
         "name": "Run",
-        "frames": 16,
-        "seconds": 0.5333,
+        "frames": 18,
+        "seconds": 0.6,
         "loop": true,
         "frame_start": 0,
-        "frame_end": 16
+        "frame_end": 18
       },
       {
         "name": "TakeOff",
-        "frames": 36,
-        "seconds": 1.2,
+        "frames": 42,
+        "seconds": 1.4,
         "loop": false,
         "frame_start": 0,
-        "frame_end": 36
+        "frame_end": 42
       },
       {
         "name": "Fly",
@@ -94,11 +151,11 @@
       },
       {
         "name": "StandToSit",
-        "frames": 30,
-        "seconds": 1.0,
+        "frames": 36,
+        "seconds": 1.2,
         "loop": false,
         "frame_start": 0,
-        "frame_end": 30
+        "frame_end": 36
       },
       {
         "name": "SitIdle",
@@ -150,11 +207,11 @@
       },
       {
         "name": "WakeUp",
-        "frames": 75,
-        "seconds": 2.5,
+        "frames": 72,
+        "seconds": 2.4,
         "loop": false,
         "frame_start": 0,
-        "frame_end": 75
+        "frame_end": 72
       },
       {
         "name": "IceBreath",
