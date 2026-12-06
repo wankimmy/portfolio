@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Character harness</title>
+<style>
+  html, body { margin: 0; background: #fff; font: 14px/1.4 Poppins, system-ui, sans-serif; color: #17233d; }
+  #view { display: block; width: 100vw; height: 80vh; }
+  #info { padding: 8px 16px; white-space: pre-wrap; }
+  #info a { color: #4275c5; margin-right: 10px; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "/node_modules/three/build/three.module.js",
+  "three/addons/": "/node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="info">loading…</div>
+<script type="module" src="./harness.js"></script>
+</body>
+</html>

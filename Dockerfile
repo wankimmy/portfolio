@@ -1,7 +1,7 @@
-# Multi-stage Dockerfile for Vue 3 + Vite Portfolio
+# Multi-stage Dockerfile for the React + Vite portfolio (CI and the VPS deploy use deploy/Dockerfile.git)
 
 # Stage 1: Build
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 

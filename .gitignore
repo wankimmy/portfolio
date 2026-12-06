@@ -21,3 +21,13 @@ __pycache__/
 # The local Python venv for the 3D pipeline is rebuilt per machine, never committed
 tools/hy3d-venv/
 tools/Hunyuan3D-2/
+
+# Owner-supplied style reference (watermarked stock image): look-dev only, never commit or ship
+art/ref/
+art/renders/_preview/
+
+# Playwright output
+test-results/
+playwright-report/
+# Blender autosave backups
+*.blend1

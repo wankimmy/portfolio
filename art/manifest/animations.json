@@ -1,0 +1,448 @@
+{
+  "dragon": {
+    "file": "public/models/dragon.glb",
+    "mobile": "public/models/dragon-mobile.glb",
+    "fps": 30,
+    "in_place": true,
+    "notes": {
+      "Walk": "feet travel 0.065 m per step; move the root at about 0.145 m/s so the planted foot does not slide",
+      "Run": "move the root at about 0.288 m/s",
+      "air": "TakeOff, Fly, Glide and Land lift the hips 0.13 m inside the clip",
+      "Blink": "morph-only (blink_L, blink_R); layer it additively",
+      "LookAtTarget": "attentive hold pose; add procedural head and eye rotation on top"
+    },
+    "clips": [
+      {
+        "name": "Idle",
+        "frames": 105,
+        "seconds": 3.5,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 105
+      },
+      {
+        "name": "Blink",
+        "frames": 8,
+        "seconds": 0.2667,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 8
+      },
+      {
+        "name": "LookAround",
+        "frames": 120,
+        "seconds": 4.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 120
+      },
+      {
+        "name": "LookAtTarget",
+        "frames": 30,
+        "seconds": 1.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 30
+      },
+      {
+        "name": "Walk",
+        "frames": 24,
+        "seconds": 0.8,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 24
+      },
+      {
+        "name": "Run",
+        "frames": 16,
+        "seconds": 0.5333,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 16
+      },
+      {
+        "name": "TakeOff",
+        "frames": 36,
+        "seconds": 1.2,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 36
+      },
+      {
+        "name": "Fly",
+        "frames": 30,
+        "seconds": 1.0,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 30
+      },
+      {
+        "name": "Glide",
+        "frames": 60,
+        "seconds": 2.0,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 60
+      },
+      {
+        "name": "Land",
+        "frames": 42,
+        "seconds": 1.4,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 42
+      },
+      {
+        "name": "StandToSit",
+        "frames": 30,
+        "seconds": 1.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 30
+      },
+      {
+        "name": "SitIdle",
+        "frames": 90,
+        "seconds": 3.0,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 90
+      },
+      {
+        "name": "SitToStand",
+        "frames": 30,
+        "seconds": 1.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 30
+      },
+      {
+        "name": "Yawn",
+        "frames": 75,
+        "seconds": 2.5,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 75
+      },
+      {
+        "name": "Stretch",
+        "frames": 75,
+        "seconds": 2.5,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 75
+      },
+      {
+        "name": "SleepEnter",
+        "frames": 75,
+        "seconds": 2.5,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 75
+      },
+      {
+        "name": "SleepIdle",
+        "frames": 120,
+        "seconds": 4.0,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 120
+      },
+      {
+        "name": "WakeUp",
+        "frames": 75,
+        "seconds": 2.5,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 75
+      },
+      {
+        "name": "IceBreath",
+        "frames": 60,
+        "seconds": 2.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 60
+      },
+      {
+        "name": "Sneeze",
+        "frames": 45,
+        "seconds": 1.5,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 45
+      },
+      {
+        "name": "Celebrate",
+        "frames": 48,
+        "seconds": 1.6,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 48
+      },
+      {
+        "name": "HeadTilt",
+        "frames": 36,
+        "seconds": 1.2,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 36
+      },
+      {
+        "name": "Peek",
+        "frames": 60,
+        "seconds": 2.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 60
+      },
+      {
+        "name": "Wave",
+        "frames": 54,
+        "seconds": 1.8,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 54
+      },
+      {
+        "name": "ReadBook",
+        "frames": 90,
+        "seconds": 3.0,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 90
+      }
+    ]
+  },
+  "wizard": {
+    "file": "public/models/wizard.glb",
+    "mobile": "public/models/wizard-mobile.glb",
+    "fps": 30,
+    "clips": [
+      {
+        "name": "Idle",
+        "duration": 4.0,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 120,
+        "morphs": [],
+        "notes": "Breathing and weight shift; staff planted, book held at the belly. No blink: layer Blink."
+      },
+      {
+        "name": "Blink",
+        "duration": 0.267,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 8,
+        "morphs": [
+          "blink_L",
+          "blink_R"
+        ],
+        "notes": "Morph targets only (blink_L, blink_R), for additive layering."
+      },
+      {
+        "name": "LookLeft",
+        "duration": 2.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 60,
+        "morphs": [
+          "blink_L",
+          "blink_R"
+        ],
+        "notes": "Looks to his own left (screen right when facing the camera) and back to Idle."
+      },
+      {
+        "name": "LookRight",
+        "duration": 2.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 60,
+        "morphs": [
+          "blink_L",
+          "blink_R"
+        ],
+        "notes": "Looks to his own right (screen left) and back to Idle."
+      },
+      {
+        "name": "LookAtVisitor",
+        "duration": 1.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 30,
+        "morphs": [
+          "brow_raise"
+        ],
+        "notes": "Short attentive pose; hold the last frame and add procedural head/eye look-at."
+      },
+      {
+        "name": "HeadTilt",
+        "duration": 1.6,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 48,
+        "morphs": [
+          "brow_raise",
+          "smile"
+        ],
+        "notes": "Curious tilt with a brow lift, back to Idle."
+      },
+      {
+        "name": "Smile",
+        "duration": 2.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 60,
+        "morphs": [
+          "brow_raise",
+          "smile"
+        ],
+        "notes": "Friendly smile with a little shoulder lift, back to Idle."
+      },
+      {
+        "name": "ReadBook",
+        "duration": 4.0,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 120,
+        "morphs": [
+          "blink_L",
+          "blink_R",
+          "brow_raise"
+        ],
+        "notes": "Reading loop; book open (spellbook Open, last frame)."
+      },
+      {
+        "name": "TurnPage",
+        "duration": 1.5,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 45,
+        "morphs": [
+          "brow_raise"
+        ],
+        "notes": "Starts and ends on ReadBook; play spellbook TurnPage at 0.33 s."
+      },
+      {
+        "name": "CloseBook",
+        "duration": 0.6,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 18,
+        "morphs": [
+          "brow_raise"
+        ],
+        "notes": "Chain 1/5 (0.6 s). Starts on ReadBook; play spellbook Close at 0.1 s."
+      },
+      {
+        "name": "RaiseStaff",
+        "duration": 0.8,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 24,
+        "morphs": [
+          "brow_raise",
+          "mouth_open"
+        ],
+        "notes": "Chain 2/5 (0.8 s). Starts where CloseBook ends."
+      },
+      {
+        "name": "ChargeMagic",
+        "duration": 1.0,
+        "loop": true,
+        "frame_start": 0,
+        "frame_end": 30,
+        "morphs": [
+          "brow_raise",
+          "mouth_open"
+        ],
+        "notes": "Chain 3/5, loop (1.0 s). Pulse the orb_glow emissive here."
+      },
+      {
+        "name": "CastSpell",
+        "duration": 1.2,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 36,
+        "morphs": [
+          "brow_raise",
+          "mouth_open",
+          "smile"
+        ],
+        "notes": "Chain 4/5 (1.2 s). Starts on ChargeMagic, ends on the Disappear start pose."
+      },
+      {
+        "name": "Celebrate",
+        "duration": 1.8,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 54,
+        "morphs": [
+          "brow_raise",
+          "mouth_open",
+          "smile"
+        ],
+        "notes": "Happy hop (feet leave the floor 0.3-0.65 s), back to Idle."
+      },
+      {
+        "name": "Wave",
+        "duration": 2.2,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 66,
+        "morphs": [
+          "brow_raise",
+          "smile"
+        ],
+        "notes": "Waves with the book hand, back to Idle."
+      },
+      {
+        "name": "Disappear",
+        "duration": 1.0,
+        "loop": false,
+        "frame_start": 0,
+        "frame_end": 30,
+        "morphs": [
+          "blink_L",
+          "blink_R",
+          "brow_raise",
+          "smile"
+        ],
+        "notes": "Chain 5/5 (1.0 s). Bow, hop, root scales to 0.001. Site adds the sparkles."
+      }
+    ],
+    "summoning_chain": {
+      "order": [
+        "CloseBook",
+        "RaiseStaff",
+        "ChargeMagic",
+        "CastSpell",
+        "Disappear"
+      ],
+      "seconds_before_disappear": 3.6,
+      "rule": "each clip ends on the next clip's start pose; ChargeMagic plays one cycle"
+    },
+    "props": {
+      "staff": {
+        "file": "public/models/staff.glb",
+        "socket": "staff_socket",
+        "emissive_material": "orb_glow"
+      },
+      "spellbook": {
+        "file": "public/models/spellbook.glb",
+        "socket": "book_socket",
+        "rig": [
+          "book_root",
+          "cover",
+          "page"
+        ],
+        "clips": {
+          "Open": 0.5,
+          "Close": 0.4,
+          "TurnPage": 0.6
+        },
+        "rest": "closed"
+      }
+    }
+  }
+}

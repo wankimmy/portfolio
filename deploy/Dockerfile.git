@@ -5,10 +5,12 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 
-COPY index.html vite.config.js ./
+COPY index.html vite.config.ts tsconfig.json ./
 COPY src ./src
+COPY scripts/prerender.ts ./scripts/prerender.ts
 COPY public ./public
 ARG VITE_OLLAMA_MODEL=mimo-v2.6-flash
+# vite build (client) + vite build --ssr + scripts/prerender.ts (static pages, sitemap, graph validation)
 RUN npm run build && rm -rf dist/api dist/.htaccess
 
 FROM nginx:stable-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3

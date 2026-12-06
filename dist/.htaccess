@@ -19,14 +19,12 @@
   # Ollama chat proxy (PHP) — keeps API key server-side on shared hosting
   RewriteRule ^api/ollama/chat$ api/ollama/chat.php [L,QSA]
 
-  RewriteRule ^index\.html$ - [L]
-
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteCond %{REQUEST_URI} !^/api/
-  RewriteCond %{REQUEST_URI} !\.(?:js|mjs|css|map|json|svg|png|jpe?g|gif|webp|ico|woff2?|ttf|eot|wasm|glb|gltf)$ [NC]
-  RewriteRule . /index.html [L]
+  # Every page is prerendered (/, /knowledge/<id>/), so there is no SPA fallback:
+  # unknown paths get the real 404 page below.
 </IfModule>
+
+AddType application/manifest+json .webmanifest
+ErrorDocument 404 /404.html
 
 <FilesMatch "^\.env">
   <IfModule mod_authz_core.c>

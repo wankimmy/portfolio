@@ -1,113 +1,153 @@
-# Portfolio design - safwanhakim.com
+# Portfolio design - safwanhakim.com ("Magic of Engineering")
 
-Written 2026-11-10 for the v6 redesign. Owner decisions: keep the RPG voice, make the dragon more detailed and
-realistic, Awwwards-style motion with GSAP and Lenis.
+Written 2026-12-06 for the React + TypeScript rebuild (Phase 4 foundation). It replaces the v6 RPG design.
+Source of truth for tokens: `src/styles.css` (`@theme`). Brief: `docs/revamp/MASTER_BRIEF.md` (section 5 palette).
 
-## Design Read
+Owner decisions (2026-12-06, binding):
+- White, calm and premium: about 70% professional, 30% magic.
+- **Poppins only**, self-hosted from `public/fonts` (400, 500, 500 italic, 600). No second family.
+- The RPG voice, the creature bands and the title screen are retired. Facts stay verbatim; the current employer is
+  always "Confidential" (property company).
+- Project images are real screenshots of the live sites, never generated art.
+- Every section gets scroll-scrubbed motion with Lenis smooth scroll, no pinning (scope addition, see Motion).
 
-Software tech lead and indie builder who tells his career as an RPG. Readers are Malaysian clients and recruiters.
-Mood: midnight, cinematic, exact, a little playful. Closest reference: a game title screen and pause menu, set like
-an editorial studio site. Project images are real screenshots of the live sites, never generated artwork (owner rule).
+## Classification
 
-## Evidence
+**Showcase web** (a personal portfolio with a client-work offer), so the bosskuai-taste house rule applies: one
+signature idea, restraint everywhere else. The signature is the 3D clay characters (a later phase) standing in
+reserved stage boxes beside the copy, and the Knowledge Universe graph. This foundation reserves their space and
+keeps the page **readable and recruiter-friendly first**: every fact is plain HTML text, crawlable without JS, and
+the page reads well with no 3D and no motion at all.
 
-- Surface: one-page portfolio with a client-work shop (services, pricing).
-- Reader's job: decide in under a minute whether to message Safwan.
-- Primary action: WhatsApp ("Start a quest"). Secondary: read the quest log, open a shipped project.
-- Hierarchy: name and role, proof (experience, shipped projects), offer (services, prices), contact.
-- Viewports: 390x844 and 1440x900.
-- Content source: owner's resume (Nov 2026) and the previous site. Current employer is shown as "Confidential",
-  a property company, never by name.
+## Design read
 
-## Concepts considered
+- Reader: Malaysian clients deciding whether to message, and recruiters scanning experience in under a minute.
+- Primary action: WhatsApp ("Start a project"). Secondary: read Experience, open a shipped project.
+- Hierarchy: name and role, proof (experience, projects), offer (services, pricing), contact.
+- Mood: a bright studio. White space, navy text, ice-blue light, one gold accent. Magic is a hint (soft stage
+  floors, the graph, motion), never decoration over the facts.
 
-| Concept | Originality | Fit | Feasibility | Portability (low is good) |
+## Colour tokens
+
+All defaults are cleared (`--color-*: initial`); only these exist.
+
+| Token | Hex | Use |
+|---|---|---|
+| `white` | #ffffff | page background, cards |
+| `clay` | #f8fafc | alternate section background (About, Skills, Pricing, Projects) |
+| `frost` | #eaf6ff | graph stage, chips, badges background |
+| `ice` | #91c9f7 | timeline, bullets, stage-floor glow, decorative only |
+| `sky` | #60a5fa | decorative highlights only (fails text contrast) |
+| `magic` | #4275c5 | primary button, focus ring, current-role dot |
+| `magic-deep` | #355fa3 | links and eyebrows on white (AA for body text) |
+| `navy` | #17233d | headings and body text |
+| `slate` | #64748b | secondary text (AA on white and clay) |
+| `gold` | #e7b96d | the single "Most popular" badge (navy text on it) |
+| `wood` | #a67647 | reserved for the 3D props phase |
+| `line` | #e2e8f0 | hairlines and borders |
+
+Text never uses `ice`, `sky` or `gold` as a foreground colour.
+
+## Type scale (Poppins)
+
+| Token | Size | Line height | Tracking | Weight |
 |---|---|---|---|---|
-| The Familiar: a dragon companion flies with the reader down the quest log | 4 | 5 | 4 | 2 |
-| Pause menu: the whole site is an RPG status menu | 4 | 5 | 4 | 2 |
-| Star map: constellations of skills as the navigation | 3 | 3 | 3 | 3 |
+| `text-display` | clamp(2.75rem → 5.5rem) | 1.02 | -0.035em | 600 (h1 only) |
+| `text-h2` | clamp(2rem → 3.5rem) | 1.08 | -0.025em | 600 |
+| `text-h3` | clamp(1.25rem → 1.5rem) | 1.25 | -0.012em | 600 |
+| `text-lead` | clamp(1.125rem → 1.375rem) | 1.5 | 0 | 400 / 500 |
+| `text-base` | 1rem | 1.6 | 0 | 400 |
+| `text-sm` | 0.875rem | 1.5 | 0 | 400 / 500 |
+| `text-xs` | 0.8125rem | 1.4 | 0.08em uppercase for eyebrows | 500 |
 
-Picked The Familiar as the signature and the pause menu as the layout vocabulary. The dragon already exists as the
-owner's own asset and voice, so it cannot be moved to another brand.
+A metric-matched `Poppins Fallback` (local Arial with size/ascent overrides) keeps the font swap from shifting the
+layout. Only 400 and 600 are preloaded.
 
-## Concept Card
+## Spacing, layout, radii, shadows
 
-- Idea: your career is a save file; the dragon is the familiar that travels it with you.
-- Metaphor: RPG title screen, status sheet, quest log, shop.
-- Signature: a pearl-scaled dragon that opens the page and comes back at the last call to action, and a small
-  bestiary that shares the sky with it. Each of the other creatures (a naga, a sky whale, a phoenix) has its own
-  band of open sky before the chapter it belongs to, then stays on as a dim companion behind that chapter. You can
-  grab and spin any of them. A swarm of crystal shards takes a new shape per chapter (orbit, save pillar, trail,
-  the sigil) until, at the end, the shards close into a finished world with the gold sigil at its core: the
-  "world builder" line made literal.
-- Emotion: quiet awe, then trust.
-- Motion verb: glide.
-- Screenshot: giant name over a night sky, the dragon mid-flap behind it.
+- Container: the `wrap` utility, max 78rem, gutters 1rem (phones), 2rem (≥ 40rem), 2.5rem (≥ 64rem).
+- Section rhythm: `pt-28 pb-20` below lg (the top padding holds the mobile stage box), `py-32` from lg.
+- Grid: 12 columns from lg; copy takes 7-8 columns, the stage 4-5.
+- Radii: `rounded-card` 1.5rem (cards, frames, graph stage), `rounded-inner` 0.75rem, pills `rounded-full`.
+- Shadows: `shadow-clay` (resting cards) and `shadow-clay-lg` (popular plan, project frames, chat panel). Soft and
+  low; never stacked with borders except hairline `ring-1 ring-line`.
+- Touch targets: buttons and nav rows at least 44px tall; inline links at least 24px wide and 32px tall.
 
-## Direction
+## Stage boxes (reserved for the 3D phase)
 
-Object hero (+ flown-world layer) for Safwan Hakim: a scaled dragon familiar that follows the scroll.
-Ground `#070a12`, ink `#e8ecf4`, accent gold `#d9b24a`. Display Poppins 600 at 138px (1440) and 43px (390).
-Clock expo-out, ladder 200 / 600 / 1000 / 1400 ms.
+Every section has one `[data-stage="<section-id>"][data-stage-side="left|right|corner"]` box, `aria-hidden`.
+Below lg it sits in the section's top padding (`absolute top-5`, 4.5rem tall), so it never covers or pushes text.
+From lg it is a grid column. Each holds a soft `stage-floor` glow, a hint of where a character will stand. The hero
+stage shows `public/images/fallback/dragon-hero.webp` when that file exists at build time (`__HERO_FALLBACK__`),
+otherwise an empty fixed-ratio box. No 3D assets load in this phase (`dist/models`, `textures`, `draco` are removed
+after the build).
 
-Dials: variance 9, motion 9, density 3.
+## Motion
 
-## System
+Two layers, both progressive enhancement. The page is complete without them.
 
-- Type: Poppins only, by owner instruction (2026-11-10). Display is 600 with tight tracking, body is 400,
-  the gold accent words are 500 italic. Self-hosted in `public/fonts` (five files, about 40KB), two preloads.
-  Labels are Poppins caps with tracking and tabular numbers.
-- Colour: one ground, one ink, gold as the only UI accent (links, focus, progress, one word in the hero).
-  Blue exists only inside the dragon and the sky, as the object's own material.
-- Radius: 2px everywhere. Lines, not cards.
-- Layout families: stage (hero), editorial split (status), kinetic rows (abilities), index list (quest log),
-  pinned horizontal gallery (quests), numbered list (services), ledger rows (shop), compact list (trophies),
-  canvas (star map), poster (footer).
-- Layout families also include the encounter: a band of open sky with a small bestiary caption beside it.
-- Motion: world first, type second, chrome last. Headings reveal by masked lines. Whoever is on stage changes when
-  a scene enters (`src/world/scenes.js`) and banks with scroll speed. One GSAP ticker drives Lenis, ScrollTrigger
-  and the WebGL render. The dragon's wing beat is driven in code (`dragonFlight.js`): a quick push down, a slower
-  recovery, the wing tips a beat behind the shoulder, the body riding the lift.
-- Physics: every creature gets its own velocity and turn rate from the world and answers with damped springs
-  (tails, fins, whiskers, plumes, the dragon's bank and wing give).
-- Signature moves (owner asked, 2026-11-11): each creature performs one when it arrives where it has the stage,
-  every 15 s while it stays, and on a tap. Dragon: draws breath, turns to profile, breathes fire. Naga: pearl
-  tide, a stream of water pearls and mist. Sky whale: a fountain of stars from its blowhole and three rings of
-  song. Phoenix: rebirth, it burns away in a fireball and unfolds new. Fire must look real (owner rule): flames
-  are noise-eroded billboards with a hot core, tongues, sparks and smoke (`src/world/flame.js`), not shards.
-- Creatures never sit under the header or the copy by accident: where the page leaves them a box (`data-stage`),
-  they fit themselves to it. Phones show a creature only in such a box: the hero, the encounters, the footer.
-- Phones, no overlaps (owner rule, 2026-11-11): a box is clipped at the header and above the chat button, the
-  creature shrinks away with it, it enters and leaves sideways, every move reads the room it has, and as a last
-  guard everything a creature draws is cut off at the edges of its box. `node tools/audit_phone.mjs` proves it
-  pixel by pixel at six phone sizes; run it before every release.
-- Wide screens: the hero dragon's fire passes behind the name for a moment. The name keeps a soft dark shadow
-  for that.
-- Signature touchpoints: title screen sigil, hero, encounters, crystal formations, pause menu, the 3D sigil inside
-  the finished world at the footer.
-- No on-page motion switch (owner removed it, 2026-11-11). The operating system's reduced-motion setting still
-  turns all of it off.
+1. **CSS**: hover and press transitions of 150-200ms (`ease-out`), smooth anchor scrolling only under
+   `prefers-reduced-motion: no-preference` when Lenis is not running.
+2. **Scroll layer** (`src/motion/`, loaded after the page is idle, as separate chunks):
+   - `scroll.ts`: one Lenis instance driven by `gsap.ticker` (`lagSmoothing(0)`), feeding `ScrollTrigger.update`.
+     There is a single rAF loop; the 3D ScrollDirector must reuse `getLenis()` and the same ScrollTrigger.
+     In-page anchors scroll through Lenis, update the URL and move focus to the target. Keyboard scrolling stays
+     native. `data-lenis-prevent` on the chat log and the mobile menu (and later the graph panel). Lenis stops while
+     the mobile menu is open.
+   - `sections.ts`: one scrubbed choreography per section (scrub 0.9s, 0.6s on phones), reversible, **no pins**:
+     hero copy/stage parallax and headline scale-down on scroll-out; About headline line-by-line mask reveal
+     (SplitText) and staggered facts; Experience timeline draws (scaleY) while milestones arrive, alternating sides
+     from 64rem; Skills groups cascade with a chip wave; Knowledge heading tracks in from the left and the graph
+     stage opens with scale and a soft clip-path; Projects frames scale 0.94 → 1 with the screenshot drifting slower
+     inside its frame; Services rise row by row; Pricing cards lift; Certificates rows slide in; Contact headline
+     grows and the footer settles.
+   - Rules: transforms and opacity only (plus the owner-requested clip-path on the graph stage); `will-change` only
+     while a trigger is active; hidden start states are set in JS only; `clamp()` triggers so the last sections
+     still reach their final state; nothing moves in from the right below 64rem (no sideways overflow).
+   - `prefers-reduced-motion: reduce`: no Lenis, no GSAP chunk loads, every element in its final state.
+   - Refresh: after `document.fonts.ready`, after each lazy image loads, when an Experience accordion toggles;
+     ScrollTrigger handles window resize.
 
-## Content states
+## Component inventory
 
-- Loading: title screen shows the real dragon download progress; both Begin and Skip work before it finishes.
-  The hero shows a rendered poster until WebGL is ready.
-- Empty: not applicable, all content is static.
-- Error: WebGL or model failure keeps the poster and the CSS night sky. Chat failure shows its own message and a
-  WhatsApp link (existing behaviour).
-- Partial: a project without a live link shows no link.
-- Success: not applicable, no forms.
-- Permission: not applicable.
-- Reduced motion: no smooth scroll, no WebGL, no scrub, no title screen, no encounter bands; poster and all
-  content visible.
+| Component | File | Notes |
+|---|---|---|
+| Skip link | `src/components/SiteHeader.tsx` (`SkipLink`) | first focusable element, visible on focus |
+| Site header | `src/components/SiteHeader.tsx` | sticky white bar; desktop nav from lg with `aria-current` scroll-spy; mobile Menu button (`aria-expanded`, `aria-controls`), full-screen panel, page behind is `inert`, Escape closes and returns focus |
+| Section header | `src/components/SectionHeader.tsx` | eyebrow (`text-xs` uppercase, magic-deep) + h2 |
+| Stage | `src/components/Stage.tsx` | reserved 3D box, see above |
+| Buttons | `.btn`, `.btn-primary`, `.btn-secondary` in `styles.css` | pill, 44px+, primary is magic on white text |
+| Link | `.link` | underlined, magic-deep |
+| Chips | inline in sections | white pill with hairline (skills), frost pill (tags) |
+| Icons | `src/components/Icon.tsx` | Tabler path data (MIT), stroke icons only |
+| Chat widget | `src/components/ChatWidget.tsx` | floating launcher, `role=dialog` panel, streaming replies, WhatsApp fallback |
+| Experience row | `src/sections/Experience.tsx` | native `<details>`, current role open, timeline dot |
+| Project row | `src/sections/Projects.tsx` | screenshot in a frame, alternating sides from lg |
+| Plan card | `src/sections/Pricing.tsx` | badge sits on the top edge so titles and prices align |
+| Knowledge node page | `src/pages/KnowledgeNodePage.tsx` | breadcrumb, summary, connections with plain reasons, related projects |
 
-## Known limits
+## Skills: text, not logos
 
-- The site is a client-rendered Vue app, so with JavaScript off only the `<noscript>` summary shows.
-- Dragon geometry comes from one AI-generated mesh; the build adds surface detail, not new anatomy.
-- The sky whale is sculpted like the dragon (Hunyuan3D from a clay render, baked by `tools/build_creature.py`)
-  and wrapped onto its code-built body, which stays as a hidden rig. The same wrap tore on the naga's crossing
-  coil and on the phoenix's feathered wings, so those two stay modelled in code (`src/world/creatures/`),
-  flat-shaded like the dragon with generated surface relief. The phoenix's head is the plainest part.
-- On a 320x568 phone the footer dragon has slid under the header by the time the page ends: it is seen while
-  scrolling in, not at the very last scroll position.
+Skills render as text chips. Most brand marks (Laravel, Vue, Docker, AWS, Claude and others) are trademarks whose
+guidelines restrict modified or recoloured use, and a full, consistent set under one licence does not exist for all
+31 items. Text is accessible, crawlable, consistent with the calm look and needs no per-logo licence review. Logos
+can come later only where each mark's licence allows it.
+
+## Breakpoints
+
+| Name | Width | Layout |
+|---|---|---|
+| phone | 320 / 375 / 390 | one column, stage in the top padding, Menu button |
+| `sm` | 40rem (640) | two-column fact lists |
+| `md` | 48rem (768) | larger motion distances; two-column grids |
+| `lg` | 64rem (1024) | 12-column grid, desktop nav, stages become columns |
+| `xl` | 90rem (1440) | design reference width |
+| `2xl` | 120rem (1920) | content stays at max 78rem, centred |
+
+Verified with `e2e/site.spec.ts` (no overflow at 320/375/390/768/1024/1440/1920) and
+`e2e/motion.spec.ts` (the same with motion running).
+
+## Writing
+
+Plain, warm, specific. No RPG terms (quest, level, party, loot...). No en or em dashes in visible text. Binaqi's
+own product copy ("small quests with XP") is a fact about Binaqi and stays.

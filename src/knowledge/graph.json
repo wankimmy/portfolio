@@ -1,0 +1,2234 @@
+{
+  "version": 1,
+  "nodes": [
+    {
+      "id": "vue",
+      "label": "Vue.js",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "Listed under Languages and frameworks in the skills section. In the stack of My Fresh Storage.",
+      "contentPath": "/knowledge/vue/",
+      "relatedProjectIds": [
+        "my-fresh-storage",
+        "binaqi",
+        "festivent",
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#my-fresh-storage",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Festivent",
+        "Bossku Superpowers",
+        "Binaqi",
+        "Previous version of this portfolio"
+      ]
+    },
+    {
+      "id": "nuxt",
+      "label": "Nuxt",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "Listed under Languages and frameworks in the skills section. In the stack of Binaqi.",
+      "contentPath": "/knowledge/nuxt/",
+      "relatedProjectIds": [
+        "binaqi"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#binaqi",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Binaqi"
+      ]
+    },
+    {
+      "id": "react",
+      "label": "React",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "Listed under Languages and frameworks in the skills section. In the stack of MakanBuddy.",
+      "contentPath": "/knowledge/react/",
+      "relatedProjectIds": [
+        "makanbuddy",
+        "putra-ai"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#makanbuddy",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Putra AI",
+        "MakanBuddy",
+        "Client work"
+      ]
+    },
+    {
+      "id": "typescript",
+      "label": "TypeScript",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "Listed under Languages and frameworks in the skills section.",
+      "contentPath": "/knowledge/typescript/",
+      "relatedProjectIds": [
+        "binaqi",
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Binaqi",
+        "Bossku Superpowers"
+      ]
+    },
+    {
+      "id": "javascript",
+      "label": "JavaScript",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "Listed under Languages and frameworks in the skills section.",
+      "contentPath": "/knowledge/javascript/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Everywhere"
+      ]
+    },
+    {
+      "id": "tailwind",
+      "label": "Tailwind",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "In the stack of MakanBuddy.",
+      "contentPath": "/knowledge/tailwind/",
+      "relatedProjectIds": [
+        "makanbuddy",
+        "binaqi"
+      ],
+      "sourceReferences": [
+        "content:projects#makanbuddy",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology"
+      ],
+      "usedIn": [
+        "Binaqi",
+        "MakanBuddy",
+        "This portfolio"
+      ]
+    },
+    {
+      "id": "bootstrap",
+      "label": "Bootstrap",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "In the stack of Festivent.",
+      "contentPath": "/knowledge/bootstrap/",
+      "relatedProjectIds": [
+        "festivent"
+      ],
+      "sourceReferences": [
+        "content:projects#festivent",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology"
+      ],
+      "usedIn": [
+        "Festivent"
+      ]
+    },
+    {
+      "id": "threejs",
+      "label": "Three.js",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "Used in: This portfolio.",
+      "contentPath": "/knowledge/threejs/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology"
+      ],
+      "usedIn": [
+        "This portfolio"
+      ]
+    },
+    {
+      "id": "gsap",
+      "label": "GSAP",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "Used in: This portfolio.",
+      "contentPath": "/knowledge/gsap/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology"
+      ],
+      "usedIn": [
+        "This portfolio"
+      ]
+    },
+    {
+      "id": "figma",
+      "label": "Figma",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "Used in: Product design.",
+      "contentPath": "/knowledge/figma/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology"
+      ],
+      "usedIn": [
+        "Product design"
+      ]
+    },
+    {
+      "id": "wordpress",
+      "label": "WordPress",
+      "type": "technology",
+      "category": "frontend",
+      "summary": "Listed under Languages and frameworks in the skills section.",
+      "contentPath": "/knowledge/wordpress/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "frontend",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Client sites"
+      ]
+    },
+    {
+      "id": "laravel",
+      "label": "Laravel",
+      "type": "technology",
+      "category": "backend",
+      "summary": "Listed under Languages and frameworks in the skills section. In the stack of Binaqi, Festivent, Putra AI, My Fresh Storage and MakanBuddy.",
+      "contentPath": "/knowledge/laravel/",
+      "relatedProjectIds": [
+        "binaqi",
+        "festivent",
+        "putra-ai",
+        "my-fresh-storage",
+        "makanbuddy"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#binaqi",
+        "content:projects#festivent",
+        "content:projects#putra-ai",
+        "content:projects#my-fresh-storage",
+        "content:projects#makanbuddy",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "backend",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Festivent",
+        "Putra AI",
+        "MakanBuddy",
+        "Client systems"
+      ]
+    },
+    {
+      "id": "php",
+      "label": "PHP",
+      "type": "technology",
+      "category": "backend",
+      "summary": "Listed under Languages and frameworks in the skills section.",
+      "contentPath": "/knowledge/php/",
+      "relatedProjectIds": [
+        "festivent",
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "backend",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Bossku Superpowers",
+        "Festivent",
+        "Most client work"
+      ]
+    },
+    {
+      "id": "nodejs",
+      "label": "Node.js",
+      "type": "technology",
+      "category": "backend",
+      "summary": "Listed under Languages and frameworks in the skills section.",
+      "contentPath": "/knowledge/nodejs/",
+      "relatedProjectIds": [
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "backend",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Bossku Superpowers",
+        "IoT bridges"
+      ]
+    },
+    {
+      "id": "python",
+      "label": "Python",
+      "type": "technology",
+      "category": "backend",
+      "summary": "In the stack of Bossku Superpowers.",
+      "contentPath": "/knowledge/python/",
+      "relatedProjectIds": [
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:projects#bossku-superpowers",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "backend",
+        "technology"
+      ],
+      "usedIn": [
+        "Bossku Superpowers",
+        "AI tooling"
+      ]
+    },
+    {
+      "id": "yii2",
+      "label": "Yii2",
+      "type": "technology",
+      "category": "backend",
+      "summary": "Listed under Languages and frameworks in the skills section.",
+      "contentPath": "/knowledge/yii2/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "backend",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Govt projects"
+      ]
+    },
+    {
+      "id": "rest",
+      "label": "REST APIs",
+      "type": "concept",
+      "category": "backend",
+      "summary": "REST API design is part of the Web app development service.",
+      "contentPath": "/knowledge/rest/",
+      "relatedProjectIds": [
+        "festivent",
+        "putra-ai"
+      ],
+      "sourceReferences": [
+        "content:services#web",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "backend",
+        "concept"
+      ],
+      "usedIn": [
+        "Payments",
+        "Festivent",
+        "Putra AI"
+      ]
+    },
+    {
+      "id": "payments",
+      "label": "Fintech / Fiuu",
+      "type": "experience",
+      "category": "backend",
+      "summary": "Associate Software Manager at Fiuu (formerly Razer Merchant Services), May 2020 to Mar 2026: onboarding systems, API platforms, bank integrations, payment features, reporting and WhatsApp service integration.",
+      "contentPath": "/knowledge/payments/",
+      "relatedProjectIds": [
+        "my-fresh-storage"
+      ],
+      "sourceReferences": [
+        "content:experience#fiuu",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "backend",
+        "experience"
+      ],
+      "usedIn": [
+        "Fiuu"
+      ]
+    },
+    {
+      "id": "fpx",
+      "label": "FPX / e-wallets",
+      "type": "concept",
+      "category": "backend",
+      "summary": "FPX, cards and e-wallets are part of the E-commerce and payments service, and the Business Web App plan includes a payment gateway for them.",
+      "contentPath": "/knowledge/fpx/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:services#payments",
+        "content:pricing#business-web-app",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "backend",
+        "concept"
+      ],
+      "usedIn": [
+        "Fiuu",
+        "Client checkouts"
+      ]
+    },
+    {
+      "id": "queues",
+      "label": "Queues & jobs",
+      "type": "concept",
+      "category": "backend",
+      "summary": "Background queues and jobs, noted as used with Laravel Horizon and Redis.",
+      "contentPath": "/knowledge/queues/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "backend",
+        "concept"
+      ],
+      "usedIn": [
+        "Laravel Horizon",
+        "Redis"
+      ]
+    },
+    {
+      "id": "architecture",
+      "label": "System design",
+      "type": "concept",
+      "category": "backend",
+      "summary": "Plans secure, scalable infrastructure with the CTO in the current role. Architecture planning is part of the consulting service.",
+      "contentPath": "/knowledge/architecture/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:experience#tech-lead-confidential",
+        "content:services#advice",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "backend",
+        "concept"
+      ],
+      "usedIn": [
+        "Enterprise AI platforms"
+      ]
+    },
+    {
+      "id": "claudecode",
+      "label": "Claude Code",
+      "type": "technology",
+      "category": "ai",
+      "summary": "Sets AI coding rules and reusable skills across the codebases with Claude Code in the current role. Listed under AI and automation in the skills section, and in the stack of Bossku Superpowers.",
+      "contentPath": "/knowledge/claudecode/",
+      "relatedProjectIds": [
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:experience#tech-lead-confidential",
+        "content:skills",
+        "content:projects#bossku-superpowers",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ai",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Bossku Superpowers"
+      ]
+    },
+    {
+      "id": "codex",
+      "label": "Codex",
+      "type": "technology",
+      "category": "ai",
+      "summary": "Listed under AI and automation in the skills section. In the stack of Bossku Superpowers.",
+      "contentPath": "/knowledge/codex/",
+      "relatedProjectIds": [
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#bossku-superpowers",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ai",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Bossku Superpowers"
+      ]
+    },
+    {
+      "id": "cursor",
+      "label": "Cursor",
+      "type": "technology",
+      "category": "ai",
+      "summary": "In the stack of Bossku Superpowers.",
+      "contentPath": "/knowledge/cursor/",
+      "relatedProjectIds": [
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:projects#bossku-superpowers",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ai",
+        "technology"
+      ],
+      "usedIn": [
+        "Daily driver",
+        "Bossku Superpowers"
+      ]
+    },
+    {
+      "id": "agentic",
+      "label": "Agent workflows",
+      "type": "concept",
+      "category": "ai",
+      "summary": "Bossku Superpowers is an AI coding agent toolkit. At Afed Digital, integrated AI chatbots into internal systems for guided workflows.",
+      "contentPath": "/knowledge/agentic/",
+      "relatedProjectIds": [
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:projects#bossku-superpowers",
+        "content:experience#afed-digital",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ai",
+        "concept"
+      ],
+      "usedIn": [
+        "Bossku Superpowers",
+        "AFED AI platform"
+      ]
+    },
+    {
+      "id": "llm",
+      "label": "LLM APIs",
+      "type": "concept",
+      "category": "ai",
+      "summary": "LLM API integrations are part of the AI chatbots and automation service.",
+      "contentPath": "/knowledge/llm/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:services#ai",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ai",
+        "concept"
+      ],
+      "usedIn": [
+        "Internal tools",
+        "Chat widgets"
+      ]
+    },
+    {
+      "id": "ollama",
+      "label": "Ollama / local LLM",
+      "type": "technology",
+      "category": "ai",
+      "summary": "The chat assistant on this site calls its language model through Ollama Cloud.",
+      "contentPath": "/knowledge/ollama/",
+      "relatedProjectIds": [
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "repo:src/lib/ollamaChat.ts",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ai",
+        "technology"
+      ],
+      "usedIn": [
+        "Bossku Superpowers",
+        "This chat widget"
+      ]
+    },
+    {
+      "id": "rag",
+      "label": "RAG / memory",
+      "type": "concept",
+      "category": "ai",
+      "summary": "Used in: Bossku Superpowers, Enterprise AI.",
+      "contentPath": "/knowledge/rag/",
+      "relatedProjectIds": [
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ai",
+        "concept"
+      ],
+      "usedIn": [
+        "Bossku Superpowers",
+        "Enterprise AI"
+      ]
+    },
+    {
+      "id": "evals",
+      "label": "Evals & guardrails",
+      "type": "concept",
+      "category": "ai",
+      "summary": "At Afed Digital, proposed a company-wide platform to monitor, validate and train AI agents.",
+      "contentPath": "/knowledge/evals/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:experience#afed-digital",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ai",
+        "concept"
+      ],
+      "usedIn": [
+        "Agent platforms"
+      ]
+    },
+    {
+      "id": "aicoach",
+      "label": "AI coaching",
+      "type": "concept",
+      "category": "ai",
+      "summary": "Used in: Binaqi.",
+      "contentPath": "/knowledge/aicoach/",
+      "relatedProjectIds": [
+        "binaqi"
+      ],
+      "sourceReferences": [
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ai",
+        "concept"
+      ],
+      "usedIn": [
+        "Binaqi"
+      ]
+    },
+    {
+      "id": "prompting",
+      "label": "Prompt systems",
+      "type": "concept",
+      "category": "ai",
+      "summary": "Used in: Bossku Superpowers, Client bots.",
+      "contentPath": "/knowledge/prompting/",
+      "relatedProjectIds": [
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ai",
+        "concept"
+      ],
+      "usedIn": [
+        "Bossku Superpowers",
+        "Client bots"
+      ]
+    },
+    {
+      "id": "nodered",
+      "label": "Node-RED",
+      "type": "technology",
+      "category": "iot",
+      "summary": "Listed under AI and automation in the skills section.",
+      "contentPath": "/knowledge/nodered/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "iot",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "MSU training",
+        "Workshops"
+      ]
+    },
+    {
+      "id": "rpi",
+      "label": "Raspberry Pi",
+      "type": "technology",
+      "category": "iot",
+      "summary": "Listed under AI and automation in the skills section.",
+      "contentPath": "/knowledge/rpi/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "iot",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Workshops",
+        "Prototypes"
+      ]
+    },
+    {
+      "id": "mqtt",
+      "label": "MQTT",
+      "type": "technology",
+      "category": "iot",
+      "summary": "Listed under AI and automation in the skills section.",
+      "contentPath": "/knowledge/mqtt/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "iot",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Sensor pipelines"
+      ]
+    },
+    {
+      "id": "arduino",
+      "label": "Arduino",
+      "type": "technology",
+      "category": "iot",
+      "summary": "Used in: Prototypes.",
+      "contentPath": "/knowledge/arduino/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "iot",
+        "technology"
+      ],
+      "usedIn": [
+        "Prototypes"
+      ]
+    },
+    {
+      "id": "sensors",
+      "label": "Sensor networks",
+      "type": "concept",
+      "category": "iot",
+      "summary": "Sensor data pipelines are part of the IoT solutions and training service.",
+      "contentPath": "/knowledge/sensors/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:services#iot",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "iot",
+        "concept"
+      ],
+      "usedIn": [
+        "IoT dashboards"
+      ]
+    },
+    {
+      "id": "iotdash",
+      "label": "IoT dashboards",
+      "type": "concept",
+      "category": "iot",
+      "summary": "Prototypes and dashboards are part of the IoT solutions and training service.",
+      "contentPath": "/knowledge/iotdash/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:services#iot",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "iot",
+        "concept"
+      ],
+      "usedIn": [
+        "Client IoT"
+      ]
+    },
+    {
+      "id": "training",
+      "label": "IoT training",
+      "type": "experience",
+      "category": "iot",
+      "summary": "Weekend IoT training for industry professionals, lecturers and hobbyists, as a part-time Raspberry Pi and Node-RED Trainer at Tertiary Courses (Jan 2018 to Dec 2019).",
+      "contentPath": "/knowledge/training/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:experience#tertiary-courses",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "iot",
+        "experience"
+      ],
+      "usedIn": [
+        "MSU",
+        "Workshops"
+      ]
+    },
+    {
+      "id": "docker",
+      "label": "Docker",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Listed under Data, DevOps and hosting in the skills section. In the stack of Binaqi, Putra AI and My Fresh Storage.",
+      "contentPath": "/knowledge/docker/",
+      "relatedProjectIds": [
+        "binaqi",
+        "putra-ai",
+        "my-fresh-storage",
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#binaqi",
+        "content:projects#putra-ai",
+        "content:projects#my-fresh-storage",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Bossku Superpowers",
+        "Putra AI",
+        "Client deploys"
+      ]
+    },
+    {
+      "id": "aws",
+      "label": "AWS",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Listed under Data, DevOps and hosting in the skills section.",
+      "contentPath": "/knowledge/aws/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Client deploys"
+      ]
+    },
+    {
+      "id": "nginx",
+      "label": "Nginx",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Listed under Data, DevOps and hosting in the skills section.",
+      "contentPath": "/knowledge/nginx/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "All VPS work"
+      ]
+    },
+    {
+      "id": "cloudflare",
+      "label": "Cloudflare",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Listed under Data, DevOps and hosting in the skills section.",
+      "contentPath": "/knowledge/cloudflare/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Every launch"
+      ]
+    },
+    {
+      "id": "hostinger",
+      "label": "Hostinger / VPS",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Listed under Data, DevOps and hosting in the skills section. In the stack of Festivent and Putra AI.",
+      "contentPath": "/knowledge/hostinger/",
+      "relatedProjectIds": [
+        "festivent",
+        "putra-ai"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#festivent",
+        "content:projects#putra-ai",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Festivent",
+        "Putra AI"
+      ]
+    },
+    {
+      "id": "mysql",
+      "label": "MySQL",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Listed under Data, DevOps and hosting in the skills section. In the stack of Festivent.",
+      "contentPath": "/knowledge/mysql/",
+      "relatedProjectIds": [
+        "festivent"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#festivent",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Festivent"
+      ]
+    },
+    {
+      "id": "postgres",
+      "label": "PostgreSQL",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Listed under Data, DevOps and hosting in the skills section. In the stack of Binaqi.",
+      "contentPath": "/knowledge/postgres/",
+      "relatedProjectIds": [
+        "binaqi",
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#binaqi",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Bossku Superpowers"
+      ]
+    },
+    {
+      "id": "redis",
+      "label": "Redis",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Listed under Data, DevOps and hosting in the skills section. In the stack of Binaqi.",
+      "contentPath": "/knowledge/redis/",
+      "relatedProjectIds": [
+        "binaqi"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#binaqi",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Queues / cache"
+      ]
+    },
+    {
+      "id": "mariadb",
+      "label": "MariaDB",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Listed under Data, DevOps and hosting in the skills section. In the stack of My Fresh Storage.",
+      "contentPath": "/knowledge/mariadb/",
+      "relatedProjectIds": [
+        "my-fresh-storage"
+      ],
+      "sourceReferences": [
+        "content:skills",
+        "content:projects#my-fresh-storage",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Legacy clients"
+      ]
+    },
+    {
+      "id": "mongodb",
+      "label": "MongoDB",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Used in: Prototypes.",
+      "contentPath": "/knowledge/mongodb/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology"
+      ],
+      "usedIn": [
+        "Prototypes"
+      ]
+    },
+    {
+      "id": "sqlite",
+      "label": "SQLite",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Used in: Local tools.",
+      "contentPath": "/knowledge/sqlite/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology"
+      ],
+      "usedIn": [
+        "Local tools"
+      ]
+    },
+    {
+      "id": "git",
+      "label": "Git",
+      "type": "technology",
+      "category": "devops",
+      "summary": "Listed under Data, DevOps and hosting in the skills section.",
+      "contentPath": "/knowledge/git/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:skills",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "technology",
+        "core-skill"
+      ],
+      "usedIn": [
+        "Everywhere"
+      ]
+    },
+    {
+      "id": "ci",
+      "label": "CI / CD",
+      "type": "concept",
+      "category": "devops",
+      "summary": "Sets up CI/CD with automated tests, dependency scanning and deployment automation on every repository in the current role, and brought CI/CD practices to Afed Digital.",
+      "contentPath": "/knowledge/ci/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:experience#tech-lead-confidential",
+        "content:experience#afed-digital",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "concept"
+      ],
+      "usedIn": [
+        "Release pipelines"
+      ]
+    },
+    {
+      "id": "security",
+      "label": "OWASP / AppSec",
+      "type": "concept",
+      "category": "devops",
+      "summary": "Certified in OWASP Security Foundation (2022) and Web Application Hacking and Defense (2024). Security review is part of the consulting service and the Custom System / MVP plan.",
+      "contentPath": "/knowledge/security/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:certificates",
+        "content:services#advice",
+        "content:pricing#custom-system-mvp",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "devops",
+        "concept"
+      ],
+      "usedIn": [
+        "Certifications",
+        "Client audits"
+      ]
+    },
+    {
+      "id": "festivent",
+      "label": "Festivent",
+      "type": "project",
+      "category": "ventures",
+      "summary": "An event marketplace for Malaysia: book trusted vendors for weddings, birthdays and corporate dinners, from caterers to photographers.",
+      "contentPath": "/knowledge/festivent/",
+      "relatedProjectIds": [
+        "festivent"
+      ],
+      "sourceReferences": [
+        "content:projects#festivent",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ventures",
+        "project"
+      ],
+      "usedIn": [
+        "Event marketplace"
+      ]
+    },
+    {
+      "id": "bosskuai",
+      "label": "Bossku Superpowers",
+      "type": "project",
+      "category": "ventures",
+      "summary": "Skills tell your AI coding agent what to do; Bossku checks that it did. It makes the agent test its code, stops risky commands and remembers your rules. For Claude Code, Codex, Cursor and OpenCode. Formerly Bossku AI.",
+      "contentPath": "/knowledge/bosskuai/",
+      "relatedProjectIds": [
+        "bossku-superpowers"
+      ],
+      "sourceReferences": [
+        "content:projects#bossku-superpowers",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ventures",
+        "project"
+      ],
+      "usedIn": [
+        "AI co-founder toolkit"
+      ]
+    },
+    {
+      "id": "binaqi",
+      "label": "Binaqi",
+      "type": "project",
+      "category": "ventures",
+      "summary": "The Islamic habit app that keeps you consistent in solat. Log daily prayers, finish small quests with XP, and learn from short lessons with cited sources. Runs on the web and as an Android app.",
+      "contentPath": "/knowledge/binaqi/",
+      "relatedProjectIds": [
+        "binaqi"
+      ],
+      "sourceReferences": [
+        "content:projects#binaqi",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ventures",
+        "project"
+      ],
+      "usedIn": [
+        "Islamic habits"
+      ]
+    },
+    {
+      "id": "putraai",
+      "label": "Putra AI",
+      "type": "project",
+      "category": "ventures",
+      "summary": "AI-powered software built for real work: products that solve practical business problems across industries.",
+      "contentPath": "/knowledge/putraai/",
+      "relatedProjectIds": [
+        "putra-ai"
+      ],
+      "sourceReferences": [
+        "content:projects#putra-ai",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ventures",
+        "project"
+      ],
+      "usedIn": [
+        "B2B mini SaaS"
+      ]
+    },
+    {
+      "id": "marketplace",
+      "label": "Marketplace UX",
+      "type": "concept",
+      "category": "ventures",
+      "summary": "Festivent is an event marketplace for Malaysia.",
+      "contentPath": "/knowledge/marketplace/",
+      "relatedProjectIds": [
+        "festivent"
+      ],
+      "sourceReferences": [
+        "content:projects#festivent",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ventures",
+        "concept"
+      ],
+      "usedIn": [
+        "Festivent"
+      ]
+    },
+    {
+      "id": "saas",
+      "label": "SaaS product",
+      "type": "concept",
+      "category": "ventures",
+      "summary": "The Custom System / MVP plan builds a full SaaS MVP with user accounts.",
+      "contentPath": "/knowledge/saas/",
+      "relatedProjectIds": [
+        "binaqi",
+        "putra-ai"
+      ],
+      "sourceReferences": [
+        "content:pricing#custom-system-mvp",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ventures",
+        "concept"
+      ],
+      "usedIn": [
+        "Putra AI",
+        "Binaqi"
+      ]
+    },
+    {
+      "id": "leadership",
+      "label": "Eng. leadership",
+      "type": "concept",
+      "category": "ventures",
+      "summary": "Leads and mentors senior engineers in the current Software Tech Lead role, and mentored junior developers as Associate Software Manager at Fiuu.",
+      "contentPath": "/knowledge/leadership/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:experience#tech-lead-confidential",
+        "content:experience#fiuu",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ventures",
+        "concept"
+      ],
+      "usedIn": [
+        "Fiuu",
+        "Teams"
+      ]
+    },
+    {
+      "id": "scoping",
+      "label": "Product scoping",
+      "type": "concept",
+      "category": "ventures",
+      "summary": "Turns business needs from the CEO, COO and analysts into engineering work in the current role. Every client project is scoped after a free chat.",
+      "contentPath": "/knowledge/scoping/",
+      "relatedProjectIds": [],
+      "sourceReferences": [
+        "content:experience#tech-lead-confidential",
+        "content:pricing",
+        "legacy:src/lib/knowledgeData.js"
+      ],
+      "tags": [
+        "ventures",
+        "concept"
+      ],
+      "usedIn": [
+        "Client work"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "source": "vue",
+      "target": "nuxt",
+      "type": "related-to",
+      "description": "Both are named in the Web app development service: full-stack web applications with Laravel, Vue, and Nuxt.",
+      "grounding": "content"
+    },
+    {
+      "source": "vue",
+      "target": "tailwind",
+      "type": "related-to",
+      "description": "The previous graph lists Binaqi as using both Vue.js and Tailwind.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "vue",
+      "target": "typescript",
+      "type": "related-to",
+      "description": "The previous graph lists Binaqi and Bossku Superpowers as using both Vue.js and TypeScript.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "vue",
+      "target": "javascript",
+      "type": "depends-on",
+      "description": "Vue.js is a JavaScript framework.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "nuxt",
+      "target": "tailwind",
+      "type": "related-to",
+      "description": "The previous graph lists Binaqi as using both Nuxt and Tailwind.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "nuxt",
+      "target": "typescript",
+      "type": "related-to",
+      "description": "The previous graph lists Binaqi as using both Nuxt and TypeScript.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "react",
+      "target": "typescript",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "react",
+      "target": "tailwind",
+      "type": "related-to",
+      "description": "MakanBuddy lists both React and Tailwind in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "javascript",
+      "target": "typescript",
+      "type": "related-to",
+      "description": "TypeScript is a typed superset of JavaScript.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "bootstrap",
+      "target": "javascript",
+      "type": "related-to",
+      "description": "Bootstrap ships JavaScript components alongside its CSS.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "threejs",
+      "target": "vue",
+      "type": "related-to",
+      "description": "The previous version of this portfolio was a Vue.js app that rendered its 3D scenes with Three.js (its package.json lists both).",
+      "grounding": "repo"
+    },
+    {
+      "source": "gsap",
+      "target": "vue",
+      "type": "related-to",
+      "description": "The previous version of this portfolio was a Vue.js app animated with GSAP (its package.json lists both).",
+      "grounding": "repo"
+    },
+    {
+      "source": "gsap",
+      "target": "threejs",
+      "type": "related-to",
+      "description": "The previous version of this portfolio used GSAP and Three.js together (its package.json lists both).",
+      "grounding": "repo"
+    },
+    {
+      "source": "figma",
+      "target": "tailwind",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "figma",
+      "target": "vue",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "wordpress",
+      "target": "php",
+      "type": "related-to",
+      "description": "The freelance role lists consulting, fixes and new features with PHP, WordPress and Laravel.",
+      "grounding": "content"
+    },
+    {
+      "source": "wordpress",
+      "target": "javascript",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "laravel",
+      "target": "php",
+      "type": "depends-on",
+      "description": "Afed Digital work was built with PHP and Laravel, and the freelance role lists PHP, WordPress and Laravel.",
+      "grounding": "content"
+    },
+    {
+      "source": "laravel",
+      "target": "mysql",
+      "type": "related-to",
+      "description": "Festivent lists both Laravel and MySQL in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "laravel",
+      "target": "redis",
+      "type": "related-to",
+      "description": "Binaqi lists both Laravel and Redis in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "laravel",
+      "target": "rest",
+      "type": "related-to",
+      "description": "The previous graph lists Festivent and Putra AI as using both Laravel and REST APIs.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "laravel",
+      "target": "queues",
+      "type": "related-to",
+      "description": "The previous graph notes queues and jobs as used with Laravel Horizon.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "php",
+      "target": "yii2",
+      "type": "related-to",
+      "description": "Yii2 is a PHP framework.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "php",
+      "target": "rest",
+      "type": "related-to",
+      "description": "The previous graph lists Festivent as using both PHP and REST APIs.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "nodejs",
+      "target": "javascript",
+      "type": "depends-on",
+      "description": "Node.js is a JavaScript runtime.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "nodejs",
+      "target": "typescript",
+      "type": "related-to",
+      "description": "The previous graph lists Bossku Superpowers as using both Node.js and TypeScript.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "python",
+      "target": "llm",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "rest",
+      "target": "payments",
+      "type": "applied-in",
+      "description": "At Fiuu, led work on API platforms, bank integrations and payment features.",
+      "grounding": "content"
+    },
+    {
+      "source": "payments",
+      "target": "laravel",
+      "type": "related-to",
+      "description": "My Fresh Storage lists both Laravel and Fiuu in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "payments",
+      "target": "fpx",
+      "type": "related-to",
+      "description": "FPX, cards and e-wallets are part of the E-commerce and payments service, which draws on years in the payment industry.",
+      "grounding": "content"
+    },
+    {
+      "source": "fpx",
+      "target": "rest",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "queues",
+      "target": "redis",
+      "type": "depends-on",
+      "description": "The previous graph notes queues and jobs as used with Redis.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "architecture",
+      "target": "laravel",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "architecture",
+      "target": "rest",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "architecture",
+      "target": "docker",
+      "type": "related-to",
+      "description": "The Custom System / MVP plan includes both Docker-based cloud deployment and roadmap and architecture advice.",
+      "grounding": "content"
+    },
+    {
+      "source": "vue",
+      "target": "laravel",
+      "type": "related-to",
+      "description": "Afed Digital work was built with PHP and Laravel, Vue.js and SQL, and the Business Web App plan is a custom Laravel and Vue build.",
+      "grounding": "content"
+    },
+    {
+      "source": "nuxt",
+      "target": "laravel",
+      "type": "related-to",
+      "description": "Binaqi lists both Nuxt and Laravel in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "react",
+      "target": "nodejs",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "bootstrap",
+      "target": "laravel",
+      "type": "related-to",
+      "description": "Festivent lists both Laravel and Bootstrap in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "claudecode",
+      "target": "agentic",
+      "type": "implements",
+      "description": "Bossku Superpowers, an AI coding agent toolkit, lists Claude Code in its stack. The current role sets AI coding rules and reusable skills with Claude Code.",
+      "grounding": "content"
+    },
+    {
+      "source": "codex",
+      "target": "agentic",
+      "type": "implements",
+      "description": "Bossku Superpowers, an AI coding agent toolkit, lists Codex in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "cursor",
+      "target": "agentic",
+      "type": "implements",
+      "description": "Bossku Superpowers, an AI coding agent toolkit, lists Cursor in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "llm",
+      "target": "agentic",
+      "type": "related-to",
+      "description": "Agent workflows run on large language models called through their APIs.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "ollama",
+      "target": "llm",
+      "type": "related-to",
+      "description": "The chat assistant on this site calls a language model through Ollama Cloud.",
+      "grounding": "repo"
+    },
+    {
+      "source": "ollama",
+      "target": "agentic",
+      "type": "related-to",
+      "description": "The previous graph lists Bossku Superpowers as using both Ollama and agent workflows.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "rag",
+      "target": "agentic",
+      "type": "related-to",
+      "description": "The previous graph lists Bossku Superpowers as using both RAG / memory and agent workflows.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "rag",
+      "target": "llm",
+      "type": "related-to",
+      "description": "Retrieval-augmented generation feeds retrieved context to a language model.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "evals",
+      "target": "agentic",
+      "type": "related-to",
+      "description": "At Afed Digital, proposed a company-wide platform to monitor, validate and train AI agents.",
+      "grounding": "content"
+    },
+    {
+      "source": "prompting",
+      "target": "llm",
+      "type": "related-to",
+      "description": "The chat assistant on this site sends a written system prompt to its language model.",
+      "grounding": "repo"
+    },
+    {
+      "source": "prompting",
+      "target": "agentic",
+      "type": "related-to",
+      "description": "The previous graph lists Bossku Superpowers as using both prompt systems and agent workflows.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "aicoach",
+      "target": "llm",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "aicoach",
+      "target": "agentic",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "python",
+      "target": "agentic",
+      "type": "related-to",
+      "description": "Bossku Superpowers, an AI coding agent toolkit, lists Python in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "python",
+      "target": "ollama",
+      "type": "related-to",
+      "description": "The previous graph lists Bossku Superpowers as using both Python and Ollama.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "agentic",
+      "target": "nodejs",
+      "type": "related-to",
+      "description": "The previous graph lists Bossku Superpowers as using both agent workflows and Node.js.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "cursor",
+      "target": "typescript",
+      "type": "related-to",
+      "description": "The previous graph lists Bossku Superpowers as using both Cursor and TypeScript.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "nodered",
+      "target": "mqtt",
+      "type": "related-to",
+      "description": "Both are named in the IoT solutions and training service, and both are listed under AI and automation in the skills section.",
+      "grounding": "content"
+    },
+    {
+      "source": "rpi",
+      "target": "mqtt",
+      "type": "related-to",
+      "description": "Both are named in the IoT solutions and training service, and both are listed under AI and automation in the skills section.",
+      "grounding": "content"
+    },
+    {
+      "source": "rpi",
+      "target": "nodered",
+      "type": "related-to",
+      "description": "As a trainer at Tertiary Courses, taught Raspberry Pi, Node-RED and IoT concepts together.",
+      "grounding": "content"
+    },
+    {
+      "source": "arduino",
+      "target": "sensors",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "mqtt",
+      "target": "sensors",
+      "type": "related-to",
+      "description": "The IoT solutions and training service names MQTT and sensors, with sensor data pipelines as one of its parts.",
+      "grounding": "content"
+    },
+    {
+      "source": "sensors",
+      "target": "iotdash",
+      "type": "related-to",
+      "description": "The IoT solutions and training service covers both sensor data pipelines and prototypes and dashboards.",
+      "grounding": "content"
+    },
+    {
+      "source": "nodered",
+      "target": "iotdash",
+      "type": "related-to",
+      "description": "The IoT solutions and training service names Node-RED and covers prototypes and dashboards.",
+      "grounding": "content"
+    },
+    {
+      "source": "training",
+      "target": "nodered",
+      "type": "uses",
+      "description": "As a trainer at Tertiary Courses, taught Node-RED in weekend IoT training.",
+      "grounding": "content"
+    },
+    {
+      "source": "training",
+      "target": "rpi",
+      "type": "uses",
+      "description": "As a trainer at Tertiary Courses, taught Raspberry Pi in weekend IoT training.",
+      "grounding": "content"
+    },
+    {
+      "source": "arduino",
+      "target": "rpi",
+      "type": "related-to",
+      "description": "The previous graph lists prototypes as using both Arduino and Raspberry Pi.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "nodered",
+      "target": "nodejs",
+      "type": "depends-on",
+      "description": "Node-RED runs on Node.js.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "iotdash",
+      "target": "vue",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "docker",
+      "target": "aws",
+      "type": "related-to",
+      "description": "Both are named in the Hosting and DevOps service: Docker, AWS, Nginx, and Cloudflare.",
+      "grounding": "content"
+    },
+    {
+      "source": "docker",
+      "target": "nginx",
+      "type": "related-to",
+      "description": "Both are named in the Hosting and DevOps service: Docker, AWS, Nginx, and Cloudflare.",
+      "grounding": "content"
+    },
+    {
+      "source": "docker",
+      "target": "ci",
+      "type": "related-to",
+      "description": "The Hosting and DevOps service covers both Docker and cloud setup and CI/CD pipelines.",
+      "grounding": "content"
+    },
+    {
+      "source": "aws",
+      "target": "cloudflare",
+      "type": "related-to",
+      "description": "At MY Innovative Wellness, set up hosting with AWS EC2 and Cloudflare, and both are named in the Hosting and DevOps service.",
+      "grounding": "content"
+    },
+    {
+      "source": "nginx",
+      "target": "cloudflare",
+      "type": "related-to",
+      "description": "Both are named in the Hosting and DevOps service: Docker, AWS, Nginx, and Cloudflare.",
+      "grounding": "content"
+    },
+    {
+      "source": "nginx",
+      "target": "hostinger",
+      "type": "related-to",
+      "description": "The previous graph notes Nginx as used in all VPS work, and Hostinger / VPS as the hosting behind Festivent and Putra AI.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "hostinger",
+      "target": "cloudflare",
+      "type": "related-to",
+      "description": "At MY Innovative Wellness, set up hosting with Hostinger and Cloudflare.",
+      "grounding": "content"
+    },
+    {
+      "source": "mysql",
+      "target": "postgres",
+      "type": "related-to",
+      "description": "Both are relational SQL databases.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "mysql",
+      "target": "mariadb",
+      "type": "related-to",
+      "description": "MariaDB began as a fork of MySQL.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "redis",
+      "target": "postgres",
+      "type": "related-to",
+      "description": "Binaqi lists both PostgreSQL and Redis in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "redis",
+      "target": "mysql",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "mongodb",
+      "target": "nodejs",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "sqlite",
+      "target": "python",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "git",
+      "target": "docker",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "git",
+      "target": "ci",
+      "type": "related-to",
+      "description": "The current role sets up CI/CD with automated tests and deployment automation on every repository.",
+      "grounding": "content"
+    },
+    {
+      "source": "security",
+      "target": "laravel",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "security",
+      "target": "nginx",
+      "type": "related-to",
+      "description": "This site's Nginx config carries its security headers, the chat rate limits and the chat Origin check.",
+      "grounding": "repo"
+    },
+    {
+      "source": "security",
+      "target": "cloudflare",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "docker",
+      "target": "laravel",
+      "type": "related-to",
+      "description": "Binaqi, Putra AI and My Fresh Storage all list both Laravel and Docker in their stacks.",
+      "grounding": "content"
+    },
+    {
+      "source": "docker",
+      "target": "php",
+      "type": "related-to",
+      "description": "Putra AI and My Fresh Storage run Laravel, a PHP framework, and list Docker in their stacks.",
+      "grounding": "public-fact"
+    },
+    {
+      "source": "hostinger",
+      "target": "mysql",
+      "type": "related-to",
+      "description": "Festivent lists both MySQL and Hostinger in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "festivent",
+      "target": "laravel",
+      "type": "uses",
+      "description": "Festivent lists Laravel in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "festivent",
+      "target": "bootstrap",
+      "type": "uses",
+      "description": "Festivent lists Bootstrap in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "festivent",
+      "target": "mysql",
+      "type": "uses",
+      "description": "Festivent lists MySQL in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "festivent",
+      "target": "hostinger",
+      "type": "uses",
+      "description": "Festivent lists Hostinger in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "festivent",
+      "target": "marketplace",
+      "type": "implements",
+      "description": "Festivent is an event marketplace for Malaysia.",
+      "grounding": "content"
+    },
+    {
+      "source": "festivent",
+      "target": "payments",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "bosskuai",
+      "target": "agentic",
+      "type": "implements",
+      "description": "Bossku Superpowers is an AI coding agent toolkit.",
+      "grounding": "content"
+    },
+    {
+      "source": "bosskuai",
+      "target": "php",
+      "type": "uses",
+      "description": "The previous graph lists Bossku Superpowers under PHP. Its project stack on this site lists Python, not PHP.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "bosskuai",
+      "target": "python",
+      "type": "uses",
+      "description": "Bossku Superpowers lists Python in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "bosskuai",
+      "target": "vue",
+      "type": "uses",
+      "description": "The previous graph lists Bossku Superpowers under Vue.js. Its project stack on this site does not list Vue.js.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "bosskuai",
+      "target": "typescript",
+      "type": "uses",
+      "description": "The previous graph lists Bossku Superpowers under TypeScript. Its project stack on this site does not list TypeScript.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "bosskuai",
+      "target": "docker",
+      "type": "uses",
+      "description": "The previous graph lists Bossku Superpowers under Docker. Its project stack on this site does not list Docker.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "bosskuai",
+      "target": "ollama",
+      "type": "uses",
+      "description": "The previous graph lists Bossku Superpowers under Ollama.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "bosskuai",
+      "target": "rag",
+      "type": "uses",
+      "description": "The previous graph lists Bossku Superpowers under RAG / memory. The project description says it remembers your rules.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "bosskuai",
+      "target": "cursor",
+      "type": "uses",
+      "description": "Bossku Superpowers lists Cursor in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "binaqi",
+      "target": "nuxt",
+      "type": "uses",
+      "description": "Binaqi lists Nuxt in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "binaqi",
+      "target": "vue",
+      "type": "uses",
+      "description": "The previous graph lists Binaqi under Vue.js. Its project stack lists Nuxt.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "binaqi",
+      "target": "typescript",
+      "type": "uses",
+      "description": "The previous graph lists Binaqi under TypeScript.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "binaqi",
+      "target": "tailwind",
+      "type": "uses",
+      "description": "The previous graph lists Binaqi under Tailwind.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "binaqi",
+      "target": "aicoach",
+      "type": "implements",
+      "description": "The previous graph lists Binaqi under AI coaching. The Binaqi description on this site does not mention AI.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "binaqi",
+      "target": "saas",
+      "type": "implements",
+      "description": "The previous graph lists Binaqi under SaaS product.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "putraai",
+      "target": "laravel",
+      "type": "uses",
+      "description": "Putra AI lists Laravel in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "putraai",
+      "target": "docker",
+      "type": "uses",
+      "description": "Putra AI lists Docker in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "putraai",
+      "target": "hostinger",
+      "type": "uses",
+      "description": "Putra AI lists Hostinger in its stack.",
+      "grounding": "content"
+    },
+    {
+      "source": "putraai",
+      "target": "saas",
+      "type": "implements",
+      "description": "The previous graph lists Putra AI under SaaS product.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "putraai",
+      "target": "architecture",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "leadership",
+      "target": "architecture",
+      "type": "related-to",
+      "description": "The current role covers both leading and mentoring senior engineers and planning secure, scalable infrastructure with the CTO.",
+      "grounding": "content"
+    },
+    {
+      "source": "leadership",
+      "target": "scoping",
+      "type": "related-to",
+      "description": "The current role covers both leading the engineering team and turning business needs from the CEO, COO and analysts into engineering work.",
+      "grounding": "content"
+    },
+    {
+      "source": "leadership",
+      "target": "payments",
+      "type": "applied-in",
+      "description": "At Fiuu, managed timelines, mentored junior developers and rose to Associate Software Manager.",
+      "grounding": "content"
+    },
+    {
+      "source": "scoping",
+      "target": "saas",
+      "type": "related-to",
+      "description": "The Custom System / MVP plan builds a full SaaS MVP, and every project is scoped after a free chat.",
+      "grounding": "content"
+    },
+    {
+      "source": "scoping",
+      "target": "marketplace",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "marketplace",
+      "target": "vue",
+      "type": "related-to",
+      "description": "The previous graph lists Festivent as using both Marketplace UX and Vue.js.",
+      "grounding": "graph-data"
+    },
+    {
+      "source": "saas",
+      "target": "docker",
+      "type": "related-to",
+      "description": "The Custom System / MVP plan builds a full SaaS MVP with Docker-based cloud deployment.",
+      "grounding": "content"
+    },
+    {
+      "source": "festivent",
+      "target": "leadership",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    },
+    {
+      "source": "bosskuai",
+      "target": "leadership",
+      "type": "related-to",
+      "description": "Carried over from the previous graph. The reason for this link is not stated anywhere in the site content.",
+      "grounding": "ungrounded"
+    }
+  ]
+}

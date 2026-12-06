@@ -1,0 +1,63 @@
+import { existsSync } from 'node:fs'
+import tailwindcss from '@tailwindcss/vite'
+import react from '@vitejs/plugin-react'
+import { loadEnv, type Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
+import { projects } from './src/content/projects.ts'
+import graph from './src/knowledge/graph.json' with { type: 'json' }
+import type { KnowledgeGraph } from './src/knowledge/schema.ts'
+import { validateGraph } from './src/knowledge/validate.ts'
+
+/** Fails the build when graph.json is invalid (unknown refs, duplicates, self-loops, orphans, bad categories). */
+function validateKnowledgeGraph(): Plugin {
+  return {
+    name: 'validate-knowledge-graph',
+    buildStart() {
+      const result = validateGraph(graph as KnowledgeGraph, { projectIds: projects.map((p) => p.id) })
+      if (!result.ok) this.error(`Knowledge graph is invalid:\n${result.errors.join('\n')}`)
+    },
+  }
+}
+
+export default defineConfig(({ mode, isSsrBuild }) => {
+  // OLLAMA_API_KEY is deliberately NOT prefixed with VITE_ so it never ships in the client bundle.
+  // The dev server injects it into proxied requests; nginx does the same in production.
+  const env = loadEnv(mode, process.cwd(), '')
+  const ollamaKey = env.OLLAMA_API_KEY || process.env.OLLAMA_API_KEY || ''
+  const usePolling = process.env.CHOKIDAR_USEPOLLING === 'true' || env.CHOKIDAR_USEPOLLING === 'true'
+
+  return {
+    plugins: [react(), tailwindcss(), validateKnowledgeGraph()],
+    // Several real pages (/, /knowledge/<id>/, 404): unknown paths must 404, not fall back to index.html.
+    appType: 'mpa',
+    base: '/',
+    define: {
+      __HERO_FALLBACK__: JSON.stringify(existsSync('public/images/fallback/dragon-hero.webp')),
+      __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
+    },
+    // Only the site entry: without this the dev scanner crawls every .html under tools/ and fails.
+    optimizeDeps: { entries: ['index.html'] },
+    build: {
+      outDir: isSsrBuild ? 'dist-ssr' : 'dist',
+      assetsDir: 'assets',
+      copyPublicDir: !isSsrBuild,
+      emptyOutDir: true,
+    },
+    server: {
+      watch: usePolling ? { usePolling: true } : undefined,
+      proxy: {
+        '/api/ollama': {
+          target: 'https://ollama.com',
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/api\/ollama/, '/api'),
+          headers: ollamaKey ? { Authorization: `Bearer ${ollamaKey}` } : {},
+        },
+      },
+    },
+    preview: { port: 4173, strictPort: true },
+    test: {
+      include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
+      environment: 'node',
+    },
+  }
+})
