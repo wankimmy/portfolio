@@ -188,7 +188,13 @@ const HINT_H = 38
 /** The margin the wizard and his label keep from every edge of the screen (px). */
 const EDGE = 16
 
-export function introJump(view: { width: number; height: number }, slot: Box2, cast: Box2, hintH = HINT_H): IntroJump {
+/** Below this size (of his hero size) or a button under 44 px (the smallest touch target) the group does not fit
+ * at a usable size: introJump gives null and the intro is skipped, straight to the hero (fix round 2, 2026-12-08). */
+export const MIN_JUMP_SCALE = 0.5
+const MIN_TARGET = 44
+
+/** Where the wizard waits on a phone, or null when he and his label cannot fit this screen at a usable size. */
+export function introJump(view: { width: number; height: number }, slot: Box2, cast: Box2, hintH = HINT_H): IntroJump | null {
   const sh = Math.max(1, slot.height)
   const sw = Math.max(1, slot.width)
   // bigger than in the hero where there is room (up to 1.35, about half the screen's height)...
@@ -196,7 +202,8 @@ export function introJump(view: { width: number; height: number }, slot: Box2, c
   // ...but the group (him, the gap, the label) always fits inside the margins: on a phone held sideways (844 x 360)
   // that is smaller than his hero size (fix round 1, 2026-12-08: the floor of 1 put the label off the screen)
   const room = Math.min((view.height - 2 * EDGE - HINT_GAP - hintH) / sh, (view.width - 2 * EDGE) / sw)
-  const scale = Math.max(0.2, Math.min(wanted, room))
+  const scale = Math.min(wanted, room)
+  if (scale < MIN_JUMP_SCALE || Math.min(slot.width, slot.height) * scale < MIN_TARGET) return null
   const h = slot.height * scale
   // the wizard and the label under him, as one group in the middle of the screen
   const top = Math.max(EDGE, (view.height - (h + HINT_GAP + hintH)) / 2)

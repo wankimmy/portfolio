@@ -1639,6 +1639,10 @@
  */
 html.magic-intro {
   overflow: hidden;
+  /* fix round 2 (2026-12-08): keep the scrollbar's place while it is hidden, so the page under the layer has the
+     width it has after (1425 px, not 1440, at 1440 with a classic scrollbar) and the hero logos do not jump 7.5 px
+     when the layer closes. Overlay scrollbars (phones) take no place either way. */
+  scrollbar-gutter: stable;
 }
 html.magic-intro .persistent-canvas {
   z-index: 61;

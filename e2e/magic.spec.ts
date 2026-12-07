@@ -15,7 +15,7 @@
  * Fix round 2 (2026-12-07): with no box in view on a still page he sits on a rest, a free spot in view that
  * covers no text ([data-rest-ledge], an invisible box the director puts there); the canvas then goes calm.
  */
-import { expect, type Page } from '@playwright/test'
+import { expect, type Browser, type BrowserType, type Page } from '@playwright/test'
 import { axExposed, countBoneTextures, countGpuFrees, disableWebGL, readAudio, readBones, readFreed, readGhosts, readSound, slowFrames, spyAudio, test, throttleFrames, watchGhosts, WITH_INTRO } from './helpers.ts'
 
 interface Box {
@@ -3081,11 +3081,18 @@ const clean = async (page: Page): Promise<void> => {
 }
 
 test.describe('fix round 1 (GPT-6.2 Sol review, 2026-12-08)', () => {
+  // fix round 2: the desktop checks run in an Edge that draws a real scrollbar, as headed Edge on Windows does
+  // (headless hides scrollbars, which hid the 7.5 px logo pop when the layer's overflow lock let go: the page was
+  // 1440 px wide under the layer and 1425 px after). Phones keep overlay scrollbars either way.
+  const withScrollbar = (browserType: BrowserType, headless: boolean | undefined): Promise<Browser> =>
+    browserType.launch({ channel: 'msedge', headless: headless ?? true, ignoreDefaultArgs: ['--hide-scrollbars'] })
+
   for (const shape of [
     { name: 'desktop 1440x900', viewport: { width: 1440, height: 900 }, phone: false },
     { name: 'phone 390x844', viewport: { width: 390, height: 844 }, phone: true },
   ]) {
-    test(`1. ${shape.name}: one copy of each logo at every frame of the cast, the leave and the close`, async ({ browser }) => {
+    test(`1. ${shape.name}: one copy of each logo at every frame of the cast, the leave and the close`, async ({ browser: shared, playwright, headless }) => {
+      const browser = shape.phone ? shared : await withScrollbar(playwright.chromium, headless)
       const ctx = await browser.newContext({ viewport: shape.viewport, ...(shape.phone ? { isMobile: true, hasTouch: true } : {}), storageState: WITH_INTRO })
       const page = await ctx.newPage()
       await page.goto(URL_DEBUG)
@@ -3102,7 +3109,49 @@ test.describe('fix round 1 (GPT-6.2 Sol review, 2026-12-08)', () => {
       expect(g.twice, 'never the flying copy and the hero logo of the same skill at once').toEqual([])
       expect(g.gone, 'once out, a logo never blinks away').toEqual([])
       expect(g.heroSeen, "the hero's own logos are up once the layer has closed").toBeGreaterThan(shape.phone ? 2 : 8)
+      // fix round 2: the hero logo shows up exactly where its copy was last seen (no pop when the layer closes)
+      console.log(`${shape.name}: compared ${String(g.compared)} logo boxes, moved ${String(g.moved.length)}: ${g.moved.join(' | ')}`)
+      expect(g.compared, 'logo boxes compared at the swap').toBeGreaterThan(shape.phone ? 2 : 8)
+      expect(g.moved, "each logo's last copy box is its first hero box (within 1 px)").toEqual([])
       await clean(page)
+      await ctx.close()
+      if (browser !== shared) await browser.close()
+    })
+  }
+
+  test('1b. desktop 1440x900, Replay: the hero logos do not move when the layer closes again', async ({ playwright, headless }) => {
+    const browser = await withScrollbar(playwright.chromium, headless)
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: WITH_INTRO })
+    const page = await ctx.newPage()
+    await page.goto(URL_DEBUG)
+    await page.getByRole('button', { name: 'Skip intro' }).click()
+    await waitLive(page)
+    expect(await page.evaluate(() => window.innerWidth - document.documentElement.clientWidth), 'this Edge draws a classic scrollbar (else the check proves nothing)').toBeGreaterThan(0)
+    const replay = page.getByRole('button', { name: 'Replay the magic' })
+    await replay.scrollIntoViewIfNeeded()
+    await replay.click()
+    await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+    await watchGhosts(page)
+    await page.locator('[data-magic-wizard]').click()
+    await waitLive(page, 25_000)
+    const g = await readGhosts(page)
+    console.log(`Replay: compared ${String(g.compared)} logo boxes, moved ${String(g.moved.length)}: ${g.moved.join(' | ')}`)
+    expect(g.compared, 'logo boxes compared at the swap').toBeGreaterThan(8)
+    expect(g.moved, "each logo's last copy box is its first hero box (within 1 px)").toEqual([])
+    expect(g.twice).toEqual([])
+    await clean(page)
+    await ctx.close()
+    await browser.close()
+  })
+
+  for (const view of [{ width: 390, height: 130 }, { width: 160, height: 400 }]) {
+    test(`2b. fix round 2: a phone screen too small for the wizard and his label (${String(view.width)}x${String(view.height)}): the intro is skipped, straight to the hero`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: view, isMobile: true, hasTouch: true, storageState: WITH_INTRO })
+      const page = await ctx.newPage()
+      await page.goto(URL_DEBUG)
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 20_000 })
+      await clean(page)
+      expect(await page.evaluate(() => Math.round(window.scrollY)), 'at the top of the page, on the hero').toBe(0)
       await ctx.close()
     })
   }

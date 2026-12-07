@@ -502,6 +502,11 @@ export interface Ghosts {
   gone: string[]
   /** how many of the hero's own logos and stars were seen once the layer had closed */
   heroSeen: number
+  /** fix round 2: "key: last copy box -> first hero box after the close (px)" for each logo whose hero box, on the
+   * first frame after the layer closed, is more than 1 px off the box its overlay copy was last seen in (a pop) */
+  moved: string[]
+  /** how many logos had both boxes to compare */
+  compared: number
 }
 
 /**
@@ -513,7 +518,15 @@ export interface Ghosts {
  */
 export async function watchGhosts(page: Page, settleMs = 1700): Promise<void> {
   await page.evaluate((settle) => {
-    const out = { frames: 0, leaving: 0, closed: 0, twice: [] as string[], gone: [] as string[], heroSeen: 0, done: false }
+    const out = { frames: 0, leaving: 0, closed: 0, twice: [] as string[], gone: [] as string[], heroSeen: 0, moved: [] as string[], compared: 0, done: false }
+    type R = { x: number; y: number; w: number; h: number }
+    const lastCopy = new Map<string, R>()
+    const firstHero = new Map<string, R>()
+    const rect = (el: Element): R => {
+      const r = el.getBoundingClientRect()
+      return { x: r.left, y: r.top, w: r.width, h: r.height }
+    }
+    const fmt = (r: R): string => [r.x, r.y, r.w, r.h].map((v) => v.toFixed(1)).join(',')
     ;(window as unknown as { __ghosts: typeof out }).__ghosts = out
     const seen = (el: Element | undefined): number => {
       if (!el?.isConnected) return 0
@@ -564,10 +577,18 @@ export async function watchGhosts(page: Page, settleMs = 1700): Promise<void> {
           if (apart > 3) out.twice.push(`+${String(t)}ms ${key} (${oc.toFixed(2)} / ${oh.toFixed(2)}, ${String(Math.round(apart))} px)`)
         }
         if (settled && oh <= 0.05 && oc <= 0.05) out.gone.push(`+${String(t)}ms ${key}`)
+        if (c && oc > 0.05) lastCopy.set(key, rect(c))
+        if (!open && !firstHero.has(key) && seen(h) > 0.05) firstHero.set(key, rect(h))
       })
       if (!open) after++
       if (after > 20) {
         out.heroSeen = heroes.filter((h) => seen(h) > 0.05).length
+        for (const [key, a] of lastCopy) {
+          const b = firstHero.get(key)
+          if (!b) continue
+          out.compared++
+          if (Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.w - b.w), Math.abs(a.h - b.h)) > 1) out.moved.push(`${key}: ${fmt(a)} -> ${fmt(b)}`)
+        }
         out.done = true
         return
       }
@@ -581,6 +602,6 @@ export async function readGhosts(page: Page): Promise<Ghosts> {
   await page.waitForFunction(() => (window as unknown as { __ghosts?: { done: boolean } }).__ghosts?.done === true, undefined, { timeout: 30_000 })
   return page.evaluate(() => {
     const g = (window as unknown as { __ghosts: Ghosts }).__ghosts
-    return { frames: g.frames, leaving: g.leaving, closed: g.closed, twice: g.twice, gone: g.gone, heroSeen: g.heroSeen }
+    return { frames: g.frames, leaving: g.leaving, closed: g.closed, twice: g.twice, gone: g.gone, heroSeen: g.heroSeen, moved: g.moved, compared: g.compared }
   })
 }

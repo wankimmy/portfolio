@@ -127,8 +127,9 @@ interface Layout {
   jump: IntroJump | null
 }
 
-/** Reads the hero's boxes, so the layer can stand exactly on them. */
-function measure(): Layout | null {
+/** Reads the hero's boxes, so the layer can stand exactly on them. 'too-small': a phone screen where the wizard and
+ * his label cannot fit at a usable size (introJump), so the intro is skipped. */
+function measure(): Layout | null | 'too-small' {
   const castEl = document.querySelector('[data-hero-cast]')
   const stageEl = document.querySelector('[data-hero-stage]')
   const slotEl = document.querySelector('[data-wizard-slot]')
@@ -141,6 +142,7 @@ function measure(): Layout | null {
     // (the label's height as drawn, tilt included, so the group fits the screen's height to the pixel)
     const hint = document.getElementById('magic-intro-hint')?.getBoundingClientRect().height ?? 0
     const jump = introJump({ width: window.innerWidth, height: window.innerHeight }, box(slotEl.getBoundingClientRect()), box(c), hint > 0 ? hint : undefined)
+    if (!jump) return 'too-small'
     return { cast: box(c), stage: box(s), lift: 0, jump }
   }
   // the whole wizard on screen: his feet above the bottom edge first, then his hat below the top
@@ -171,7 +173,10 @@ export function IntroOverlay() {
   // stand on the hero's own boxes (again when the window changes, and once the fonts have settled the layout)
   useLayoutEffect(() => {
     const place = (): void => {
-      setLayout(measure())
+      const next = measure()
+      // fix round 2 (2026-12-08): no room for the wizard and his label: straight to the hero, the same path as Skip
+      if (next === 'too-small') skipIntro()
+      else setLayout(next)
     }
     place()
     window.addEventListener('resize', place)
