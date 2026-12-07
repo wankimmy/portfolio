@@ -192,3 +192,121 @@ from CPU emulation, not a phone GPU.
 
 Security gate: PASS (front-end only: no new inputs, endpoints, dependencies or secrets; CSP kept: styles via
 CSSOM only, `e2e/csp.spec.ts` 3 passed locally).
+
+## Fix round 1 (2026-12-08): the GPT-6.2 Sol review
+
+Builder: Claude Opus 5.5 (`claude-opus-5-5`). No other model answered in this round. Not pushed, merged or deployed;
+the `portfolio-check` container was not run or swapped (image rebuilt only).
+
+### What changed, file by file
+
+- `src/styles.css`: as the layer leaves, only its white goes (`background-color` to transparent, not the layer's
+  `opacity`), so the copy of the logos keeps flying and stays where it lands. The hero's own logos and stars are
+  `visibility: hidden` while `html.magic-intro` is set, and appear in the same boxes in the frame the layer closes.
+- `src/magic/MagicHost.tsx`: the page-class effect (`magic-intro`, `magic-intro-leaving`) is a layout effect, so the
+  class goes in the same commit as the layer (no frame with neither copy). New `pageshow` listener.
+- `src/magic/IntroOverlay.tsx`: `closeIntroOnRestore()`: on `pageshow` with `persisted` and the intro open, the same
+  path as Skip (releases inert, scroll lock and focus). `measure()` passes the label's drawn height (tilt included)
+  to `introJump`.
+- `src/magic/choreography.ts`: `introJump` no longer floors the scale at 1. It still prefers 1 to 1.35 where there
+  is room, but the group (wizard, 14 px gap, label) is capped to fit inside 16 px margins (`room`), floor 0.2.
+  Optional `hintH` argument (default 38).
+- `tests/magic-logic.test.ts`: 4 cases (844x360, 667x375, 390x844, 360x780, hero boxes measured in Edge) and a unit
+  test for `closeIntroOnRestore`.
+- `e2e/helpers.ts`: `watchGhosts` / `readGhosts`: every frame from the tap until 20 frames after the layer closes,
+  pairs the layer's copy of each `[data-hero-word]` with the hero's own (same list, same order). Seen = opacity
+  over every ancestor, display and visibility; the hero's own also times what the white layer still covers. Both
+  > 0.05 and > 3 px apart = a ghost. After the burst, a key seen in neither copy = "gone".
+- `e2e/magic.spec.ts`, new "fix round 1" tests: (1) desktop 1440x900 and phone 390x844, no ghost, no gone, the
+  leave and the close sampled; (2) phone turned to 844x390 before the tap: wizard and label inside 16 px margins,
+  the 3D wizard follows, ends clean; (2) turned to 844x390 mid-jump: ends clean, live wizard on the new hero slot;
+  (3) a **real** back/forward cache restore (its own Edge without Playwright's `--disable-back-forward-cache`):
+  left mid-summoning, put back (`pageshow` persisted = `[false, true]`): closed, nothing inert, no scroll lock,
+  focus on the page, the page scrolls. "Ends clean" = no dialog, no `magic-intro*` class, no `[inert]`, `<html>`
+  not `overflow: hidden`, focus outside the layer.
+- `e2e/mobile-intro-shots.spec.ts`: desktop strip 8 frames (to 2.2 s, through the leave), phone strip 7 frames
+  `phone-390-burst-1..7.png` (spell, jump, leave; replaces `phone-390-burst.png`), both with the ghost check;
+  new `phone-844x390-intro.png`.
+- `e2e/smooth.spec.ts`: a second test per screen: cold load to the intro at rest, then Skip and the first untouched
+  scroll (graph not visited). Shared `scrollToEnd` and `report` (prints every frame over 50 ms with its scroll y).
+
+### Items
+
+1. **Ghost logos: fixed, proven.** Red on the old CSS (rebuilt, same test): desktop 538 ghost samples (e.g.
+   "+1487ms laravel (0.93 / 0.07, 63 px)"); phone 0 (there the burst is over before the layer leaves). Green:
+   headless desktop 582 frames (311 leaving, 21 closed) and phone 896 frames (430 leaving), 0 ghosts, 0 gone, 15 / 3
+   hero logos up after the close. Headed (GPU) shots run: desktop 590 frames, phone 879 frames, 0 / 0. Frames
+   `desktop-burst-1..8.png` at 51, 214, 392, 615, 916, 1216, 1514, 2219 ms after the cast (from 615 ms the layer is
+   leaving; 15 logos seen, each once, checked by eye on 4 and 6) and `phone-390-burst-1..7.png` at 68, 267, 612,
+   1009, 1506, 2110, 2810 ms (jump from 1009, leaving from 2110).
+2. **Phone landscape: fixed, proven.** Unit tests red on the old code (844x360 and 667x375 failed), green now. Edge
+   844x390: wizard 341,16 162x297, label 330,322 184x47 (bottom 369 <= 374). The first e2e run caught that the
+   label is ~47 px tall as drawn (tilted), not 38: `measure()` now passes the real height. Rotation mid-jump: ends
+   clean, live wizard within 6 px of the new slot. How: the layer already re-measured on `resize`; with the scale
+   cap that is enough (no skip needed). Note: sideways, the hero slot is below the fold (y 410 of 390), so the jump
+   lands him off screen and the page shows the hero's name; that is the hero's own landscape layout, not changed.
+3. **BFCache: fixed, proven on a real restore in Edge.** Red (same restore, the page's `pageshow` listener blocked):
+   `introOpen: true`, `<html class="magic-intro ...">` (scroll lock left on). Green: closed, clean. Not checked on
+   Safari or Firefox.
+4. **Smoothness evidence: added.** Headed Edge, `SMOOTH=round1`, same machine and method as the table above.
+
+Same scenarios, this code (p50 / p95 / max / frames > 50 ms):
+
+| Scenario | desktop | phone (CPU x4) |
+|---|---|---|
+| intro at rest | 5.6 / 5.6 / 5.7 / 0 | 5.6 / 5.6 / 11.1 / 0 |
+| summoning | 5.6 / 5.6 / 16.5 / 0 | 5.6 / 11.2 / 61.2 / 2 |
+| graph settling | 5.6 / 5.6 / 11.1 / 0 | 11.1 / 16.7 / 33.3 / 0 |
+| scroll top to end (after the graph) | 5.6 / 5.7 / **83.4 / 2** | 11.1 / 16.6 / 33.3 / 0 |
+| two potions | 5.6 / 5.6 / 11.1 / 0 | 11.1 / 22.2 / **50.1 / 1** |
+
+New, nothing warmed (first second included):
+
+| Scenario | desktop | phone (CPU x4) |
+|---|---|---|
+| cold load to the intro at rest (3 s after it is ready) | 5.6 / 5.7 / 150.1 / 3, ready at 1373 ms | 5.6 / 11.1 / 311.2 / 16, ready at 2576 ms |
+| first untouched scroll, top to end | 5.6 / 5.7 / 16.7 / 0 | 11.1 / 11.2 / 33.4 / 0 |
+
+What the numbers say:
+- Cold load: every long frame comes **before** the wizard is ready to tap (desktop last at +712 ms, ready 1373;
+  phone last at +2263 ms, ready 2576). They are the load itself: first paint (330 ms style/layout/paint on the
+  phone), the main chunk, the 3D chunk's `import.then` (224 ms, 83 ms layout), `PersistentCanvas`, the model
+  decode (`registry` `Response.arrayBuffer.then`). The visitor sees the static "Preparing the magic…" layer then.
+  Once he waits, 0 frames over 50 ms. Not fixed: it is the cost of loading 3D at load on a phone (the owner's
+  phone-intro decision); cutting it means a smaller model or deferring work, a separate change.
+- First untouched scroll: no frame over 16.7 ms on desktop, 33.4 ms on the phone. The "graph first draw ~70 ms"
+  from the first report did **not** show up in this run; whether the graph's 3D actually mounted during the fast
+  scroll was **not verified**.
+- Desktop frame at Projects (y 7883): 83 ms this run (72 last time), plus 56 ms at y 5610. It appears only in the
+  scroll that follows the graph scenario, never in the first untouched scroll (one run each). Long Animation Frame:
+  "no script (style, layout or paint)"; the earlier trace showed a GPU raster flush. Lead: something left by the
+  visited graph (its canvas or textures) makes that raster heavy. Cause **not found**, not fixed: not cheap.
+- Phone potions max: 50.1 ms (before 50.1, last after-runs 61.1 and 55.6). Same code; read as run-to-run noise at
+  x4, still **not proven**.
+- Phone summoning max 88.9 -> 61.2 ms: one run, not attributed to a change.
+
+### Commands (this round, final code)
+
+| Command | Result |
+|---|---|
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npx vitest run` | exit 0, 10 files, **157 passed** |
+| `npx playwright test e2e/magic.spec.ts e2e/motion.spec.ts e2e/potions.spec.ts e2e/sound.spec.ts e2e/a11y.spec.ts e2e/site.spec.ts e2e/csp.spec.ts` | exit 0, **232 passed (3.7m)** (csp against the local preview, not the container) |
+| `SHOTS=1 npx playwright test e2e/mobile-intro-shots.spec.ts --workers=1` (headed Edge) | exit 0, 8 passed |
+| `SMOOTH=round1 npx playwright test e2e/smooth.spec.ts --workers=1` (headed Edge) | exit 0, 4 passed |
+| `docker build -f deploy/Dockerfile.git -t portfolio-check:latest .` | see the worker report |
+
+### Assumptions
+
+- The hero's own logos are hidden for the whole time the layer is up (also behind the opaque white before the
+  cast, where it changes nothing seen). Skip mid-burst: the copy goes and the hero's own appear at their places in
+  the same frame (one copy, no flight).
+- Sideways phones keep the jump (re-measured on resize) rather than skipping the intro.
+
+### Weakest part
+
+The swap at the close relies on the overlay unmount and the `magic-intro` class removal landing in the same frame
+(the layout effect in MagicHost). It is sampled every frame in Edge only; a browser that paints between React's
+commit and its layout effects would show one frame with no logos (not with two). The landscape jump lands below
+the fold by design of the hero layout. Phone numbers are CPU emulation, not a phone GPU.

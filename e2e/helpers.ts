@@ -488,3 +488,99 @@ export const luminance = ([r, g, b]: readonly [number, number, number]): number 
   const f = (v: number): number => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)
   return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b)
 }
+
+/** What watchGhosts saw: frames sampled, and every frame where a logo or star was seen twice in different places. */
+export interface Ghosts {
+  frames: number
+  /** frames sampled while the white layer was leaving (html.magic-intro-leaving) */
+  leaving: number
+  /** frames sampled after the layer had closed */
+  closed: number
+  /** "+ms after the start: key (overlay opacity / hero opacity, px apart)" */
+  twice: string[]
+  /** after the burst (`settleMs` after the cast class is set on), keys that were seen in neither copy: a logo that blinked out */
+  gone: string[]
+  /** how many of the hero's own logos and stars were seen once the layer had closed */
+  heroSeen: number
+}
+
+/**
+ * Fix round 1 (2026-12-08): during the cast exactly one copy of each logo and star may be seen. From now until the
+ * intro layer has closed (and 20 frames after), every frame compares the layer's copy of each [data-hero-word]
+ * with the hero's own (they are the same list in the same order: HeroDecor): both seen (opacity > 0.05, counting
+ * every ancestor, visibility and display; the hero's own also through what the white layer still covers) and more
+ * than 3 px apart is a ghost. Read it back with readGhosts.
+ */
+export async function watchGhosts(page: Page, settleMs = 1700): Promise<void> {
+  await page.evaluate((settle) => {
+    const out = { frames: 0, leaving: 0, closed: 0, twice: [] as string[], gone: [] as string[], heroSeen: 0, done: false }
+    ;(window as unknown as { __ghosts: typeof out }).__ghosts = out
+    const seen = (el: Element | undefined): number => {
+      if (!el?.isConnected) return 0
+      if (getComputedStyle(el).visibility !== 'visible') return 0
+      let o = 1
+      for (let e: Element | null = el; e && e !== document.documentElement; e = e.parentElement) {
+        const cs = getComputedStyle(e)
+        if (cs.display === 'none') return 0
+        o *= Number(cs.opacity)
+      }
+      return o
+    }
+    const centre = (el: Element): [number, number] => {
+      const r = el.getBoundingClientRect()
+      return [r.left + r.width / 2, r.top + r.height / 2]
+    }
+    const from = performance.now()
+    let after = 0
+    let castAt = 0
+    const tick = (): void => {
+      const t = Math.round(performance.now() - from)
+      const copies = [...document.querySelectorAll('.magic-intro-bg [data-hero-word]')]
+      const heroes = [...document.querySelectorAll('#home [data-hero-word]')]
+      const open = copies.length > 0
+      // how much the white layer still covers the page under it (its opacity times its background's alpha)
+      const bg = document.querySelector('.magic-intro-bg')
+      let cover = 0
+      if (bg) {
+        const cs = getComputedStyle(bg)
+        const alpha = /rgba?\(([^)]+)\)/.exec(cs.backgroundColor)?.[1]?.split(',')[3]
+        cover = Number(cs.opacity) * (alpha === undefined ? 1 : Number(alpha))
+      }
+      if (!castAt && document.querySelector('.magic-intro-bg.is-cast')) castAt = performance.now()
+      const settled = castAt > 0 && performance.now() - castAt >= settle
+      out.frames++
+      if (document.documentElement.classList.contains('magic-intro-leaving')) out.leaving++
+      if (!open) out.closed++
+      heroes.forEach((h, i) => {
+        const key = h.getAttribute('data-logo') ?? `star-${String(i)}`
+        if (getComputedStyle(h).display === 'none') return
+        const c = copies[i]
+        const oh = seen(h) * (1 - cover)
+        const oc = seen(c)
+        if (oh > 0.05 && oc > 0.05 && c) {
+          const [ax, ay] = centre(c)
+          const [bx, by] = centre(h)
+          const apart = Math.hypot(ax - bx, ay - by)
+          if (apart > 3) out.twice.push(`+${String(t)}ms ${key} (${oc.toFixed(2)} / ${oh.toFixed(2)}, ${String(Math.round(apart))} px)`)
+        }
+        if (settled && oh <= 0.05 && oc <= 0.05) out.gone.push(`+${String(t)}ms ${key}`)
+      })
+      if (!open) after++
+      if (after > 20) {
+        out.heroSeen = heroes.filter((h) => seen(h) > 0.05).length
+        out.done = true
+        return
+      }
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  }, settleMs)
+}
+
+export async function readGhosts(page: Page): Promise<Ghosts> {
+  await page.waitForFunction(() => (window as unknown as { __ghosts?: { done: boolean } }).__ghosts?.done === true, undefined, { timeout: 30_000 })
+  return page.evaluate(() => {
+    const g = (window as unknown as { __ghosts: Ghosts }).__ghosts
+    return { frames: g.frames, leaving: g.leaving, closed: g.closed, twice: g.twice, gone: g.gone, heroSeen: g.heroSeen }
+  })
+}

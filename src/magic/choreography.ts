@@ -180,16 +180,26 @@ export interface IntroJump {
   hintY: number
 }
 
-/** The gap between his feet and the label, and the label's height (px; the sticker is 2.375rem tall). */
+/** The gap between his feet and the label, and the label's height (px; the sticker is 2.375rem tall, a little more
+ * on screen as it is tilted: the caller passes the measured height when it has one). */
 const HINT_GAP = 14
 const HINT_H = 38
 
-export function introJump(view: { width: number; height: number }, slot: Box2, cast: Box2): IntroJump {
-  const fit = Math.min(1.35, (view.height * 0.5) / Math.max(1, slot.height), (view.width - 32) / Math.max(1, slot.width))
-  const scale = Math.max(1, fit)
+/** The margin the wizard and his label keep from every edge of the screen (px). */
+const EDGE = 16
+
+export function introJump(view: { width: number; height: number }, slot: Box2, cast: Box2, hintH = HINT_H): IntroJump {
+  const sh = Math.max(1, slot.height)
+  const sw = Math.max(1, slot.width)
+  // bigger than in the hero where there is room (up to 1.35, about half the screen's height)...
+  const wanted = Math.max(1, Math.min(1.35, (view.height * 0.5) / sh))
+  // ...but the group (him, the gap, the label) always fits inside the margins: on a phone held sideways (844 x 360)
+  // that is smaller than his hero size (fix round 1, 2026-12-08: the floor of 1 put the label off the screen)
+  const room = Math.min((view.height - 2 * EDGE - HINT_GAP - hintH) / sh, (view.width - 2 * EDGE) / sw)
+  const scale = Math.max(0.2, Math.min(wanted, room))
   const h = slot.height * scale
   // the wizard and the label under him, as one group in the middle of the screen
-  const top = Math.max(16, (view.height - (h + HINT_GAP + HINT_H)) / 2)
+  const top = Math.max(EDGE, (view.height - (h + HINT_GAP + hintH)) / 2)
   const feet = top + h
   const x = view.width / 2 - (slot.left + slot.width / 2)
   const y = feet - (slot.top + slot.height)

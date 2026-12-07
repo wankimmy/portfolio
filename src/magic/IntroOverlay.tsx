@@ -41,6 +41,18 @@ export function skipIntro(): void {
 }
 
 /**
+ * A page put back from the back/forward cache (`pageshow` with `persisted`) comes back as it was left, intro and
+ * all, frozen mid-summoning. Back and Forward never show the intro (round 7), so it goes straight to its end
+ * state: the same path as Skip, which releases the inert page, the scroll lock and the focus (fix round 1,
+ * 2026-12-08). Returns whether it closed one.
+ */
+export function closeIntroOnRestore(e: { persisted: boolean }): boolean {
+  if (!e.persisted || !useMagic.getState().introOpen) return false
+  skipIntro()
+  return true
+}
+
+/**
  * Focus back to where it was before the layer opened ("Replay the magic"). On a load nothing had focus: then to
  * the first stop of the page, the skip link, so Tab goes on through the header and into the content as it does
  * on a load without the intro (round 7: it went to the main landmark, and Tab skipped the header).
@@ -126,7 +138,9 @@ function measure(): Layout | null {
   const box = (r: DOMRect): Box => ({ left: r.left, top: r.top, width: r.width, height: r.height })
   // phones: the cast stays on the hero's own place (the jump ends there) and the wizard is moved to the middle
   if (isCompact()) {
-    const jump = introJump({ width: window.innerWidth, height: window.innerHeight }, box(slotEl.getBoundingClientRect()), box(c))
+    // (the label's height as drawn, tilt included, so the group fits the screen's height to the pixel)
+    const hint = document.getElementById('magic-intro-hint')?.getBoundingClientRect().height ?? 0
+    const jump = introJump({ width: window.innerWidth, height: window.innerHeight }, box(slotEl.getBoundingClientRect()), box(c), hint > 0 ? hint : undefined)
     return { cast: box(c), stage: box(s), lift: 0, jump }
   }
   // the whole wizard on screen: his feet above the bottom edge first, then his hat below the top

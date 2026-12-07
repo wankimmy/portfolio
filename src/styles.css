@@ -1649,7 +1649,7 @@ html.magic-intro .persistent-canvas {
   z-index: 60;
   overflow: hidden;
   background: var(--color-white);
-  transition: opacity var(--duration-menu) var(--ease-out-expo);
+  transition: background-color var(--duration-menu) var(--ease-out-expo);
 }
 .magic-intro-ui {
   position: fixed;
@@ -1660,10 +1660,22 @@ html.magic-intro .persistent-canvas {
 .magic-intro-ui:focus {
   outline: none;
 }
-html.magic-intro-leaving .magic-intro-bg,
+/*
+ * Leaving: only the white goes (its background, not the layer's opacity), so the copy of the logos keeps flying
+ * and stays where it lands. The hero's own logos and stars are hidden for as long as the layer is up, and appear
+ * in the same boxes in the frame the layer closes (fix round 1, 2026-12-08: the layer faded mid-flight with the
+ * hero's own already shown, so every logo was seen twice). One copy of each at any moment.
+ */
+html.magic-intro-leaving .magic-intro-bg {
+  background-color: transparent;
+  pointer-events: none;
+}
 html.magic-intro-leaving .magic-intro-ui {
   opacity: 0;
   pointer-events: none;
+}
+html.magic-intro #home [data-hero-word] {
+  visibility: hidden;
 }
 /*
  * The intro stands on the hero's own boxes (src/magic/IntroOverlay.tsx places them): a copy of the hero stage with

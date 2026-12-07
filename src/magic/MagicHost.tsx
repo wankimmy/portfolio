@@ -22,12 +22,12 @@
  * - "Replay the magic" (Contact) dispatches REPLAY_EVENT; this forwards it to the 3D side.
  * - The read-only test hook window.__magic exists in dev builds or behind ?debug=magic.
  */
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { live, sendMagic, useMagic } from '../store/magic.ts'
 import { useQuality } from '../store/quality.ts'
 import { REPLAY_EVENT, useUi } from '../store/ui.ts'
 import { canUse3D } from '../three/capability.ts'
-import { IntroOverlay } from './IntroOverlay.tsx'
+import { closeIntroOnRestore, IntroOverlay } from './IntroOverlay.tsx'
 import { PetButton } from './PetButton.tsx'
 import { cameBack, debugMagic, forgetIntroFlag, isCoarsePointer, isCompact, opensAtTop, prefersReducedMotion, REDUCED_QUERY } from './prefs.ts'
 
@@ -167,6 +167,14 @@ export function MagicHost() {
     return stop
   }, [])
 
+  // a page put back from the back/forward cache with the intro still up: straight to its end state
+  useEffect(() => {
+    window.addEventListener('pageshow', closeIntroOnRestore)
+    return () => {
+      window.removeEventListener('pageshow', closeIntroOnRestore)
+    }
+  }, [])
+
   // the canvas could not start (no WebGL after all, a load or render error): static fallback
   // (a lost WebGL context included); "Replay the magic" is withdrawn with it, so it is never a dead control
   useEffect(() => {
@@ -191,8 +199,9 @@ export function MagicHost() {
   }, [introOpen, introLoading])
 
   // page classes: the canvas rises above the intro layer's background (and, as the layer leaves, the hero's name
-  // and copy set); the still renders hide while the 3D characters are up
-  useEffect(() => {
+  // and copy set); the still renders hide while the 3D characters are up. A layout effect: magic-intro also hides
+  // the hero's own logos while the layer's copy stands over them, so it must go in the same frame as the layer
+  useLayoutEffect(() => {
     const html = document.documentElement
     html.classList.toggle('magic-intro', introOpen)
     html.classList.toggle('magic-intro-leaving', introOpen && introLeaving)

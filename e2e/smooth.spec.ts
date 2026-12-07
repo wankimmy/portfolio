@@ -2,7 +2,8 @@
  * Frame times of the page's animations, measured in a real (headed) Edge: the intro at rest, the summoning, a
  * scroll from the top of the page to its end (Frosty's flights between the sections), the knowledge graph
  * settling and two potions opened by hand. Desktop at 1440x900, and a phone at 390x844 with touch and the CPU
- * slowed four times.
+ * slowed four times. A second test per screen (fix round 1, 2026-12-08) measures what a visitor meets first, with
+ * nothing warmed: a cold load to the intro at rest, then the first untouched scroll (the graph not visited before).
  *
  * Headed only: headless Edge has no GPU here and the 3D layer falls back. So it is skipped unless asked for, and
  * always in CI:
@@ -129,6 +130,35 @@ async function measure(page: Page, scenario: string, act: () => Promise<void>, w
 const phase = (page: Page): Promise<string> => page.evaluate(() => (window as unknown as { __magic: { phase: string } }).__magic.phase)
 const atEnd = (page: Page): Promise<boolean> => page.evaluate(() => Math.ceil(window.scrollY + window.innerHeight) >= document.documentElement.scrollHeight - 4)
 
+/** A scroll from where the page is to its end: a thumb's touch scroll on a phone, the mouse wheel on a desktop. */
+async function scrollToEnd(page: Page, cdp: CDPSession, phone: boolean, width: number, height: number): Promise<void> {
+  if (phone) {
+    // a real touch scroll on the compositor, a screen at a time, as a thumb does
+    for (let i = 0; i < 60 && !(await atEnd(page)); i++) {
+      await cdp.send('Input.synthesizeScrollGesture', { x: width / 2, y: height * 0.7, yDistance: -Math.round(height * 0.55), speed: 900, gestureSourceType: 'touch' })
+      await page.waitForTimeout(120)
+    }
+  } else {
+    await page.mouse.move(width / 2, height / 2)
+    for (let i = 0; i < 400 && !(await atEnd(page)); i++) {
+      await page.mouse.wheel(0, 100)
+      await page.waitForTimeout(80)
+    }
+  }
+}
+
+/** Prints the rows and writes them to test-results/smooth-<label>-<profile><suffix>.json. */
+function report(profile: Profile, suffix: string, tier: { tier: string; canvas: string }, out: Stats[]): void {
+  console.log(`\n${LABEL} / ${profile.name}${suffix} (cpu x${String(profile.cpu)}, tier ${tier.tier}, canvas ${tier.canvas})`)
+  console.table(out.map(({ loafTop, slow, loafs, ...row }) => ({ ...row, loafTop: loafTop.slice(0, 60), slow: slow.length, loafs: loafs.length })))
+  for (const row of out) {
+    if (row.slow.length) console.log(`  ${row.scenario}: frames over 50 ms: ${row.slow.join('; ')}`)
+    if (row.loafs.length) console.log(`  ${row.scenario}: long animation frames: ${row.loafs.slice(0, 6).join('; ')}`)
+  }
+  mkdirSync('test-results', { recursive: true })
+  writeFileSync(`test-results/smooth-${LABEL}-${profile.name}${suffix}.json`, `${JSON.stringify({ label: LABEL, profile: profile.name, cpu: profile.cpu, tier: tier.tier, canvas: tier.canvas, scenarios: out }, null, 2)}\n`)
+}
+
 interface Profile {
   name: 'desktop' | 'phone'
   context: BrowserContextOptions
@@ -201,19 +231,7 @@ for (const profile of PROFILES) {
 
     out.push(
       ...(await measure(page, 'scroll, top to end', async () => {
-        if (phone) {
-          // a real touch scroll on the compositor, a screen at a time, as a thumb does
-          for (let i = 0; i < 60 && !(await atEnd(page)); i++) {
-            await cdp.send('Input.synthesizeScrollGesture', { x: width / 2, y: height * 0.7, yDistance: -Math.round(height * 0.55), speed: 900, gestureSourceType: 'touch' })
-            await page.waitForTimeout(120)
-          }
-        } else {
-          await page.mouse.move(width / 2, height / 2)
-          for (let i = 0; i < 400 && !(await atEnd(page)); i++) {
-            await page.mouse.wheel(0, 100)
-            await page.waitForTimeout(80)
-          }
-        }
+        await scrollToEnd(page, cdp, phone, width, height)
         await page.waitForTimeout(1500)
       })),
     )
@@ -234,12 +252,55 @@ for (const profile of PROFILES) {
     )
 
     const tier = await page.evaluate(() => (window as unknown as { __magic: { tier: string; canvas: string } }).__magic)
-    const refresh = out[0]?.p50 ?? 0
-    console.log(`\n${LABEL} / ${profile.name} (cpu x${String(profile.cpu)}, tier ${tier.tier}, canvas ${tier.canvas}, frame ${String(refresh)} ms)`)
-    console.table(out.map(({ loafTop, slow, loafs, ...row }) => ({ ...row, loafTop: loafTop.slice(0, 60), slow: slow.length, loafs: loafs.length })))
-    mkdirSync('test-results', { recursive: true })
-    writeFileSync(`test-results/smooth-${LABEL}-${profile.name}.json`, `${JSON.stringify({ label: LABEL, profile: profile.name, cpu: profile.cpu, tier: tier.tier, canvas: tier.canvas, scenarios: out }, null, 2)}\n`)
+    report(profile, '', tier, out)
     // the run is a measurement; what it must show is that the 3D layer really ran (a real GPU, not the fallback)
+    expect(tier.canvas, 'the 3D layer ran').toBe('ready')
+    await close()
+  })
+
+  /*
+   * Fix round 1 (2026-12-08): what a visitor meets first, with nothing warmed by an earlier scenario. A cold load
+   * (a new context: empty cache, the CPU already slowed on the phone) from navigation to the intro waiting, then 3 s
+   * of it at rest; then Skip, and the first scroll of the page from the top to its end, untouched: the graph has
+   * not been visited, so its first draw falls inside this scroll.
+   */
+  test(`frame times, ${profile.name}, cold load and first untouched scroll`, async ({ browser }) => {
+    test.setTimeout(240_000)
+    const { page, cdp, close } = await open(browser, profile)
+    const phone = profile.name === 'phone'
+    const { width, height } = profile.context.viewport ?? { width: 1440, height: 900 }
+    const out: Stats[] = []
+
+    await page.goto('/?debug=magic')
+    await expect(page.locator('html')).toHaveAttribute('data-intro', 'shown')
+    await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 60_000 })
+    const ready = await page.evaluate(() => Math.round(performance.now()))
+    await page.waitForTimeout(3000)
+    // from navigation (time 0) on, the first second included: that second is the load
+    const cold = await read(page, 'cold load to the intro at rest', 0, 0)
+    cold.scenario = `cold load to the intro at rest (waiting at ${String(ready)} ms)`
+    out.push(cold)
+
+    const skip = page.getByRole('button', { name: 'Skip intro' })
+    if (phone) await skip.tap()
+    else await skip.click()
+    await expect.poll(() => phase(page), { timeout: 30_000 }).toBe('live')
+    await page.waitForTimeout(2500)
+
+    out.push(
+      ...(await measure(
+        page,
+        'first scroll, top to end, untouched',
+        async () => {
+          await scrollToEnd(page, cdp, phone, width, height)
+          await page.waitForTimeout(1500)
+        },
+        true,
+      )),
+    )
+
+    const tier = await page.evaluate(() => (window as unknown as { __magic: { tier: string; canvas: string } }).__magic)
+    report(profile, '-cold', tier, out)
     expect(tier.canvas, 'the 3D layer ran').toBe('ready')
     await close()
   })

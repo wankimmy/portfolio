@@ -239,8 +239,60 @@ describe('the phone intro jump (owner, 2026-12-07)', () => {
     }
   })
 
+  // fix round 1 (2026-12-08): the group (him, the gap, the label) fits inside 16 px margins on every screen, phones
+  // held sideways too, even when that means smaller than his hero size. Hero boxes measured in Edge at each size.
+  it.each([
+    { view: { width: 844, height: 360 }, slot: { left: 232, top: 410, width: 192, height: 352 }, cast: { left: 232, top: 410, width: 380, height: 352 }, below: true },
+    { view: { width: 667, height: 375 }, slot: { left: 144, top: 353, width: 192, height: 352 }, cast: { left: 144, top: 353, width: 380, height: 352 }, below: true },
+    { view: { width: 390, height: 844 }, slot: { left: 16, top: 432, width: 170, height: 312 }, cast: { left: 16, top: 432, width: 358, height: 312 }, below: false },
+    { view: { width: 360, height: 780 }, slot: { left: 16, top: 487, width: 140, height: 257 }, cast: { left: 16, top: 487, width: 328, height: 257 }, below: false },
+  ])('fits him and the label inside the margins at $view.width x $view.height', ({ view, slot: s, cast: c, below }) => {
+    const j = introJump(view, s, c)
+    const h = s.height * j.scale
+    const feet = s.top + s.height + j.y
+    const head = feet - h
+    const labelTop = c.top + j.hintY
+    expect(head).toBeGreaterThanOrEqual(16)
+    expect(labelTop).toBeGreaterThan(feet)
+    expect(labelTop + 38).toBeLessThanOrEqual(view.height - 16 + 0.001)
+    expect(s.width * j.scale).toBeLessThanOrEqual(view.width - 32 + 0.001)
+    expect(Math.abs(s.left + s.width / 2 + j.x - view.width / 2)).toBeLessThan(1)
+    // sideways he is smaller than in the hero; upright never
+    if (below) expect(j.scale).toBeLessThan(1)
+    else expect(j.scale).toBeGreaterThanOrEqual(1)
+  })
+
   it('lands inside the jump, before it ends', () => {
     expect(JUMP_LAND_MS).toBeGreaterThan(JUMP_MS / 2)
     expect(JUMP_LAND_MS).toBeLessThan(JUMP_MS)
+  })
+})
+
+describe('a page put back from the back/forward cache (fix round 1, 2026-12-08)', () => {
+  it('closes an intro that was open, through Skip; a fresh pageshow or no intro is left alone', async () => {
+    const { closeIntroOnRestore } = await import('../src/magic/IntroOverlay.tsx')
+    const { magicBus, useMagic } = await import('../src/store/magic.ts')
+    const sent: string[] = []
+    const onSkip = (): void => {
+      sent.push('skip')
+    }
+    magicBus.addEventListener('skip', onSkip)
+    try {
+      useMagic.getState().setIntro(true, false)
+      useMagic.getState().setIntroLeaving(true)
+      expect(closeIntroOnRestore({ persisted: false })).toBe(false)
+      expect(useMagic.getState().introOpen).toBe(true)
+      expect(sent).toEqual([])
+      expect(closeIntroOnRestore({ persisted: true })).toBe(true)
+      expect(useMagic.getState().introOpen).toBe(false)
+      expect(useMagic.getState().introLeaving).toBe(false)
+      expect(sent).toEqual(['skip'])
+      // nothing open: nothing to do
+      expect(closeIntroOnRestore({ persisted: true })).toBe(false)
+      expect(sent).toEqual(['skip'])
+    } finally {
+      magicBus.removeEventListener('skip', onSkip)
+      useMagic.getState().setIntro(false)
+    }
   })
 })

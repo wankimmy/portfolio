@@ -16,7 +16,7 @@
  * covers no text ([data-rest-ledge], an invisible box the director puts there); the canvas then goes calm.
  */
 import { expect, type Page } from '@playwright/test'
-import { axExposed, countBoneTextures, countGpuFrees, disableWebGL, readAudio, readBones, readFreed, readSound, slowFrames, spyAudio, test, throttleFrames, WITH_INTRO } from './helpers.ts'
+import { axExposed, countBoneTextures, countGpuFrees, disableWebGL, readAudio, readBones, readFreed, readGhosts, readSound, slowFrames, spyAudio, test, throttleFrames, watchGhosts, WITH_INTRO } from './helpers.ts'
 
 interface Box {
   x: number
@@ -3062,5 +3062,128 @@ test.describe('round 6: a tap on his nose', () => {
     expect((await hook(page)).dragon.counts.Sneeze ?? 0).toBe(before.dragon.counts.Sneeze ?? 0)
     expect((await readSound(page)).played.sneeze).toBe(0)
     await ctx.close()
+  })
+})
+
+/** Nothing of the intro is left: no layer, no page classes, nothing inert, the page scrolls, focus is on the page. */
+const clean = async (page: Page): Promise<void> => {
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const left = await page.evaluate(() => ({
+    classes: document.documentElement.className,
+    inert: document.querySelectorAll('[inert]').length,
+    overflow: getComputedStyle(document.documentElement).overflowY,
+    focus: document.activeElement?.closest('[role="dialog"]') ? 'in the layer' : 'page',
+  }))
+  expect(left.classes, 'no intro classes left on <html>').not.toMatch(/magic-intro/)
+  expect(left.inert, 'nothing inert').toBe(0)
+  expect(left.overflow, 'no scroll lock').not.toBe('hidden')
+  expect(left.focus).toBe('page')
+}
+
+test.describe('fix round 1 (GPT-6.2 Sol review, 2026-12-08)', () => {
+  for (const shape of [
+    { name: 'desktop 1440x900', viewport: { width: 1440, height: 900 }, phone: false },
+    { name: 'phone 390x844', viewport: { width: 390, height: 844 }, phone: true },
+  ]) {
+    test(`1. ${shape.name}: one copy of each logo at every frame of the cast, the leave and the close`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: shape.viewport, ...(shape.phone ? { isMobile: true, hasTouch: true } : {}), storageState: WITH_INTRO })
+      const page = await ctx.newPage()
+      await page.goto(URL_DEBUG)
+      await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+      await watchGhosts(page)
+      const button = page.locator('[data-magic-wizard]')
+      if (shape.phone) await button.tap()
+      else await button.click()
+      await waitLive(page, 25_000)
+      const g = await readGhosts(page)
+      console.log(`${shape.name}: ${String(g.frames)} frames (${String(g.leaving)} leaving, ${String(g.closed)} closed), seen twice ${String(g.twice.length)}, gone ${String(g.gone.length)}, hero logos seen after ${String(g.heroSeen)}`)
+      expect(g.leaving, 'frames sampled while the layer was leaving').toBeGreaterThan(5)
+      expect(g.closed, 'frames sampled after it closed').toBeGreaterThan(5)
+      expect(g.twice, 'never the flying copy and the hero logo of the same skill at once').toEqual([])
+      expect(g.gone, 'once out, a logo never blinks away').toEqual([])
+      expect(g.heroSeen, "the hero's own logos are up once the layer has closed").toBeGreaterThan(shape.phone ? 2 : 8)
+      await clean(page)
+      await ctx.close()
+    })
+  }
+
+  test('2. a phone turned sideways before the tap: the wizard and his label fit inside 16 px margins; the intro ends clean', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: WITH_INTRO })
+    const page = await ctx.newPage()
+    await page.goto(URL_DEBUG)
+    await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+    await page.setViewportSize({ width: 844, height: 390 })
+    const fits = async (): Promise<string> => {
+      const w = await page.locator('[data-magic-wizard]').boundingBox()
+      const h = await page.locator('#magic-intro-hint').boundingBox()
+      if (!w || !h) return 'no box'
+      const bad: string[] = []
+      if (w.y < 16 - 1) bad.push(`hat at ${String(Math.round(w.y))}`)
+      if (h.y + h.height > 390 - 16 + 1) bad.push(`label bottom at ${String(Math.round(h.y + h.height))}`)
+      if (h.y < w.y + w.height - 2) bad.push('label over him')
+      if (w.x < 0 || w.x + w.width > 844 || h.x < 16 - 1 || h.x + h.width > 844 - 16 + 1) bad.push('off the side')
+      if (Math.abs(w.x + w.width / 2 - 422) > 4) bad.push('not centred')
+      return bad.join(', ') || 'fits'
+    }
+    await expect.poll(fits, { timeout: 5000 }).toBe('fits')
+    // the 3D wizard follows his new box
+    const w = await page.locator('[data-magic-wizard]').boundingBox()
+    await expect.poll(async () => Math.round((await hook(page)).wizard.box.h)).toBe(Math.round(w?.height ?? 0))
+    await page.locator('[data-magic-wizard]').tap()
+    await waitLive(page, 25_000)
+    await clean(page)
+    await ctx.close()
+  })
+
+  test('2. a phone turned sideways in the middle of the jump: no stuck or misplaced wizard, the intro ends clean in the hero', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: WITH_INTRO })
+    const page = await ctx.newPage()
+    await page.goto(URL_DEBUG)
+    await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+    await page.locator('[data-magic-wizard]').tap()
+    await expect(page.locator('.magic-intro-ui.is-jumping')).toHaveCount(1, { timeout: 10_000 })
+    await page.waitForTimeout(250)
+    await page.setViewportSize({ width: 844, height: 390 })
+    await waitLive(page, 25_000)
+    await clean(page)
+    // the live wizard stands on his hero place of the new layout (sideways it is below the fold: scrolled to it)
+    await page.evaluate(() => {
+      document.querySelector('[data-wizard-slot]')?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    })
+    await page.waitForTimeout(800)
+    const slot = await page.locator('[data-wizard-slot]').boundingBox()
+    const live = (await hook(page)).wizard.box
+    if (!slot) throw new Error('no slot')
+    expect(Math.abs(live.x - slot.x) + Math.abs(live.y - slot.y) + Math.abs(live.w - slot.width), `the live wizard (${JSON.stringify(live)}) in the hero slot (${JSON.stringify(slot)})`).toBeLessThanOrEqual(6)
+    await ctx.close()
+  })
+})
+
+// A real back/forward cache restore: Playwright starts Chromium browsers with --disable-back-forward-cache, so this
+// test starts its own Edge without that flag. The restore is proven by `pageshow` with `persisted` (no new load).
+test.describe('fix round 1: a page put back from the back/forward cache', () => {
+  test('3. left in the middle of the summoning and put back: the intro is closed, nothing inert, no scroll lock, focus on the page', async ({ playwright, baseURL }) => {
+    const browser = await playwright.chromium.launch({ channel: 'msedge', ignoreDefaultArgs: ['--disable-back-forward-cache'] })
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    await page.addInitScript(() => {
+      window.addEventListener('pageshow', (e) => {
+        const w = window as unknown as { __shows: boolean[] }
+        w.__shows = [...(w.__shows ?? []), e.persisted]
+      })
+    })
+    await page.goto(URL_DEBUG)
+    await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+    await page.locator('[data-magic-wizard]').click()
+    await expect(page.locator('.magic-intro-bg.is-cast')).toHaveCount(1, { timeout: 8000 })
+    await page.goto('/robots.txt')
+    // (a page put back from the cache fires no load event)
+    await page.goBack({ waitUntil: 'commit' })
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __shows?: boolean[] }).__shows ?? []), { timeout: 10_000, message: 'put back from the back/forward cache' }).toEqual([false, true])
+    await waitLive(page, 10_000)
+    await clean(page)
+    await page.mouse.wheel(0, 600)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+    await browser.close()
   })
 })

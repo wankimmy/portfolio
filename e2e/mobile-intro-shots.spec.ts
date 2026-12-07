@@ -11,6 +11,7 @@
  * own) are printed and written to test-results/mobile-intro-boxes.json for the report.
  */
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { readGhosts, watchGhosts } from './helpers.ts'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
 const OUT = 'docs/revamp/redesign/mobile-intro'
@@ -173,9 +174,11 @@ if (MODE === 'before') {
         w.__castAt = performance.now()
       }).observe(bg, { attributes: true, attributeFilter: ['class'] })
     })
+    await watchGhosts(page)
     await page.locator('[data-magic-wizard]').click()
-    const frames: { at: number; seen: number }[] = []
-    for (const [i, due] of [40, 200, 380, 600, 900, 1500].entries()) {
+    const frames: { at: number; seen: number; leaving: boolean }[] = []
+    // (fix round 1: the strip runs on through the white layer leaving, where the ghosts were)
+    for (const [i, due] of [40, 200, 380, 600, 900, 1200, 1500, 2200].entries()) {
       await page.waitForFunction(
         (d) => {
           const t = (window as unknown as { __castAt: number }).__castAt
@@ -185,21 +188,70 @@ if (MODE === 'before') {
         { timeout: 10_000, polling: 'raf' },
       )
       const at = await page.evaluate(() => Math.round(performance.now() - (window as unknown as { __castAt: number }).__castAt))
-      frames.push({ at, seen: await seenWords(page) })
+      const leaving = await page.evaluate(() => document.documentElement.classList.contains('magic-intro-leaving'))
+      frames.push({ at, seen: await seenWords(page), leaving })
       await page.screenshot({ path: `${OUT}/desktop-burst-${String(i + 1)}.png` })
     }
     results.burst = frames
     expect(frames.at(-1)?.seen ?? 0, 'the logos are out once the cast has flown').toBeGreaterThan(8)
+    expect(frames.some((f) => f.leaving), 'the strip reaches the layer leaving').toBe(true)
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __magic: { phase: string } }).__magic.phase), { timeout: 20_000 }).toBe('live')
+    const ghosts = await readGhosts(page)
+    results.ghostsDesktop = { ...ghosts, twice: ghosts.twice.length, gone: ghosts.gone.length }
+    expect(ghosts.twice, 'one copy of each logo at every frame').toEqual([])
+    expect(ghosts.gone).toEqual([])
     await page.context().close()
   })
 
-  test('phone 390: no logos before the tap, then the keep ones burst out', async ({ browser }) => {
+  test('phone 390: no logos before the tap, then the keep ones burst out; one copy of each through the jump and the leave', async ({ browser }) => {
     const page = await open(browser, 390, 844)
     expect(await seenWords(page)).toBe(0)
+    await page.evaluate(() => {
+      const bg = document.querySelector('.magic-intro-bg')
+      const w = window as unknown as { __castAt: number }
+      w.__castAt = 0
+      if (!bg) return
+      new MutationObserver((_, watch) => {
+        if (!bg.classList.contains('is-cast')) return
+        watch.disconnect()
+        w.__castAt = performance.now()
+      }).observe(bg, { attributes: true, attributeFilter: ['class'] })
+    })
+    await watchGhosts(page)
     await page.locator('[data-magic-wizard]').tap()
-    await expect(page.locator('.magic-intro-bg.is-cast')).toHaveCount(1, { timeout: 10_000 })
-    await page.waitForTimeout(260)
-    await page.screenshot({ path: `${OUT}/phone-390-burst.png` })
+    const frames: { at: number; seen: number; jumping: boolean; leaving: boolean }[] = []
+    for (const [i, due] of [60, 260, 600, 1000, 1500, 2100, 2800].entries()) {
+      await page.waitForFunction(
+        (d) => {
+          const t = (window as unknown as { __castAt: number }).__castAt
+          return t > 0 && performance.now() - t >= d
+        },
+        due,
+        { timeout: 10_000, polling: 'raf' },
+      )
+      const at = await page.evaluate(() => Math.round(performance.now() - (window as unknown as { __castAt: number }).__castAt))
+      const state = await page.evaluate(() => ({ jumping: Boolean(document.querySelector('.magic-intro-ui.is-jumping')), leaving: document.documentElement.classList.contains('magic-intro-leaving') }))
+      frames.push({ at, seen: await seenWords(page), ...state })
+      await page.screenshot({ path: `${OUT}/phone-390-burst-${String(i + 1)}.png` })
+    }
+    results.burstPhone = frames
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __magic: { phase: string } }).__magic.phase), { timeout: 20_000 }).toBe('live')
+    const ghosts = await readGhosts(page)
+    results.ghostsPhone = { ...ghosts, twice: ghosts.twice.length, gone: ghosts.gone.length }
+    expect(ghosts.twice, 'one copy of each logo at every frame').toEqual([])
+    expect(ghosts.gone).toEqual([])
+    await page.context().close()
+  })
+
+  test('phone 844x390 (held sideways): the wizard and his label fit inside the margins', async ({ browser }) => {
+    const page = await open(browser, 844, 390)
+    const wizard = round(await page.locator('[data-magic-wizard]').boundingBox())
+    const hint = round(await page.locator('#magic-intro-hint').boundingBox())
+    if (!wizard || !hint) throw new Error('no box')
+    results['intro-844x390'] = { wizard, hint }
+    expect(wizard.y).toBeGreaterThanOrEqual(15)
+    expect(hint.y + hint.height).toBeLessThanOrEqual(390 - 15)
+    await page.screenshot({ path: `${OUT}/phone-844x390-intro.png` })
     await page.context().close()
   })
 
