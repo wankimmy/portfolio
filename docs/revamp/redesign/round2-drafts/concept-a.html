@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept A: The Admission Letter - Safwan Hakim</title>
+<meta name="description" content="Static mock for the portfolio redesign, concept A. Not the live site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ground: #F4EEE0; /* parchment */
+    --paper: #FBF8EF;  /* letter paper and labels: one step lighter */
+    --panel: #E9E1CE;  /* one step darker: card shells */
+    --ink: #1D1A16;    /* iron-gall ink */
+    --soft: #5C5547;   /* body copy */
+    --tone: #857C6B;   /* second half of a headline, 24px and up only */
+    --blue: #26419E;   /* the one owned hue: blue ink and blue wax, from the wizard's robe */
+    --line: #D8CEB7;
+    --pad: 24px;
+    --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --display: "Young Serif", Georgia, serif;
+    --mono: "Geist Mono", ui-monospace, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 16px/1.55 "Geist", system-ui, sans-serif; font-synthesis: none; }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; }
+  p, h1, h2, h3, dl, dd, dt, ul, figure { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  .skip { position: absolute; left: 12px; top: -80px; z-index: 50; background: var(--ink); color: #fff; padding: 12px 16px; border-radius: 12px; }
+  .skip:focus { top: 12px; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; }
+
+  /* the sticker: one shape rule for every control and tag */
+  .stk { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 4px 0 var(--ink); font: 400 15px/1 var(--display); letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; transition: background-color 200ms var(--ease), color 200ms var(--ease); }
+  a.stk:hover, button.stk:hover { background: var(--ink); color: #fff; }
+  .stk.blue { background: var(--blue); color: #fff; }
+  a.stk.blue:hover { background: var(--ink); }
+  .stk.sm { min-height: 34px; padding: 0 13px; font-size: 13px; box-shadow: 0 3px 0 var(--ink); }
+  .l3 { rotate: -3deg; } .r3 { rotate: 3deg; } .l2 { rotate: -2deg; } .r2 { rotate: 2deg; }
+  /* the characters are die-cut stickers too: ink edge and the same hard shadow */
+  .cut { filter: drop-shadow(2px 0 0 var(--ink)) drop-shadow(-2px 0 0 var(--ink)) drop-shadow(0 2px 0 var(--ink)) drop-shadow(0 -2px 0 var(--ink)) drop-shadow(0 5px 0 var(--ink)); }
+  .display { font-family: var(--display); font-weight: 400; letter-spacing: -0.025em; line-height: 1.02; }
+  .display i { font-style: normal; color: var(--tone); }
+  .mono { font: 500 12px/1.4 var(--mono); letter-spacing: 0; }
+
+  /* header: three stickers */
+  .hd { position: fixed; z-index: 20; top: 18px; left: var(--pad); right: var(--pad); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; pointer-events: none; }
+  .hd > * { pointer-events: auto; }
+  .logo { justify-self: start; text-decoration: none; rotate: -6deg; border-radius: 999px; }
+  /* our own seal: his initials in blue wax */
+  .seal { display: inline-grid; place-items: center; width: 56px; height: 56px; border-radius: 48% 52% 50% 50% / 52% 48% 53% 47%; background: var(--blue); color: #fff; border: 2px solid var(--ink); box-shadow: inset 0 0 0 4px var(--blue), inset 0 0 0 5.5px rgba(255, 255, 255, 0.6), 0 4px 0 var(--ink); font: 400 20px/1 var(--display); letter-spacing: -0.04em; }
+  .chap { gap: 10px; }
+  .chap b { font: 500 12px/1 var(--mono); color: var(--blue); }
+  .slot { display: inline-block; font: 500 12px/1.3 var(--mono); color: var(--soft); border: 1px dashed var(--soft); border-radius: 6px; padding: 5px 9px; }
+  .nav { display: flex; padding: 4px; background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; box-shadow: 0 4px 0 var(--ink); }
+  .nav a { display: flex; align-items: center; height: 38px; padding: 0 13px; border-radius: 999px; font-size: 14px; font-weight: 600; letter-spacing: -0.005em; text-decoration: none; transition: background-color 200ms var(--ease), color 200ms var(--ease); }
+  .nav a:hover, .nav a[aria-current] { background: var(--ink); color: #fff; }
+  .hd .cta { justify-self: end; }
+  .menu { display: none; }
+
+  /* hero */
+  .hero { position: relative; min-height: 900px; padding: 118px var(--pad) 0; text-align: center; overflow: hidden; }
+  h1 { font-size: 80px; }
+  .sub { margin-top: 18px; font-size: 18px; color: var(--soft); }
+  .acts { margin-top: 26px; display: flex; gap: 14px; justify-content: center; }
+  .stage { position: relative; width: 1180px; max-width: 100%; height: 470px; margin: 30px auto 0; }
+  .wiz { position: absolute; left: 50%; bottom: 6px; width: 250px; translate: -50% 0; }
+  .hi { position: absolute; left: calc(50% + 138px); top: 196px; }
+  .frosty { position: absolute; width: 148px; }
+  .hero .frosty { left: calc(50% + 186px); top: 53px; width: 140px; }
+  .facts { position: absolute; left: 150px; top: 150px; text-align: left; display: grid; gap: 16px; }
+  .facts dt { font: 500 11px/1.3 var(--mono); color: var(--soft); }
+  .facts dd { font: 400 17px/1.25 var(--display); letter-spacing: -0.01em; }
+  .tok { position: absolute; font: 500 13px/1 var(--mono); color: #A69D89; white-space: nowrap; }
+  .tok.far { color: #C9C0AB; filter: blur(1.2px); font-size: 15px; }
+  .tok.mid { color: #B8AF9A; filter: blur(0.5px); }
+
+  /* about: the statement */
+  .about { padding: 130px var(--pad) 130px; text-align: center; }
+  .letter { position: relative; max-width: 1180px; margin: 26px auto 0; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 6px 0 var(--line); padding: 34px 64px 64px; }
+  .lhead { display: flex; justify-content: space-between; align-items: center; padding-bottom: 22px; border-bottom: 1px solid var(--line); margin-bottom: 54px; color: var(--soft); font: 500 12px/1.3 var(--mono); }
+  .sign { margin: 64px auto 0; max-width: 940px; display: flex; justify-content: space-between; align-items: end; text-align: left; }
+  .sign .name { font: 400 34px/1 var(--display); letter-spacing: -0.02em; }
+  .sign .role { color: var(--soft); margin-top: 8px; }
+  .sign .seal { width: 92px; height: 92px; font-size: 34px; rotate: 9deg; box-shadow: inset 0 0 0 6px var(--blue), inset 0 0 0 8px rgba(255, 255, 255, 0.6), 0 5px 0 var(--ink); }
+  .now { font-size: 36px; color: var(--tone); }
+  .now .stk { font-size: 24px; min-height: 48px; vertical-align: 6px; margin: 0 4px; }
+  .say { margin: 22px auto 0; max-width: 1020px; font-size: 62px; line-height: 1.22; }
+  .pill { display: inline-block; padding: 0 0.34em 0.06em; border-radius: 999px; border: 2px solid var(--ink); box-shadow: 0 4px 0 var(--ink); line-height: 1.12; }
+  .pill.b { background: var(--blue); color: #fff; rotate: -2deg; }
+  .pill.k { background: var(--ink); color: #fff; rotate: 2deg; }
+  .pill.w { background: var(--ground); rotate: -1.5deg; }
+  .cols { margin: 74px auto 0; max-width: 940px; display: grid; grid-template-columns: 1fr 1fr; gap: 56px; text-align: left; }
+  .cols .lead { font-size: 21px; line-height: 1.45; letter-spacing: -0.01em; }
+  .cols .body { font-size: 17px; color: var(--soft); }
+  .rules { margin: 84px auto 0; max-width: 940px; display: grid; grid-template-columns: 400px 1fr; gap: 56px; align-items: end; text-align: left; }
+  .motto { position: relative; }
+  .motto .stk { min-height: 0; padding: 20px 26px; border-radius: 28px; white-space: normal; font-size: 27px; line-height: 1.08; letter-spacing: -0.03em; }
+  .motto .frosty { right: 14px; bottom: calc(100% - 13px); width: 124px; }
+  .rules li { display: grid; grid-template-columns: 170px 1fr; align-items: center; gap: 18px; padding: 13px 0; border-top: 1px solid var(--line); }
+  .rules li:last-child { border-bottom: 1px solid var(--line); }
+  .rules li p { color: var(--soft); }
+  .rules .stk { justify-self: start; }
+
+  /* projects: board plus index */
+  .work { padding: 40px var(--pad) 130px; max-width: 1340px; margin: 0 auto; }
+  .work h2 { font-size: 62px; margin-top: 22px; }
+  .board { margin-top: 44px; display: grid; grid-template-columns: 7fr 5fr; gap: 14px; align-items: start; }
+  .card { position: relative; background: var(--panel); border-radius: 30px; padding: 6px 6px 26px; }
+  .shot { position: relative; background: var(--paper) radial-gradient(#CFC5AE 1px, transparent 1.3px) 0 0 / 22px 22px; border-radius: 24px; border: 1px solid var(--line); padding: 62px 30px 30px; }
+  .shot img { width: 100%; border: 3px solid var(--ink); padding: 9px; background: var(--ground); border-radius: 4px; box-shadow: 0 5px 0 var(--ink); }
+  .shot > .stk { position: absolute; left: 16px; top: 14px; }
+  .card h3 { font: 400 27px/1.1 var(--display); letter-spacing: -0.02em; }
+  .meta { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 20px 22px 0; }
+  .meta a { color: var(--soft); overflow-wrap: anywhere; }
+  .card > p { padding: 8px 22px 0; color: var(--soft); max-width: 60ch; }
+  .tech { display: flex; flex-wrap: wrap; gap: 6px; padding: 14px 22px 0; }
+  .tech li { font: 500 12px/1 var(--mono); padding: 7px 9px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
+  .card .frosty { right: 34px; bottom: calc(100% - 18px); width: 116px; }
+  .idx { margin-top: 30px; }
+  .idx li { display: grid; grid-template-columns: 1.1fr 150px 1fr 1.2fr; align-items: center; gap: 20px; padding: 16px 6px; border-top: 1px solid var(--line); }
+  .idx li:last-child { border-bottom: 1px solid var(--line); }
+  .idx h3 { font: 400 26px/1.1 var(--display); letter-spacing: -0.02em; }
+  .idx p { color: var(--soft); }
+  .idx .stk { justify-self: start; }
+  .idx a { justify-self: end; color: var(--soft); overflow-wrap: anywhere; text-align: right; }
+
+  /* contact: the blue field */
+  .end { position: relative; background: var(--blue); color: #fff; border-radius: 40px 40px 0 0; padding: 86px 130px 36px; overflow: hidden; }
+  .end :focus-visible { outline-color: #fff; }
+  .end .top { display: grid; grid-template-columns: 1fr auto; gap: 48px; align-items: start; }
+  .end h2 { font-size: 52px; line-height: 1.04; margin-top: 22px; }
+  .end h2 i { color: #C9D2F7; display: block; }
+  .end .copy { margin-top: 18px; max-width: 46ch; color: #E4E9FF; font-size: 17px; }
+  .links { display: flex; flex-wrap: wrap; gap: 14px; max-width: 420px; justify-content: flex-end; padding-top: 8px; }
+  .replay { position: relative; margin-top: 96px; }
+  .replay .frosty { left: 30px; bottom: calc(100% - 12px); width: 104px; }
+  .big { margin-top: 58px; font-family: var(--display); font-weight: 400; font-size: calc((100vw - 260px) * 0.158); letter-spacing: -0.03em; line-height: 0.9; white-space: nowrap; }
+  .foot { margin-top: 34px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.28); display: flex; justify-content: space-between; font-size: 14px; color: #E4E9FF; }
+
+  @media (max-width: 1100px) {
+    .nav { display: none; }
+    .hd { grid-template-columns: 1fr auto; }
+  }
+  @media (max-width: 700px) {
+    :root { --pad: 16px; }
+    html { scroll-padding-top: 80px; }
+    /* owner rule: nothing sits under the phone header, so the phone bar is solid */
+    .hd { position: sticky; top: 0; left: 0; right: 0; padding: 9px var(--pad) 13px; background: var(--ground); border-bottom: 1px solid var(--line); grid-template-columns: 1fr auto; }
+    .hd .cta { display: none; }
+    .menu { display: inline-flex; justify-self: end; }
+    .seal { width: 46px; height: 46px; font-size: 17px; }
+    .hero { min-height: 0; padding: 30px var(--pad) 0; }
+    h1 { font-size: 42px; }
+    .sub { font-size: 16px; margin-top: 12px; }
+    .acts { margin-top: 18px; gap: 10px; }
+    .acts .stk { padding: 0 15px; }
+    .stage { height: 560px; margin-top: 18px; }
+    .wiz { width: 196px; bottom: 130px; }
+    .hi { left: calc(50% + 14px); top: 150px; font-size: 13px; min-height: 38px; padding: 0 12px; }
+    .hero .frosty { left: calc(50% + 72px); top: 57px; width: 100px; }
+    .facts { left: 0; right: 0; top: auto; bottom: 22px; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+    .facts div:last-child { grid-column: 1 / -1; }
+    .tok { display: none; }
+    .tok.keep { display: block; }
+    .about { padding: 70px var(--pad) 70px; }
+    .letter { padding: 20px 18px 34px; margin-top: 22px; }
+    .lhead { margin-bottom: 30px; padding-bottom: 16px; gap: 12px; }
+    .sign { margin-top: 40px; }
+    .sign .name { font-size: 26px; }
+    .sign .seal { width: 70px; height: 70px; font-size: 26px; }
+    .now { font-size: 21px; }
+    .now .stk { font-size: 16px; min-height: 36px; padding: 0 12px; vertical-align: 2px; }
+    .say { font-size: 33px; margin-top: 16px; }
+    .pill { box-shadow: 0 3px 0 var(--ink); }
+    .cols { grid-template-columns: 1fr; gap: 16px; margin-top: 40px; }
+    .cols .lead { font-size: 19px; }
+    .rules { grid-template-columns: 1fr; gap: 30px; margin-top: 110px; }
+    .motto .stk { font-size: 23px; }
+    .rules li { grid-template-columns: 1fr; gap: 8px; }
+    .work { padding: 20px var(--pad) 80px; }
+    .work h2 { font-size: 36px; }
+    .board { grid-template-columns: 1fr; gap: 12px; margin-top: 28px; }
+    .card .frosty { display: none; }
+    .shot { padding: 58px 12px 12px; }
+    .meta { flex-direction: column; gap: 4px; padding: 18px 16px 0; }
+    .card > p, .tech { padding-left: 16px; padding-right: 16px; }
+    .idx li { grid-template-columns: 1fr auto; gap: 6px 12px; }
+    .idx p { grid-column: 1 / -1; }
+    .idx a { grid-column: 1 / -1; justify-self: start; text-align: left; }
+    .end { border-radius: 28px 28px 0 0; padding: 56px var(--pad) 26px; }
+    .end .top { grid-template-columns: 1fr; gap: 28px; }
+    .end h2 { font-size: 34px; }
+    .links { justify-content: flex-start; }
+    .replay { margin-top: 96px; flex-basis: 100%; }
+    .big { font-size: calc((100vw - 32px) * 0.158); margin-top: 40px; }
+    .foot { flex-direction: column; gap: 6px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hd">
+  <a class="logo" href="#home" aria-label="Safwan Hakim, home"><span class="seal">SH</span></a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#about" aria-current="true">About</a>
+    <a href="#experience">Experience</a>
+    <a href="#tech">Skills</a>
+    <a href="#star-map">Knowledge</a>
+    <a href="#projects">Projects</a>
+    <a href="#services">Services</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#certificates">Certifications</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <a class="stk blue cta r3" href="https://wa.me/60177786836?text=Hi%20Safwan%2C%20I%20have%20a%20project%20in%20mind!">Start a project</a>
+  <button class="stk menu" type="button" aria-expanded="false">Menu</button>
+</header>
+
+<main id="main">
+  <section class="hero" id="home">
+    <h1 class="display">Safwan Hakim<br><i>Software Tech Lead</i></h1>
+    <p class="sub">Nine years across fintech, ERP, e-commerce and property.</p>
+    <div class="acts">
+      <a class="stk blue" href="https://wa.me/60177786836?text=Hi%20Safwan%2C%20I%20have%20a%20project%20in%20mind!">Start a project</a>
+      <a class="stk" href="#projects">View projects</a>
+    </div>
+    <div class="stage">
+      <span class="tok" style="left:3%;top:9%" aria-hidden="true">Laravel</span>
+      <span class="tok far" style="left:11%;top:78%" aria-hidden="true">PostgreSQL</span>
+      <span class="tok mid" style="left:24%;top:16%" aria-hidden="true">Vue.js</span>
+      <span class="tok mid keep" style="left:14%;top:1%" aria-hidden="true">Docker</span>
+      <span class="tok" style="left:27%;top:88%" aria-hidden="true">Redis</span>
+      <span class="tok far" style="left:33%;top:52%" aria-hidden="true">Nuxt</span>
+      <span class="tok" style="left:71%;top:8%" aria-hidden="true">TypeScript</span>
+      <span class="tok mid" style="left:84%;top:27%" aria-hidden="true">Claude Code</span>
+      <span class="tok far" style="left:90%;top:58%" aria-hidden="true">MQTT</span>
+      <span class="tok" style="left:77%;top:70%" aria-hidden="true">Node-RED</span>
+      <span class="tok mid" style="left:66%;top:90%" aria-hidden="true">AWS</span>
+      <span class="tok far keep" style="left:78%;top:44%" aria-hidden="true">React</span>
+      <dl class="facts">
+        <div><dt>Role</dt><dd>Software Tech Lead</dd></div>
+        <div><dt>Experience</dt><dd>9 years</dd></div>
+        <div><dt>Industries</dt><dd>Fintech / ERP / E-commerce / AI</dd></div>
+      </dl>
+      <img class="wiz cut" src="../assets/wizard-cutout.webp" alt="The headmaster: a clay wizard in a blue robe and pointed hat, holding a staff and an open spellbook" width="508" height="931">
+      <span class="stk hi r3">Available for client work.</span>
+      <img class="frosty cut" src="../assets/frosty-cutout.webp" alt="Frosty, his familiar: a small white clay ice dragon, sitting on the label" width="646" height="656">
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <p class="stk sm chap l2"><b>I</b> The Admission Letter</p>
+    <div class="letter">
+    <div class="lhead"><span class="slot">[ACADEMY NAME] owner to supply</span><span>Selangor, Malaysia</span></div>
+    <p class="display now">Software Tech Lead · <span class="stk l2">Confidential</span> (property company)</p>
+    <h2 class="display say">I like building <span class="pill b">products</span> that are <span class="pill k">useful</span> for the <span class="pill w">community</span>.</h2>
+    <div class="cols">
+      <p class="lead">I do not just write code. I think about the full product: the design, the flow, the system behind it, how people use it and how you want to sell it.</p>
+      <p class="body">Over the years, I have worked as a software engineer and a manager. I still like solving real problems and keeping things done.</p>
+    </div>
+    <div class="sign"><div><p class="name">Safwan Hakim</p><p class="role">Software Tech Lead</p></div><span class="seal" aria-hidden="true">SH</span></div>
+    </div>
+    <div class="rules">
+      <div class="motto">
+        <img class="frosty cut" src="../assets/frosty-cutout.webp" alt="" width="646" height="656">
+        <p class="stk l2">Cheap cheap no good, good good no cheap.</p>
+      </div>
+      <ul>
+        <li><span class="stk sm">Keep it simple</span><p>Simple is better than complex.</p></li>
+        <li><span class="stk sm">Keep it nice</span><p>Beautiful design and smooth user experience.</p></li>
+        <li><span class="stk sm">Keep it useful</span><p>Every feature should help the user, not add noise.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="work" id="projects">
+    <p class="stk sm chap r2"><b>V</b> The Trophy Room</p>
+    <h2 class="display">Products and projects <i>I have built.</i></h2>
+    <div class="board">
+      <article class="card">
+        <div class="shot">
+          <span class="stk sm l3">My startup</span>
+          <img src="../../../../public/images/projects/binaqi.webp" alt="Screenshot of the Binaqi home page: the headline and a phone showing the prayer tracker" width="1280" height="800">
+        </div>
+        <div class="meta"><h3>Binaqi</h3><a class="mono" href="https://binaqi.com/">binaqi.com</a></div>
+        <p>The Islamic habit app that keeps you consistent in solat. Log daily prayers, finish small quests with XP, and learn from short lessons with cited sources. Runs on the web and as an Android app.</p>
+        <ul class="tech"><li>Nuxt</li><li>Laravel</li><li>PostgreSQL</li><li>Redis</li><li>Expo</li><li>Docker</li></ul>
+      </article>
+      <article class="card">
+        <img class="frosty cut" src="../assets/frosty-cutout.webp" alt="" width="646" height="656">
+        <div class="shot">
+          <span class="stk sm r3">My startup</span>
+          <img src="../../../../public/images/projects/festivent.webp" alt="Screenshot of the Festivent home page with its vendor search and booking headline" width="1280" height="800">
+        </div>
+        <div class="meta"><h3>Festivent</h3><a class="mono" href="https://festivent.com.my/home">festivent.com.my</a></div>
+        <p>An event marketplace for Malaysia: book trusted vendors for weddings, birthdays and corporate dinners, from caterers to photographers.</p>
+        <ul class="tech"><li>Laravel</li><li>MySQL</li><li>Bootstrap</li><li>Hostinger</li></ul>
+      </article>
+    </div>
+    <ul class="idx">
+      <li><h3>Bossku Superpowers</h3><span class="stk sm">Open source</span><p>AI coding agent toolkit</p><a class="mono" href="https://github.com/wankimmy/Bossku-Superpowers">github.com/wankimmy/Bossku-Superpowers</a></li>
+      <li><h3>Putra AI</h3><span class="stk sm">My startup</span><p>AI software</p><a class="mono" href="https://putra.ai/">putra.ai</a></li>
+      <li><h3>My Fresh Storage</h3><span class="stk sm">Client</span><p>Meat e-commerce</p><a class="mono" href="https://www.myfreshstorage.com.my/">myfreshstorage.com.my</a></li>
+      <li><h3>MakanBuddy</h3><span class="stk sm">Client</span><p>Malaysian food community</p><a class="mono" href="https://makanbuddy.com/">makanbuddy.com</a></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="end" id="contact">
+  <div class="top">
+    <div>
+      <p class="stk sm chap l2"><b>IX</b> The Owl Post</p>
+      <h2 class="display">Got something in mind? <i>Let's make it real.</i></h2>
+      <p class="copy">Tell me what you're building, and I'll reply with honest advice, a realistic timeline, and a fair quote.</p>
+    </div>
+    <ul class="links">
+      <li><a class="stk l3" href="https://wa.me/60177786836?text=Hi%20Safwan%2C%20I%20have%20a%20project%20in%20mind!">WhatsApp me</a></li>
+      <li><a class="stk r2" href="mailto:putrafyp@gmail.com">Email instead</a></li>
+      <li><a class="stk r3" href="https://www.linkedin.com/in/safwan-hakim/">LinkedIn</a></li>
+      <li><a class="stk l2" href="https://github.com/wankimmy">GitHub</a></li>
+      <li class="replay">
+        <img class="frosty cut" src="../assets/frosty-cutout.webp" alt="" width="646" height="656">
+        <button class="stk r2" type="button">Replay the magic</button>
+      </li>
+    </ul>
+  </div>
+  <p class="big" aria-hidden="true">Safwan Hakim</p>
+  <div class="foot"><span>Safwan Hakim</span><span>Selangor, Malaysia</span></div>
+</footer>
+</body>
+</html>

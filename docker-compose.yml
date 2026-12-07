@@ -14,7 +14,8 @@ services:
     volumes:
       - ./src:/app/src
       - ./index.html:/app/index.html
-      - ./vite.config.js:/app/vite.config.js
+      - ./vite.config.ts:/app/vite.config.ts
+      - ./tsconfig.json:/app/tsconfig.json
       - ./package.json:/app/package.json
       - /app/node_modules
     restart: unless-stopped

@@ -1,0 +1,1925 @@
+/*
+ * Design tokens for safwanhakim.com, "Admission Letter, white" (owner, 2026-12-06).
+ * The source of truth is .bossku/DESIGN.md; keep the two in step. This is the only file that holds colour
+ * values: components use the tokens. Fonts are self-hosted from public/fonts (all OFL, see public/fonts/README.md).
+ */
+@import 'tailwindcss';
+
+@font-face {
+  font-family: 'Young Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/young-serif-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url('/fonts/geist-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url('/fonts/geist-mono-latin-wght-normal.woff2') format('woff2');
+}
+/* Metric-matched local fallbacks (measured from the font files), so the swap does not shift the layout. */
+@font-face {
+  font-family: 'Young Serif Fallback';
+  src: local('Georgia');
+  size-adjust: 114.8%;
+  ascent-override: 91.11%;
+  descent-override: 31.88%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial');
+  size-adjust: 105.84%;
+  ascent-override: 94.96%;
+  descent-override: 27.87%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Geist Mono Fallback';
+  src: local('Courier New');
+  size-adjust: 100%;
+  ascent-override: 100.5%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+}
+
+/* static: every token is emitted, the 3D layer reads some of them at run time (src/magic/palette.ts) */
+@theme static {
+  --font-*: initial;
+  --font-display: 'Young Serif', 'Young Serif Fallback', Georgia, serif;
+  --font-sans: 'Geist', 'Geist Fallback', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', 'Geist Mono Fallback', ui-monospace, monospace;
+
+  /* Palette: white, cool greys, one blue. Defaults are cleared on purpose. */
+  --color-*: initial;
+  --color-white: #ffffff; /* ground: the page, stickers, the letter sheet */
+  --color-mist: #f5f6f8; /* one cool step down: quiet fills */
+  --color-panel: #eceef2; /* two steps down: card and frame shells */
+  --color-ink: #14161b; /* text, sticker borders and hard shadows, the die-cut edge */
+  --color-soft: #4a5060; /* body copy, mono labels */
+  --color-tone: #767e96; /* second voice of a headline, 24px and up only */
+  --color-blue: #26419e; /* the one hue: seal, primary action, ink rules, stars, contact field */
+  --color-line: #dcdfe6; /* hairlines, never text */
+  --color-on-blue: #e4e9ff; /* copy on the blue field */
+  --color-on-blue-2: #c9d2f7; /* second headline voice on the blue field */
+  /* decoration only, never text a reader needs: the floating skill words (three depths) and the dot grid */
+  --color-word-1: #9aa1b2;
+  --color-word-2: #b4bac8;
+  --color-word-3: #cdd1db;
+  --color-dot: #c9ceda;
+  /* the 3D characters' studio light and the light from behind them (src/magic/palette.ts) */
+  --color-light: #ffffff;
+  --color-light-rim: #ffffff;
+
+  --breakpoint-*: initial;
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 90rem;
+  --breakpoint-2xl: 120rem;
+
+  /* Type scale: Young Serif display, Geist body (400 to 600), Geist Mono labels */
+  --text-display: clamp(2.625rem, 1.2rem + 5.6vw, 5rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.025em;
+  --text-h2: clamp(2.25rem, 1.4rem + 3.4vw, 3.875rem);
+  --text-h2--line-height: 1.06;
+  --text-h2--letter-spacing: -0.025em;
+  --text-h3: clamp(1.4375rem, 1.3rem + 0.5vw, 1.6875rem);
+  --text-h3--line-height: 1.12;
+  --text-h3--letter-spacing: -0.02em;
+  --text-lead: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+  --text-lead--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.5;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1.4;
+
+  /* Spacing rhythm: page gutter, section padding, and the gap between a chapter label and its heading */
+  --spacing-gutter: 1rem;
+  --spacing-section: clamp(4.5rem, 2.6rem + 7.6vw, 8.125rem);
+
+  --radius-card: 1.875rem;
+  --radius-inner: 1.5rem;
+
+  /* The sticker shadow: hard, ink, straight down. The only shadow in the system. */
+  --shadow-sticker: 0 4px 0 var(--color-ink);
+  --shadow-sticker-sm: 0 3px 0 var(--color-ink);
+  --shadow-sticker-lg: 0 5px 0 var(--color-ink);
+  --shadow-sheet: 0 6px 0 var(--color-line);
+
+  /* One ease family (expo-out) and one duration ladder */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --duration-hover: 200ms;
+  --duration-menu: 500ms;
+  --duration-reveal: 900ms;
+  --duration-intro: 1400ms;
+}
+
+/*
+ * Dark mode, the "night letter" (owner, 2026-12-07). Light is the default for every visitor, whatever the system
+ * setting: only a visitor's own choice sets data-theme="dark" (src/store/theme.ts; public/theme-init.js applies a
+ * stored choice before the first paint).
+ *
+ * The same tokens, with new values: every rule in this file follows without knowing the theme. A token's name
+ * says its role in the light page, so read "white" as the ground and "ink" as what is drawn on it. The ground
+ * is the light page's ink; mist and panel are steps up from it; ink is near white, so text, sticker borders,
+ * hard shadows and the die-cut edge turn light; the one blue is the same hue, lifted until it reads on the
+ * ground, and what stands on it is the ground colour. Every text and ground pair is WCAG AA (the numbers are in
+ * .bossku/DESIGN.md, "Dark mode"). The few rules that need more than a token are at the end of this file.
+ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-white: #14161b;
+  --color-mist: #1b1e25;
+  --color-panel: #242832;
+  --color-ink: #f1f3f7;
+  --color-soft: #b9c0ce;
+  --color-tone: #8f97ad;
+  --color-blue: #8fa5f2;
+  --color-line: #343946;
+  --color-word-1: #5d6475;
+  --color-word-2: #4a5060;
+  --color-word-3: #3a3f4c;
+  --color-dot: #2c303a;
+  /* a cooler, lower light: white clay under a full studio light would glare on the dark page */
+  --color-light: #c9d0e6;
+  --color-light-rim: #8fa5f2;
+  /* the topic groups' colours, lifted for the dark ground (src/graph/palette.ts CATEGORY_COLOR_DARK: the same values) */
+  --cat-frontend: #4f9fdc;
+  --cat-backend: #6688d8;
+  --cat-ai: #9aa2e8;
+  --cat-iot: #c08d5a;
+  --cat-devops: #93a0b5;
+  --cat-ventures: #d4a240;
+}
+
+:root {
+  /* the one drawn mark: a four-point star */
+  --star: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C12.8 7 17 11.2 24 12 17 12.8 12.8 17 12 24 11.2 17 7 12.8 0 12 7 11.2 11.2 7 12 0Z'/%3E%3C/svg%3E");
+  --pad: 1rem;
+  --header-h: 4.3125rem;
+}
+@media (width >= 44rem) {
+  :root {
+    --pad: 1.5rem;
+  }
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  @media (width >= 44rem) {
+    html {
+      scroll-padding-top: 6rem;
+    }
+  }
+  /*
+   * No scroll-behavior: smooth here. Lenis (src/motion/scroll.ts) is the smooth scrolling, once it runs. With
+   * the CSS rule too, the browser's jump to a hash on load (a deep link, /#skills) was a slow glide that Lenis
+   * ended wherever it had got to when it started, a few pixels down a long page; so was an anchor clicked in
+   * the first second. Until Lenis runs (and where it never does: reduced motion, no JavaScript) a jump is at once.
+   */
+  html.lenis,
+  html.lenis body {
+    height: auto;
+  }
+  .lenis:not(.lenis-autoToggle).lenis-stopped {
+    overflow: clip;
+  }
+  .lenis [data-lenis-prevent] {
+    overscroll-behavior: contain;
+  }
+  /* sections that received focus from an anchor jump: no ring around a whole section */
+  [data-anchor-target]:focus {
+    outline: none;
+  }
+  body {
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-blue);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@layer components {
+  /*
+   * The sticker: one shape rule for every control and tag. A pill with a 2px ink border and a hard ink shadow.
+   * Hover and press change colour only; the box never moves.
+   */
+  .stk,
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.125rem;
+    background: var(--color-white);
+    color: var(--color-ink);
+    border: 2px solid var(--color-ink);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sticker);
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 0.9375rem;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+      background-color var(--duration-hover) var(--ease-out-expo),
+      color var(--duration-hover) var(--ease-out-expo);
+  }
+  a.stk:hover,
+  button.stk:hover,
+  .btn:hover {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+  a.stk:active,
+  button.stk:active,
+  .btn:active {
+    background: var(--color-soft);
+    color: var(--color-white);
+  }
+  .stk:focus-visible,
+  .btn:focus-visible {
+    border-radius: 999px;
+  }
+  /* a sticker shown only on focus (the skip link) keeps no size until then: a 1px box, not 1px by 44px */
+  .stk.sr-only:not(:focus) {
+    min-height: 0;
+  }
+  .stk-blue,
+  .btn-primary {
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+  .stk-ink {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+  a.stk-ink:hover,
+  button.stk-ink:hover {
+    background: var(--color-blue);
+  }
+  .stk-sm {
+    min-height: 2.125rem;
+    padding: 0 0.8125rem;
+    font-size: 0.8125rem;
+    box-shadow: var(--shadow-sticker-sm);
+  }
+  .stk-lg {
+    min-height: 3.25rem;
+    padding: 0 1.5rem;
+    font-size: 1.125rem;
+    box-shadow: var(--shadow-sticker-lg);
+  }
+  .tilt-l3 {
+    rotate: -3deg;
+  }
+  .tilt-r3 {
+    rotate: 3deg;
+  }
+  .tilt-l2 {
+    rotate: -2deg;
+  }
+  .tilt-r2 {
+    rotate: 2deg;
+  }
+  /* a still character render is a die-cut sticker too: ink edge and the same hard shadow */
+  .cut {
+    filter: drop-shadow(2px 0 0 var(--color-ink)) drop-shadow(-2px 0 0 var(--color-ink)) drop-shadow(0 2px 0 var(--color-ink))
+      drop-shadow(0 -2px 0 var(--color-ink)) drop-shadow(0 5px 0 var(--color-ink));
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 1.02;
+  }
+  /* the second voice of a headline; large type only (tone is 4.04 on white) */
+  .display i,
+  .voice-2 {
+    font-style: normal;
+    color: var(--color-tone);
+  }
+  .mono,
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: var(--text-xs);
+    line-height: 1.4;
+    letter-spacing: 0;
+    color: var(--color-soft);
+  }
+  .star {
+    display: inline-block;
+    width: 0.75rem;
+    height: 0.75rem;
+    flex: none;
+    background: var(--color-blue);
+    -webkit-mask: var(--star) center / contain no-repeat;
+    mask: var(--star) center / contain no-repeat;
+  }
+  .star-faint {
+    background: var(--color-word-2);
+  }
+  /* our own seal: his initials in blue wax */
+  .seal {
+    display: inline-grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 48% 52% 50% 50% / 52% 48% 53% 47%;
+    background: var(--color-blue);
+    color: var(--color-white);
+    border: 2px solid var(--color-ink);
+    box-shadow:
+      inset 0 0 0 4px var(--color-blue),
+      inset 0 0 0 5.5px rgb(from var(--color-white) r g b / 0.6),
+      var(--shadow-sticker);
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+  .seal-lg {
+    width: 5.75rem;
+    height: 5.75rem;
+    font-size: 2.125rem;
+    rotate: 9deg;
+    box-shadow:
+      inset 0 0 0 6px var(--color-blue),
+      inset 0 0 0 8px rgb(from var(--color-white) r g b / 0.6),
+      var(--shadow-sticker-lg);
+  }
+  /* chapter label: the sticker with its roman numeral, and the plain word beside it */
+  .chaprow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.625rem 0.875rem;
+  }
+  .chap {
+    gap: 0.625rem;
+  }
+  .chap b {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--color-blue);
+  }
+  .plain {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.75rem;
+    line-height: 1.3;
+    color: var(--color-soft);
+  }
+  /* inline text links keep an underline at rest */
+  .link {
+    color: var(--color-blue);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: color var(--duration-hover) var(--ease-out-expo);
+  }
+  .link:hover {
+    color: var(--color-ink);
+  }
+  /* a perch: the box Frosty rests in ([data-stage], read by the magic layer). Decoration only. */
+  .stage {
+    position: relative;
+    pointer-events: none;
+  }
+  /* the rest: an invisible box the magic layer puts on a free spot when no perch is in view (ScrollDirector) */
+  .rest-ledge {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .perch-still {
+    position: absolute;
+    left: 50%;
+    bottom: 5%;
+    height: 84%;
+    width: auto;
+    max-width: none;
+    translate: -50% 0;
+  }
+
+  /* ---------------------------------------------------------------- header: four stickers, no menu */
+  /*
+   * The seal, the speaker button, the dark mode button and "Start a project" (owner, 2026-12-07: there is no
+   * section navigation, on any width). On phones it is a solid bar with a hairline; from tablets up the
+   * stickers float and the bar shows once the page has scrolled.
+   */
+  .hd {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5625rem var(--pad) 0.8125rem;
+    background: var(--color-white);
+    border-bottom: 1px solid var(--color-line);
+  }
+  /* the seal and, beside it, the two round buttons */
+  .hd-start {
+    justify-self: start;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  /*
+   * The speaker button (SoundToggle.tsx) and the dark mode button (ThemeToggle.tsx, .thm; owner, 2026-12-07):
+   * round stickers, 44px, the same box on and off. Hover changes colour only.
+   */
+  .snd,
+  .thm {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    background: var(--color-white);
+    color: var(--color-ink);
+    border: 2px solid var(--color-ink);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sticker-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-hover) var(--ease-out-expo),
+      color var(--duration-hover) var(--ease-out-expo);
+  }
+  .snd:hover,
+  .thm:hover {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+  .snd:active,
+  .thm:active {
+    background: var(--color-soft);
+    color: var(--color-white);
+  }
+  .snd-icon {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .hd-logo {
+    rotate: -6deg;
+    border-radius: 999px;
+    text-decoration: none;
+  }
+  .hd .seal {
+    width: 2.875rem;
+    height: 2.875rem;
+    font-size: 1.0625rem;
+  }
+  /* on a phone its words are a little smaller, so the four stickers fit a 320px bar; still 44px tall */
+  .hd-cta {
+    justify-self: end;
+    /* the tilted corner stays inside the page gutter */
+    margin-inline-end: 2px;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+  @media (width >= 44rem) {
+    /* from tablets up the header floats: the stickers over the page */
+    :root {
+      --header-h: 5.375rem;
+    }
+    /* its box is the whole bar (--header-h tall, edge to edge); the stickers stand where they always did */
+    .hd {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      gap: 0.875rem;
+      padding: 1.125rem var(--pad) 0.75rem;
+      background: none;
+      border: 0;
+      pointer-events: none;
+      transition:
+        background-color var(--duration-hover) var(--ease-out-expo),
+        box-shadow var(--duration-hover) var(--ease-out-expo);
+    }
+    .hd > *,
+    .hd-start > * {
+      pointer-events: auto;
+    }
+    /* (the gaps between the seal and the buttons are not a part of the header: clicks pass through to the page) */
+    .hd > .hd-start {
+      gap: 0.625rem;
+      pointer-events: none;
+    }
+    /* past the very top (SiteHeader sets data-scrolled) the bar is solid with a hairline, like the phone bar,
+       so nothing on the page shows through the gaps between the stickers. The box does not change. */
+    .hd[data-scrolled] {
+      background: var(--color-white);
+      box-shadow: 0 1px 0 var(--color-line);
+      pointer-events: auto;
+    }
+    .hd .seal {
+      width: 3.5rem;
+      height: 3.5rem;
+      font-size: 1.25rem;
+    }
+    .hd-cta {
+      padding: 0 1.125rem;
+      font-size: 0.9375rem;
+    }
+  }
+  /* pages without the hero (a knowledge topic, the 404) start below the floating header */
+  .page-top {
+    padding-top: 2.5rem;
+  }
+  @media (width >= 44rem) {
+    .page-top {
+      padding-top: 8.5rem;
+    }
+  }
+
+  /* ---------------------------------------------------------------- hero */
+  .hero {
+    position: relative;
+    padding: 1.875rem var(--pad) 0;
+    text-align: center;
+    overflow: hidden;
+  }
+  .hero-title {
+    font-size: var(--text-display);
+  }
+  .hero-title > span,
+  .hero-title > i {
+    display: block;
+  }
+  .hero-sub {
+    margin-top: 0.75rem;
+    color: var(--color-soft);
+  }
+  .hero-acts {
+    margin-top: 1.125rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+    justify-content: center;
+  }
+  .hero-stage {
+    position: relative;
+    width: 73.75rem;
+    max-width: 100%;
+    height: 31.5rem;
+    margin: 1.125rem auto 0;
+  }
+  /* the cast: the wizard, the label beside him and Frosty's perch on the label. One box, placed as a group. */
+  .hero-cast {
+    position: absolute;
+    left: 50%;
+    bottom: 8.125rem;
+    width: min(100%, 23.75rem);
+    translate: -50% 0;
+  }
+  .hero-wizard {
+    position: relative;
+    width: min(12.25rem, calc(100% - 11.75rem));
+    aspect-ratio: 508 / 931;
+  }
+  .hero-wizard img {
+    width: 100%;
+    height: 100%;
+  }
+  .hero-hi {
+    position: absolute;
+    right: 0;
+    top: 39%;
+    min-height: 2.375rem;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+  }
+  .hero-perch {
+    position: absolute;
+    right: 1.75rem;
+    top: calc(39% - 6.875rem);
+    width: 8.5rem;
+    height: 7.25rem;
+  }
+  .hero-facts {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 1.375rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem 1rem;
+    text-align: left;
+  }
+  .hero-facts > div:last-child {
+    grid-column: 1 / -1;
+  }
+  .hero-facts dt {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-size: 0.6875rem;
+    line-height: 1.3;
+    color: var(--color-soft);
+  }
+  .hero-facts dd {
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+  }
+  /*
+   * a mark (src/components/Logo.tsx): the text colour of whatever holds it, unless its path carries a colour of
+   * its own (a brand colour in the hero stack and on the topic tiles; an SVG attribute on the path wins over
+   * this inherited fill)
+   */
+  .logo {
+    display: block;
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
+  }
+  /* a line icon (Lucide's drawing rules): a 2 px round stroke, no fill */
+  .logo-line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  /*
+   * a tile of the Knowledge section (a topic, or a skill without a topic page): a sticker with its mark and its
+   * name. On a link, hover changes the text colour only, never the ground: the marks keep their own colours and
+   * stay readable on white.
+   */
+  .topic-tile {
+    justify-content: flex-start;
+    padding: 0 0.875rem 0 0.625rem;
+    font-size: 0.875rem;
+    box-shadow: var(--shadow-sticker-sm);
+  }
+  a.topic-tile:hover,
+  a.topic-tile:active {
+    background: var(--color-white);
+    color: var(--color-blue);
+  }
+  /* a skill without a topic page: the same tile, but not a link, so nothing about it answers the pointer */
+  span.topic-tile {
+    cursor: default;
+  }
+  /*
+   * The potion at the head of each topic group (src/components/Potion.tsx; owner, 2026-12-07): a sticker drawn
+   * as an SVG. Glass with a 2px ink outline that keeps its width at any size, a hard ink shadow (the same glass,
+   * lower), the liquid in the group's colour (an SVG attribute), a cork. The group's name is the label beside
+   * it: a sticker, in the display serif. The stars belong to the pop-out (src/motion/potions.ts) and show at no
+   * other time; once a group has popped, its potion stands open, without the cork. Decoration only.
+   */
+  .potion-head {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.875rem;
+  }
+  .potion {
+    flex: none;
+    width: 3.5rem;
+    height: 5.25rem;
+    overflow: visible;
+  }
+  .potion-glass,
+  .potion-line,
+  .potion-lip,
+  .potion-stopper {
+    stroke: var(--color-ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .potion-ink {
+    fill: var(--color-ink);
+  }
+  .potion-glass,
+  .potion-lip,
+  .potion-bubble {
+    fill: var(--color-white);
+  }
+  .potion-line {
+    fill: none;
+  }
+  .potion-stopper {
+    fill: var(--color-panel);
+  }
+  .potion-shine {
+    fill: none;
+    stroke: var(--color-white);
+    stroke-width: 2;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+  }
+  .potion-puff {
+    display: none;
+    fill: var(--color-blue);
+  }
+  [data-potion='bursting'] .potion-puff {
+    display: inline;
+  }
+  [data-potion='open'] .potion-cork {
+    opacity: 0;
+  }
+  /*
+   * The pop itself is played here, not by a script: the cork flies off and the five stars rise and fade, once,
+   * while the group is marked bursting (0.76s in all; the tiles are moved by src/motion/potions.ts). Each part
+   * turns and grows around its own middle. Groups that pop together start a little apart (data-potion-row).
+   * Nothing is written on the SVG at run time, so nothing is left on it afterwards.
+   */
+  .potion-cork,
+  .potion-puff {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  [data-potion-row='1'] {
+    --potion-row: 0.12s;
+  }
+  [data-potion-row='2'] {
+    --potion-row: 0.24s;
+  }
+  .potion-puff-0 {
+    --i: 0;
+    --dx: 0px;
+    --dy: -9px;
+  }
+  .potion-puff-1 {
+    --i: 1;
+    --dx: -9px;
+    --dy: -6px;
+  }
+  .potion-puff-2 {
+    --i: 2;
+    --dx: 9px;
+    --dy: -7px;
+  }
+  .potion-puff-3 {
+    --i: 3;
+    --dx: -5px;
+    --dy: -12px;
+  }
+  .potion-puff-4 {
+    --i: 4;
+    --dx: 6px;
+    --dy: -13px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-potion='bursting'] .potion-cork {
+      animation: potion-cork 0.34s cubic-bezier(0.25, 0.46, 0.45, 0.94) var(--potion-row, 0s) both;
+    }
+    [data-potion='bursting'] .potion-puff {
+      animation: potion-puff 0.6s linear calc(var(--potion-row, 0s) + 0.04s + var(--i, 0) * 0.03s) both;
+    }
+  }
+  @keyframes potion-cork {
+    to {
+      translate: 8px -15px;
+      rotate: 32deg;
+      opacity: 0;
+    }
+  }
+  @keyframes potion-puff {
+    0% {
+      translate: 0 4px;
+      scale: 0.3;
+      opacity: 0;
+    }
+    25% {
+      opacity: 1;
+    }
+    55% {
+      translate: var(--dx, 0) var(--dy, -9px);
+      scale: 1;
+      opacity: 1;
+    }
+    100% {
+      translate: var(--dx, 0) calc(var(--dy, -9px) - 7px);
+      scale: 1;
+      opacity: 0;
+    }
+  }
+  /*
+   * The potion is a button (owner, 2026-12-07): a click or Enter plays its pop again. Hover and focus change a
+   * colour only (the lip and the cork turn blue); the box never moves.
+   */
+  .potion-btn {
+    flex: none;
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .potion-btn .potion-lip,
+  .potion-btn .potion-stopper {
+    transition: fill var(--duration-hover) var(--ease-out-expo);
+  }
+  .potion-btn:hover .potion-lip,
+  .potion-btn:hover .potion-stopper,
+  .potion-btn:focus-visible .potion-lip,
+  .potion-btn:focus-visible .potion-stopper {
+    fill: var(--color-blue);
+  }
+  .potion-btn .potion {
+    display: block;
+  }
+  /* a group whose potion has not popped yet (set by the pop-out alone: never without motion or JavaScript) */
+  [data-potion='corked'] .topic-tile {
+    opacity: 0;
+  }
+  .potion-label {
+    min-height: 2.5rem;
+    font-size: 1.125rem;
+  }
+  @media (width < 48rem) {
+    .potion-head {
+      gap: 0.75rem;
+    }
+    .potion {
+      width: 2.75rem;
+      height: 4.125rem;
+    }
+    .potion-label {
+      min-height: 2.25rem;
+      font-size: 1rem;
+    }
+  }
+  /*
+   * The chat button is fixed in the bottom right corner (3.5rem wide, 1rem or 1.5rem from the edge). A topic
+   * list that reaches the right edge of the page (the one column of a phone, the right column of two) ends 4rem
+   * early, so no tile passes under the button as the page scrolls. From three columns the page's own margin
+   * keeps the tiles clear of it.
+   */
+  @media (width < 48rem) {
+    .topic-list {
+      padding-inline-end: 4rem;
+    }
+  }
+  @media (width >= 48rem) and (width < 64rem) {
+    section:nth-child(even) > .topic-list {
+      padding-inline-end: 4rem;
+    }
+  }
+  /*
+   * The hint beside the chat button ("Talk with my AI"): a small sticker that shows in the hero and folds into
+   * the round button once the visitor has scrolled past the hero (ChatWidget.tsx sets data-folded; owner,
+   * 2026-12-07). The fold changes widths and colours only: the sticker closes toward the button while its text
+   * stays where it is (it is set against the button's side) and its ink goes clear. Nothing slides and nothing
+   * fades as a block. Folded it is hidden too, so it takes no focus and has no name for assistive technology.
+   * Under reduced motion there is no transition at all: it is there, or it is not.
+   */
+  .chat-hint {
+    justify-content: flex-end;
+    overflow: hidden;
+    max-width: 11rem;
+    margin-inline-end: 0.75rem;
+    padding: 0.5rem 1rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 999px;
+    background-color: var(--color-white);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-sticker-sm);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .chat-hint[data-folded] {
+    visibility: hidden;
+    max-width: 0;
+    margin-inline-end: 0;
+    padding-inline: 0;
+    border-inline-width: 0;
+    border-color: transparent;
+    background-color: transparent;
+    color: transparent;
+    box-shadow: 0 3px 0 transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .chat-hint {
+      transition:
+        max-width var(--duration-hover) var(--ease-out-expo),
+        margin-inline-end var(--duration-hover) var(--ease-out-expo),
+        padding-inline var(--duration-hover) var(--ease-out-expo),
+        border-inline-width var(--duration-hover) var(--ease-out-expo),
+        border-color var(--duration-hover) var(--ease-out-expo),
+        background-color var(--duration-hover) var(--ease-out-expo),
+        color var(--duration-hover) var(--ease-out-expo),
+        box-shadow var(--duration-hover) var(--ease-out-expo),
+        visibility 0s;
+    }
+    /* (it stays visible until it has closed, then it is hidden) */
+    .chat-hint[data-folded] {
+      transition-delay: 0s, 0s, 0s, 0s, 0s, 0s, 0s, 0s, var(--duration-hover);
+    }
+  }
+  .topic-mark {
+    flex: none;
+    font-size: 1.25rem;
+    line-height: 1;
+  }
+  .monogram {
+    position: relative;
+    display: block;
+  }
+  .monogram::after {
+    content: attr(data-letters);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--color-white);
+    font-family: var(--font-display);
+    font-size: 0.5em;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  /*
+   * the stack floats around the wizard as logos in their brand colours (owner, 2026-12-07), in three depths:
+   * only the size and a light softness say how far one is. No grey wash and no fading: every one keeps its
+   * full colour. Decoration only (the names are in the hero's hidden line). The font size is the logo's size:
+   * 1.3 times the first sizes at every depth (owner, 2026-12-07), so 31, 29 and 34 px on a phone.
+   */
+  .hero-tok {
+    position: absolute;
+    display: none;
+    font-size: 1.95rem;
+    line-height: 1;
+  }
+  .hero-tok-mid {
+    filter: blur(0.3px);
+    font-size: 1.7875rem;
+  }
+  .hero-tok-far {
+    filter: blur(0.7px);
+    font-size: 2.1125rem;
+  }
+  .hero-stage > .star {
+    position: absolute;
+    display: none;
+  }
+  .hero-tok.keep,
+  .hero-stage > .star.keep {
+    display: block;
+  }
+  /*
+   * Where each floating word and star stands (% of the stage), and how far that is from the wizard (--gx, --gy:
+   * the intro gathers them there). In the stylesheet, not inline: the site's CSP allows no inline styles.
+   * The order is the WORDS and STARS lists in src/sections/Hero.tsx.
+   */
+  .tok-1 {
+    left: 3%;
+    top: 9%;
+    --gx: 47;
+    --gy: 46;
+  }
+  .tok-2 {
+    left: 11%;
+    top: 78%;
+    --gx: 39;
+    --gy: -23;
+  }
+  .tok-3 {
+    left: 24%;
+    top: 16%;
+    --gx: 26;
+    --gy: 39;
+  }
+  .tok-4 {
+    left: 14%;
+    top: 1%;
+    --gx: 36;
+    --gy: 54;
+  }
+  .tok-5 {
+    left: 27%;
+    top: 88%;
+    --gx: 23;
+    --gy: -33;
+  }
+  .tok-6 {
+    /* beside the Role line of the facts, clear of their text (a logo is taller than the word it replaced) */
+    left: 30%;
+    top: 30%;
+    --gx: 20;
+    --gy: 25;
+  }
+  /* (7, 8 and 10 moved a little on 2026-12-07, when the logos grew 1.3 times: 7 and 8 stand clear of Frosty at
+     1024px, and 10 no longer touches 12) */
+  .tok-7 {
+    left: 88%;
+    top: 2%;
+    --gx: -38;
+    --gy: 53;
+  }
+  .tok-8 {
+    left: 89%;
+    top: 27%;
+    --gx: -39;
+    --gy: 28;
+  }
+  .tok-9 {
+    left: 90%;
+    top: 58%;
+    --gx: -40;
+    --gy: -3;
+  }
+  .tok-10 {
+    left: 75%;
+    top: 77%;
+    --gx: -25;
+    --gy: -22;
+  }
+  .tok-11 {
+    left: 66%;
+    top: 90%;
+    --gx: -16;
+    --gy: -35;
+  }
+  .tok-12 {
+    left: 78%;
+    top: 62%;
+    --gx: -28;
+    --gy: -7;
+  }
+  .hero-star-1 {
+    left: 39%;
+    top: 8%;
+    --gx: 11;
+    --gy: 47;
+    width: 14px;
+    height: 14px;
+  }
+  .hero-star-2 {
+    left: 7%;
+    top: 50%;
+    --gx: 43;
+    --gy: 5;
+    width: 9px;
+    height: 9px;
+  }
+  .hero-star-3 {
+    left: 88%;
+    top: 84%;
+    --gx: -38;
+    --gy: -29;
+    width: 11px;
+    height: 11px;
+  }
+  @media (width < 22.5rem) {
+    .hero-hi {
+      min-height: 2.125rem;
+      padding: 0 0.5625rem;
+      font-size: 0.75rem;
+    }
+    .hero-wizard {
+      width: calc(100% - 10.75rem);
+    }
+  }
+  @media (width >= 44rem) {
+    .hero {
+      padding-top: 7.375rem;
+    }
+    .hero-sub {
+      margin-top: 1.125rem;
+      font-size: 1.125rem;
+    }
+    .hero-acts {
+      margin-top: 1.625rem;
+      gap: 0.875rem;
+    }
+  }
+  @media (width >= 64rem) {
+    .hero {
+      min-height: 56.25rem;
+    }
+    .hero-stage {
+      height: 29.375rem;
+      margin-top: 1.875rem;
+    }
+    .hero-cast {
+      bottom: 0.375rem;
+      width: 15.625rem;
+    }
+    .hero-wizard {
+      width: 100%;
+    }
+    .hero-hi {
+      right: auto;
+      left: calc(100% + 0.8125rem);
+      top: 41.5%;
+      min-height: 2.75rem;
+      padding: 0 1.125rem;
+      font-size: 0.9375rem;
+    }
+    .hero-perch {
+      right: auto;
+      left: calc(100% + 2.25rem);
+      top: calc(41.5% - 10.5rem);
+      width: 12.25rem;
+      height: 10.75rem;
+    }
+    .hero-facts {
+      left: max(0px, calc(50% - 27.5rem));
+      right: auto;
+      top: 9.375rem;
+      bottom: auto;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+    .hero-facts > div:last-child {
+      grid-column: auto;
+    }
+    .hero-tok,
+    .hero-stage > .star {
+      display: block;
+    }
+    /* 44, 39 and 52 px (34, 30 and 40 until 2026-12-07) */
+    .hero-tok {
+      font-size: 2.75rem;
+    }
+    .hero-tok-mid {
+      font-size: 2.4375rem;
+    }
+    .hero-tok-far {
+      font-size: 3.25rem;
+    }
+  }
+
+  /* ---------------------------------------------------------------- about: the admission letter */
+  .about {
+    padding: var(--spacing-section) var(--pad);
+    text-align: center;
+  }
+  .about .chaprow {
+    justify-content: center;
+  }
+  .about-top {
+    position: relative;
+  }
+  /* Frosty's second perch in About: on the chapter label's top edge, in the section's own top padding */
+  .label-perch {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% - 0.25rem);
+    width: 6rem;
+    height: 4.5rem;
+    translate: calc(-50% - 0.5rem) 0;
+  }
+  .letter {
+    position: relative;
+    max-width: 73.75rem;
+    margin: 1.375rem auto 0;
+    padding: 1.25rem 1.125rem 2.125rem;
+    background: var(--color-white);
+    border: 1px solid var(--color-line);
+    box-shadow: var(--shadow-sheet);
+  }
+  /* the letterhead closes on a blue ink rule */
+  .letter-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 1rem;
+    margin-bottom: 1.875rem;
+    border-bottom: 2px solid var(--color-blue);
+  }
+  .letter-head span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  /* under 24px the lighter tone is too weak for text, so the line takes the body colour */
+  .letter-now {
+    font-size: 1.3125rem;
+    color: var(--color-soft);
+    text-wrap: balance;
+  }
+  .letter-now .stk {
+    min-height: 2.25rem;
+    padding: 0 0.75rem;
+    margin: 0 0.25rem;
+    font-size: 1rem;
+    vertical-align: 2px;
+  }
+  .letter-say {
+    margin: 1rem auto 0;
+    max-width: 63.75rem;
+    font-size: clamp(2.0625rem, 1.2rem + 3.6vw, 3.875rem);
+    line-height: 1.22;
+  }
+  /* a highlighted word: a sticker inside the sentence */
+  .pill {
+    display: inline-block;
+    padding: 0 0.34em 0.06em;
+    border: 2px solid var(--color-ink);
+    border-radius: 999px;
+    box-shadow: var(--shadow-sticker-sm);
+    line-height: 1.12;
+  }
+  .pill-blue {
+    background: var(--color-blue);
+    color: var(--color-white);
+    rotate: -2deg;
+  }
+  .pill-ink {
+    background: var(--color-ink);
+    color: var(--color-white);
+    rotate: 2deg;
+  }
+  .pill-white {
+    background: var(--color-white);
+    rotate: -1.5deg;
+  }
+  .letter-cols {
+    margin: 2.5rem auto 0;
+    max-width: 58.75rem;
+    display: grid;
+    gap: 1rem;
+    text-align: left;
+  }
+  .letter-lead {
+    font-size: 1.1875rem;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+  }
+  .letter-body {
+    font-size: 1.0625rem;
+    color: var(--color-soft);
+  }
+  .letter-sign {
+    margin: 2.5rem auto 0;
+    max-width: 58.75rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    text-align: left;
+  }
+  .letter-name {
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    line-height: 1;
+    letter-spacing: -0.02em;
+  }
+  .letter-role {
+    margin-top: 0.5rem;
+    color: var(--color-soft);
+  }
+  .letter-sign .seal-lg {
+    width: 4.375rem;
+    height: 4.375rem;
+    font-size: 1.625rem;
+  }
+  .rules {
+    margin: 6.875rem auto 0;
+    max-width: 58.75rem;
+    display: grid;
+    gap: 1.875rem;
+    align-items: end;
+    text-align: left;
+  }
+  .motto {
+    position: relative;
+  }
+  .motto .stk {
+    min-height: 0;
+    /* the tilted corners stay inside the column */
+    margin-inline: 2px;
+    padding: 1.25rem 1.625rem;
+    border-radius: 1.75rem;
+    white-space: normal;
+    font-size: 1.4375rem;
+    line-height: 1.08;
+    letter-spacing: -0.03em;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  .motto-perch {
+    position: absolute;
+    right: 0.5rem;
+    bottom: calc(100% - 0.625rem);
+    width: 8.5rem;
+    height: 7.25rem;
+  }
+  .rules-list li {
+    display: grid;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.8125rem 0;
+    border-top: 1px solid var(--color-line);
+  }
+  .rules-list li:last-child {
+    border-bottom: 1px solid var(--color-line);
+  }
+  .rules-list p {
+    color: var(--color-soft);
+  }
+  .rules-list .stk {
+    justify-self: start;
+  }
+  /* the facts a recruiter looks for: quiet rows under the rules */
+  .glance {
+    margin: 2.5rem auto 0;
+    max-width: 58.75rem;
+    text-align: left;
+  }
+  /* ---- footer: the contact channels as round logo stickers, and the replay button beside them */
+  .foot-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1.25rem 1.75rem;
+    margin-top: 4rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--color-line);
+  }
+  .foot-links {
+    display: flex;
+    gap: 0.875rem;
+  }
+  .foot-link {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 50%;
+    background: var(--color-white);
+    box-shadow: var(--shadow-sticker);
+    color: var(--color-ink);
+    font-size: 1.375rem;
+    transition:
+      background-color 150ms ease,
+      color 150ms ease;
+  }
+  .foot-link:focus-visible {
+    border-radius: 50%;
+  }
+  .foot-link:hover {
+    background: var(--color-blue);
+    color: var(--color-white);
+  }
+  /* ---- languages: the three tongues, one card each, sheets like the letter */
+  .tongues {
+    padding: 0 var(--pad) var(--spacing-section);
+    text-align: center;
+  }
+  .tongues .chaprow {
+    justify-content: center;
+  }
+  .tongues-title {
+    margin-top: 1.125rem;
+    font-size: 2.125rem;
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+  }
+  .tongues-list {
+    display: grid;
+    gap: 1.5rem;
+    max-width: 73.75rem;
+    /* room above the cards for Frosty's perch on the first one */
+    margin: 5.5rem auto 0;
+  }
+  .tongue {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 1.125rem;
+    padding: 2.25rem 1.125rem 2rem;
+    background: var(--color-white);
+    border: 1px solid var(--color-line);
+    box-shadow: var(--shadow-sheet);
+  }
+  .tongue-hello {
+    font-size: 2.75rem;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--color-blue);
+  }
+  /* Young Serif and Geist have no Chinese glyphs: this greeting is set in the system's own Chinese face */
+  .tongue-hello:lang(zh-Hans) {
+    font-family: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', 'Noto Sans SC', 'Source Han Sans SC', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .tongue-perch {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% - 0.375rem);
+    width: 7rem;
+    height: 5.25rem;
+    translate: -50% 0;
+  }
+  @media (width >= 44rem) {
+    .tongues-title {
+      font-size: 3.5rem;
+    }
+    .tongues-list {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.75rem;
+      margin-top: 7.5rem;
+    }
+    .tongue {
+      padding: 3.25rem 1.5rem 2.75rem;
+    }
+    .tongue-hello {
+      font-size: 3.5rem;
+    }
+    .tongue-perch {
+      width: 8.5rem;
+      height: 7rem;
+    }
+  }
+  .glance > div {
+    display: grid;
+    gap: 0.25rem 1.125rem;
+    padding: 0.8125rem 0;
+    border-top: 1px solid var(--color-line);
+  }
+  .glance > div:last-child {
+    border-bottom: 1px solid var(--color-line);
+  }
+  .glance dt {
+    padding-top: 0.25rem;
+  }
+  @media (width >= 44rem) {
+    .letter {
+      margin-top: 1.625rem;
+      padding: 2.125rem 4rem 4rem;
+    }
+    .letter-head {
+      padding-bottom: 1.375rem;
+      margin-bottom: 3.375rem;
+    }
+    .letter-now {
+      font-size: 2.25rem;
+      color: var(--color-tone);
+    }
+    .letter-now .stk {
+      min-height: 3rem;
+      padding: 0 1.125rem;
+      font-size: 1.5rem;
+      vertical-align: 6px;
+    }
+    .letter-say {
+      margin-top: 1.375rem;
+    }
+    .pill {
+      box-shadow: var(--shadow-sticker);
+    }
+    .letter-cols {
+      margin-top: 4.625rem;
+      grid-template-columns: 1fr 1fr;
+      gap: 3.5rem;
+    }
+    .letter-lead {
+      font-size: 1.3125rem;
+    }
+    .letter-sign {
+      margin-top: 4rem;
+    }
+    .letter-name {
+      font-size: 2.125rem;
+    }
+    .letter-sign .seal-lg {
+      width: 5.75rem;
+      height: 5.75rem;
+      font-size: 2.125rem;
+    }
+    /* tablets share the row evenly; the fixed motto column starts where there is room for it */
+    .rules {
+      margin-top: 7.5rem;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+      gap: 2rem;
+    }
+    .motto .stk {
+      font-size: 1.6875rem;
+    }
+    .motto-perch {
+      right: 0;
+      bottom: calc(100% - 0.75rem);
+      width: 11rem;
+      height: 9.5rem;
+    }
+    .rules-list li {
+      grid-template-columns: 10.625rem 1fr;
+      gap: 1.125rem;
+    }
+    .glance > div {
+      grid-template-columns: 10.625rem 1fr;
+    }
+  }
+  @media (width >= 64rem) {
+    .rules {
+      grid-template-columns: 25rem 1fr;
+      gap: 3.5rem;
+    }
+    /* the desktop section padding has room for a bigger Frosty above the label, clear of the header */
+    .label-perch {
+      bottom: calc(100% - 0.375rem);
+      width: 7.5rem;
+      height: 6.25rem;
+    }
+  }
+}
+
+@utility wrap {
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
+  @media (width >= 90rem) {
+    padding-inline: 2.5rem;
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    translate: 0 0.45em;
+  }
+}
+@keyframes hero-settle {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/*
+ * Persistent WebGL canvas and the Knowledge Universe (src/three/README.md has the layering contract).
+ * Canvas z-20: above page content, under the graph shell (z-22), the chat button (z-30) and the header (z-40).
+ */
+.persistent-canvas {
+  z-index: 20;
+}
+
+/*
+ * The magic layer (src/magic/). First-visit intro: a white layer z-60 that carries the skill words and the label
+ * Frosty lands on; the canvas rises to z-61 (the wizard and Frosty are drawn on it); the controls sit above at
+ * z-62. Everything else (header z-40, chat z-30) stays underneath. When it leaves, the white fades and the hero
+ * underneath is already in the same place, so nothing jumps.
+ */
+html.magic-intro {
+  overflow: hidden;
+}
+html.magic-intro .persistent-canvas {
+  z-index: 61;
+}
+.magic-intro-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  background: var(--color-white);
+  transition: opacity var(--duration-menu) var(--ease-out-expo);
+}
+.magic-intro-ui {
+  position: fixed;
+  inset: 0;
+  z-index: 62;
+  transition: opacity var(--duration-hover) var(--ease-out-expo);
+}
+.magic-intro-ui:focus {
+  outline: none;
+}
+html.magic-intro-leaving .magic-intro-bg,
+html.magic-intro-leaving .magic-intro-ui {
+  opacity: 0;
+  pointer-events: none;
+}
+/*
+ * The intro stands on the hero's own boxes (src/magic/IntroOverlay.tsx places them): a copy of the hero stage with
+ * its floating words in the white layer, and a copy of the cast (the wizard's box and his label) in the controls.
+ * --lift raises both so the wizard fits a short window; it returns to 0 as the layer leaves.
+ */
+.magic-stage-copy,
+.magic-cast {
+  position: fixed;
+  margin: 0;
+  max-width: none;
+  bottom: auto;
+  translate: 0 var(--lift, 0px);
+  transition: translate var(--duration-reveal) var(--ease-out-expo);
+}
+.magic-stage-copy {
+  container-type: size;
+}
+/*
+ * the words wait gathered around the wizard, a little smaller; on the cast they drift out to where the hero's
+ * words stand and grow to full size. Never faint: the logos keep their full colour before the cast too (owner's
+ * floor: 0.85 opacity), so the waiting state is said with size only.
+ */
+.magic-stage-copy [data-hero-word] {
+  translate: calc(var(--gx) * 0.45cqw) calc(var(--gy) * 0.45cqh);
+  scale: 0.78;
+  transition:
+    translate var(--duration-intro) var(--ease-out-expo),
+    scale var(--duration-reveal) var(--ease-out-expo);
+}
+.magic-stage-copy [data-hero-word]:nth-child(3n + 2) {
+  transition-delay: 70ms;
+}
+.magic-stage-copy [data-hero-word]:nth-child(3n) {
+  transition-delay: 140ms;
+}
+.magic-intro-bg.is-cast [data-hero-word] {
+  translate: 0 0;
+  scale: 1;
+}
+/* the wizard's button: an invisible box over the wizard (the canvas draws him) */
+.magic-wizard {
+  display: block;
+  border-radius: 2rem;
+  background: transparent;
+  cursor: pointer;
+}
+.magic-wizard:disabled {
+  cursor: default;
+}
+.magic-wizard:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 6px;
+}
+.magic-cast .hero-hi {
+  pointer-events: none;
+}
+.magic-skip {
+  position: absolute;
+  top: max(1.125rem, env(safe-area-inset-top));
+  right: max(var(--pad), env(safe-area-inset-right));
+  cursor: pointer;
+}
+/* as the white layer leaves, the hero sets: the name first, then the copy, the header last */
+@media (prefers-reduced-motion: no-preference) {
+  html.magic-intro-leaving [data-hero-line] {
+    animation: hero-rise var(--duration-reveal) var(--ease-out-expo) backwards;
+  }
+  html.magic-intro-leaving i[data-hero-line] {
+    animation-delay: 90ms;
+  }
+  html.magic-intro-leaving [data-hero-settle] {
+    animation: hero-settle var(--duration-reveal) var(--ease-out-expo) 260ms backwards;
+  }
+  html.magic-intro-leaving .hd > * {
+    animation: hero-settle var(--duration-reveal) var(--ease-out-expo) 520ms backwards;
+  }
+}
+/* the still renders give way to the live characters */
+.hero-wizard img,
+[data-stage] > img {
+  transition: opacity var(--duration-hover) var(--ease-out-expo);
+}
+html.magic-wizard .hero-wizard img,
+html.magic-live [data-stage] > img {
+  opacity: 0;
+}
+/* "Pet Frosty": follows the dragon (transform set per frame), subtle until focused or hovered */
+.pet-frosty {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 21;
+  min-height: 2rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  opacity: 0;
+  transition: opacity var(--duration-hover) var(--ease-out-expo);
+}
+.pet-frosty:hover,
+.pet-frosty:focus-visible {
+  opacity: 1;
+}
+.pet-frosty:focus-visible {
+  outline: 2px solid var(--color-blue);
+  outline-offset: 2px;
+}
+
+@layer components {
+  /* the keyboard focus ring is drawn on the fade, the layer on top: on the viewport itself the fade's white edges hide it */
+  .graph-viewport:focus-visible > .graph-fade {
+    box-shadow: inset 0 0 0 2px var(--color-blue);
+  }
+  /* the stage has no frame: the graph and its labels fade into the page's white at all four edges */
+  .graph-fade {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(to right, var(--color-white), transparent 9%, transparent 91%, var(--color-white)),
+      linear-gradient(to bottom, var(--color-white), transparent 8%, transparent 92%, var(--color-white));
+  }
+  .graph-label {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: inline-flex;
+    height: 1.5rem;
+    align-items: center;
+    gap: 0.375rem;
+    white-space: nowrap;
+    border-radius: 999px;
+    background: var(--color-white);
+    padding-inline: 0.5rem 0.625rem;
+    font-size: 0.8125rem;
+    line-height: 1;
+    font-weight: 500;
+    color: var(--color-ink);
+    box-shadow: 0 0 0 1px var(--color-line);
+    pointer-events: auto;
+    cursor: pointer;
+    will-change: transform;
+  }
+  .graph-label[data-state='hover'] {
+    box-shadow: 0 0 0 1.5px var(--color-blue);
+  }
+  .graph-label[data-state='selected'] {
+    background: var(--color-ink);
+    color: var(--color-white);
+    box-shadow: none;
+  }
+  .graph-label-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--dot, var(--color-soft));
+  }
+  .graph-tooltip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max-content;
+    max-width: 16rem;
+    border-radius: 0.75rem;
+    background: var(--color-white);
+    padding: 0.5rem 0.75rem;
+    box-shadow: 0 0 0 1px var(--color-line);
+    pointer-events: none;
+  }
+  .graph-sheet {
+    animation: graph-sheet-in 220ms var(--ease-out-expo);
+  }
+}
+
+@keyframes graph-sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+
+/*
+ * Dark mode: the rules that need more than a token (the tokens are at the top of this file).
+ */
+/* the change of theme is a change of colour only; a visitor who asked for less motion gets it at once
+   (src/store/theme.ts sets the class for the length of the change) */
+@media (prefers-reduced-motion: no-preference) {
+  :root.theme-fade,
+  :root.theme-fade *,
+  :root.theme-fade *::before,
+  :root.theme-fade *::after {
+    transition:
+      background-color 220ms var(--ease-out-expo),
+      color 220ms var(--ease-out-expo),
+      border-color 220ms var(--ease-out-expo),
+      box-shadow 220ms var(--ease-out-expo),
+      fill 220ms var(--ease-out-expo),
+      stroke 220ms var(--ease-out-expo) !important;
+  }
+}
+/* the sun shows while dark mode is on, the moon while it is off: the same box, so nothing moves */
+.thm-sun,
+:root[data-theme='dark'] .thm-moon {
+  display: none;
+}
+:root[data-theme='dark'] .thm-sun {
+  display: inline;
+}
+/*
+ * A brand mark keeps its own colour. One that would vanish on the dark ground (under 3:1 against it:
+ * src/content/logos.ts DIM_ON_DARK) gets a thin light outline, drawn behind its own shape.
+ */
+:root[data-theme='dark'] .logo-dim {
+  overflow: visible;
+}
+:root[data-theme='dark'] .logo-dim path {
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+/* a topic group's colour (a potion's liquid, a tile's line icon or monogram): the lifted value, over the SVG attribute */
+:root[data-theme='dark'] #group-frontend {
+  --cat: var(--cat-frontend);
+}
+:root[data-theme='dark'] #group-backend {
+  --cat: var(--cat-backend);
+}
+:root[data-theme='dark'] #group-ai {
+  --cat: var(--cat-ai);
+}
+:root[data-theme='dark'] #group-iot {
+  --cat: var(--cat-iot);
+}
+:root[data-theme='dark'] #group-devops {
+  --cat: var(--cat-devops);
+}
+:root[data-theme='dark'] #group-ventures {
+  --cat: var(--cat-ventures);
+}
+:root[data-theme='dark'] [data-potion-group] [data-potion-liquid],
+:root[data-theme='dark'] [data-potion-group] .monogram rect {
+  fill: var(--cat);
+}
+:root[data-theme='dark'] [data-potion-group] .logo-line path {
+  stroke: var(--cat);
+}
+/* the glint and the bubbles in a potion's liquid are light, in both themes */
+:root[data-theme='dark'] .potion-shine {
+  stroke: var(--color-ink);
+}
+:root[data-theme='dark'] .potion-bubble {
+  fill: var(--color-ink);
+}

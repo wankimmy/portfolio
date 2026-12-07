@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept C: Constellation - Safwan Hakim</title>
+<meta name="description" content="Static hero mock for the portfolio redesign, concept C. Not the live site.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Geist:wght@400..600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0C1322;  /* the wizard's eye navy, taken down to night: the field */
+    --deep: #131C30;   /* one tonal step up, for the projects field */
+    --ink: #F4F1EC;    /* Frosty's clay: he is the brightest thing on the page */
+    --soft: #A7B2C9;   /* secondary ink */
+    --ice: #8FD8F0;    /* the staff orb: lines and nodes only */
+    --line: rgba(143, 216, 240, 0.42);
+    --pad: 64px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--night); color: var(--ink); font: 400 17px/1.55 "Geist", system-ui, sans-serif; }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; text-underline-offset: 4px; }
+  p, h1, h2, h3, dl, dd, ul, ol, figure { margin: 0; padding: 0; }
+  ul, ol { list-style: none; }
+  .display { font-family: "Bricolage Grotesque", "Arial Narrow", sans-serif; font-weight: 800; font-stretch: 75%; font-variation-settings: "wdth" 75; letter-spacing: -0.008em; line-height: 0.92; }
+  .label { font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+  :focus-visible { outline: 2px solid var(--ice); outline-offset: 3px; border-radius: 6px; }
+  .skip { position: absolute; left: 16px; top: -60px; background: var(--ink); color: var(--night); padding: 12px 16px; border-radius: 999px; z-index: 10; }
+  .skip:focus { top: 12px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px; font-weight: 600; font-size: 16px; text-decoration: none; border: 1.5px solid transparent; transition: background-color 200ms var(--ease); white-space: nowrap; }
+  .btn-solid { background: var(--ink); color: var(--night); }
+  .btn-solid:hover { background: #fff; }
+  .btn-line { border-color: rgba(244, 241, 236, 0.55); }
+  .btn-line:hover { background: rgba(244, 241, 236, 0.1); }
+
+  /* header: the sections are nodes on one thread */
+  .head { position: absolute; inset: 0 0 auto 0; height: 84px; padding: 0 var(--pad); display: flex; align-items: center; justify-content: space-between; gap: 24px; z-index: 5; }
+  .brand { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-variation-settings: "wdth" 75; font-size: 22px; letter-spacing: -0.02em; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+  .nav { position: relative; display: flex; gap: 6px; font-size: 14px; font-weight: 500; }
+  .nav::before { content: ""; position: absolute; left: 18px; right: 18px; bottom: 9px; height: 1px; background: var(--line); }
+  .nav a { position: relative; text-decoration: none; min-height: 48px; padding: 6px 10px 22px; display: inline-flex; align-items: flex-start; color: var(--soft); transition: color 200ms var(--ease); }
+  .nav a::after { content: ""; position: absolute; left: 50%; bottom: 6px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--night); box-shadow: 0 0 0 1.5px var(--ice); }
+  .nav a:hover { color: var(--ink); }
+  .nav a:hover::after { background: var(--ice); }
+  .menu { display: none; }
+
+  /* the thread runs down the gutter and passes a node at every section */
+  .sec { position: relative; padding-left: var(--pad); padding-right: var(--pad); }
+  .sec::before { content: ""; position: absolute; left: calc(var(--pad) / 2); top: 0; bottom: 0; width: 1px; background: var(--line); }
+  .tag { position: relative; }
+  .tag::before { content: ""; position: absolute; left: calc(var(--pad) / -2 - 5px); top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 0 5px var(--night); }
+
+  /* hero */
+  .hero { min-height: 100svh; padding-top: 84px; padding-bottom: 36px; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); column-gap: 32px; grid-template-rows: 1fr auto; }
+  .hero::before { top: 150px; }
+  .hero-copy { align-self: center; padding: 30px 0 10px; }
+  h1 { font-size: clamp(96px, 13.2vw, 206px); margin: 18px 0 0 -0.02em; line-height: 0.86; letter-spacing: -0.012em; }
+  h1 span { display: block; }
+  .role { font-size: 25px; line-height: 1.25; font-weight: 500; margin-top: 30px; letter-spacing: -0.01em; max-width: 20em; }
+  .intro { font-size: 18px; color: var(--soft); margin-top: 12px; max-width: 30em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+  .hero-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-end; gap: 32px; }
+  .facts { display: flex; gap: 44px; }
+  .facts dt { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+  .facts dd { font-weight: 500; font-size: 16px; }
+  .links { display: flex; gap: 22px; font-size: 15px; font-weight: 500; }
+  .links a { min-height: 44px; display: inline-flex; align-items: center; }
+
+  /* the sky: real topics, real links between them */
+  .sky { position: relative; align-self: stretch; min-height: 560px; margin: 24px 0 12px; }
+  .edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .edges line { stroke: var(--ice); stroke-opacity: 0.42; stroke-width: 1; }
+  .nodes li { position: absolute; left: var(--x); top: var(--y); width: 0; height: 0; }
+  .nodes li::before { content: ""; position: absolute; width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 0 4px var(--night); }
+  .nodes li.hub::before { width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; }
+  .nodes a { position: absolute; left: 12px; top: 0; transform: translateY(-50%); white-space: nowrap; font-size: 14px; font-weight: 500; color: var(--soft); text-decoration: none; padding: 6px 4px; transition: color 200ms var(--ease); }
+  .nodes a:hover { color: var(--ink); }
+  .nodes li.hub a { color: var(--ink); font-size: 16px; font-weight: 600; left: 16px; }
+  .nodes li.lft a { left: auto; right: 12px; }
+  .nodes li.up a { left: 0; top: -12px; transform: translate(-50%, -100%); }
+  .nodes li.hub.up a { left: 0; top: -30px; }
+  .nodes li.hub.up.near a { top: -10px; }
+  .count { position: absolute; right: 0; bottom: 0; text-align: right; font-size: 14px; color: var(--soft); }
+  .count a { color: var(--ink); font-weight: 600; display: inline-flex; min-height: 44px; align-items: center; }
+  .frosty { position: absolute; }
+  .frosty img { position: relative; width: 100%; }
+  .frosty::before { content: ""; position: absolute; left: 0; right: -4%; bottom: -5%; height: 17%; border-radius: 50%; background: radial-gradient(closest-side, rgba(143, 216, 240, 0.2), rgba(143, 216, 240, 0)); }
+  .sky .frosty { width: 50%; left: 26%; bottom: 3%; }
+
+  /* about */
+  .about { padding-top: 130px; padding-bottom: 120px; }
+  h2 { font-size: clamp(40px, 5.6vw, 84px); max-width: 13em; margin-top: 22px; text-wrap: balance; }
+  .about-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 72px; margin-top: 56px; align-items: start; }
+  .lead { font-size: 24px; line-height: 1.4; font-weight: 500; letter-spacing: -0.01em; }
+  .body { margin-top: 18px; font-size: 18px; color: var(--soft); max-width: 34em; }
+  .now { margin-top: 30px; font-weight: 500; }
+  .now span { display: block; margin-bottom: 2px; }
+  .side { position: relative; min-height: 480px; }
+  .side .frosty { width: 56%; right: 0; bottom: 0; }
+  .motto .display { font-size: 40px; line-height: 1; margin-top: 10px; color: var(--ice); max-width: 10em; }
+  .chain { position: relative; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 40px; margin-top: 96px; padding-top: 30px; }
+  .chain::before { content: ""; position: absolute; left: 5px; right: 33%; top: 5px; height: 1px; background: var(--line); }
+  .chain li { position: relative; }
+  .chain li::before { content: ""; position: absolute; left: 0; top: -30px; width: 11px; height: 11px; border-radius: 50%; background: var(--ice); box-shadow: 0 0 0 5px var(--night); }
+  .chain h3 { font: 600 21px/1.25 "Geist", sans-serif; letter-spacing: -0.01em; }
+  .chain p { color: var(--soft); margin-top: 4px; max-width: 22em; }
+
+  /* projects: a project and the things it is built with */
+  .work { background: var(--deep); padding-top: 130px; padding-bottom: 120px; }
+  .work .tag::before { box-shadow: 0 0 0 5px var(--deep); }
+  .feature { display: grid; grid-template-columns: 7fr 5fr; gap: 0; margin-top: 64px; align-items: stretch; }
+  .shot { border-radius: 14px; overflow: hidden; background: #1B2540; align-self: start; }
+  .shot img { width: 100%; }
+  .fan { position: relative; min-height: 420px; }
+  .fan .nodes li::before { box-shadow: 0 0 0 4px var(--deep); }
+  .fan .nodes a { font-size: 16px; color: var(--ink); }
+  .fan .frosty { width: 46%; right: 0; bottom: -34%; }
+  .entry { display: grid; grid-template-columns: 7fr 5fr; margin-top: 34px; }
+  .entry-in { display: grid; grid-template-columns: 4fr 6fr; gap: 36px; align-items: start; }
+  .entry h3 { font-size: 88px; margin-top: 8px; }
+  .entry p.desc { color: var(--soft); font-size: 18px; }
+  .visit { display: inline-flex; min-height: 44px; align-items: center; margin-top: 8px; font-weight: 600; }
+  .index { margin-top: 110px; border-top: 1px solid rgba(244, 241, 236, 0.2); }
+  .index li { border-bottom: 1px solid rgba(244, 241, 236, 0.2); }
+  .index a { display: grid; grid-template-columns: 7fr 3fr 2fr; gap: 24px; align-items: baseline; padding: 16px 0; text-decoration: none; transition: background-color 200ms var(--ease); }
+  .index a:hover { background: rgba(244, 241, 236, 0.05); }
+  .index .display { font-size: 40px; }
+  .index span { color: var(--soft); font-size: 16px; }
+  .index u { overflow-wrap: anywhere; text-align: right; justify-self: end; font-size: 15px; font-weight: 500; }
+
+  /* design notes, not part of the site */
+  .notes { background: #1D2740; padding: 72px var(--pad) 64px; font-size: 16px; }
+  .notes h2 { font: 600 15px/1.4 "Geist", sans-serif; letter-spacing: 0.08em; text-transform: uppercase; max-width: none; margin: 0; }
+  .notes-grid { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; margin-top: 28px; align-items: start; }
+  .frame { position: relative; aspect-ratio: 16 / 9; background: var(--night); border-radius: 14px; overflow: hidden; }
+  .frame::before { content: ""; position: absolute; left: 27.3%; top: 9.7%; width: 28%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgba(143, 216, 240, 0.34), rgba(143, 216, 240, 0)); }
+  .frame img { position: absolute; left: 50%; bottom: 16%; height: 64%; width: auto; max-width: none; transform: translateX(-50%); z-index: 1; }
+  .frame p { position: absolute; bottom: 5%; left: 0; right: 0; text-align: center; font-size: 17px; font-weight: 500; z-index: 1; }
+  .frame a { position: absolute; right: 22px; top: 14px; font-size: 14px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; z-index: 1; }
+  .notes ol { list-style: decimal; padding-left: 20px; }
+  .notes li + li { margin-top: 10px; }
+  .notes small { display: block; margin-top: 28px; font-size: 14px; color: var(--soft); max-width: 70ch; }
+
+  @media (max-width: 899px) {
+    :root { --pad: 20px; }
+    .head { height: 64px; padding-right: 16px; }
+    .nav, .head .btn { display: none; }
+    .menu { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid rgba(244, 241, 236, 0.55); background: none; color: var(--ink); font: 600 15px "Geist", sans-serif; }
+    .hero { display: block; min-height: 0; padding-top: 64px; }
+    .hero::before { top: 96px; }
+    .hero-copy { padding: 22px 0 0; }
+    h1 { font-size: 25.5vw; margin-top: 8px; }
+    .role { font-size: 20px; margin-top: 14px; }
+    .intro { font-size: 17px; margin-top: 8px; }
+    .cta { margin-top: 18px; }
+    .cta .btn { flex: 1; padding: 0 12px; }
+    .sky { min-height: 0; height: 318px; margin: 34px 0 84px; }
+    .sky .frosty { width: 50%; left: 25%; bottom: 0; }
+    .nodes li.low a { left: 0; right: auto; top: 12px; transform: translate(-40%, 0); }
+    .wide { display: none; }
+    .nodes a { font-size: 13px; }
+    .nodes li.hub a { font-size: 14px; }
+    .count { position: absolute; left: 0; right: auto; bottom: auto; top: calc(100% + 14px); text-align: left; }
+    .hero-foot { flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 18px; }
+    .facts { flex-direction: column; gap: 12px; }
+    .about, .work { padding-top: 72px; padding-bottom: 72px; }
+    .about-grid, .feature, .entry, .entry-in, .notes-grid { grid-template-columns: 1fr; gap: 24px; }
+    .about-grid { margin-top: 32px; }
+    .lead { font-size: 20px; }
+    .side { min-height: 330px; }
+    .side .frosty { width: 52%; }
+    .motto .display { font-size: 32px; max-width: none; }
+    .chain { grid-template-columns: 1fr; gap: 26px; margin-top: 56px; padding-top: 0; padding-left: 28px; }
+    .chain::before { left: 5px; right: auto; top: 10px; bottom: 30px; width: 1px; height: auto; }
+    .chain li::before { left: -28px; top: 8px; }
+    .feature { margin-top: 36px; gap: 0; }
+    .fan { min-height: 0; height: 300px; margin-top: 0; }
+    .fan .frosty { width: 30%; bottom: 0; }
+    .entry { margin-top: 12px; }
+    .entry h3 { font-size: 64px; }
+    .index { margin-top: 56px; }
+    .index a { grid-template-columns: 1fr; gap: 2px; }
+    .index .display { font-size: 30px; }
+    .index u { justify-self: start; }
+    .notes { padding: 48px var(--pad); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="head">
+  <a class="brand" href="#home">Safwan Hakim</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#about">About</a>
+    <a href="#experience">Experience</a>
+    <a href="#tech">Skills</a>
+    <a href="#star-map">Knowledge</a>
+    <a href="#projects">Projects</a>
+    <a href="#services">Services</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#certificates">Certifications</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <a class="btn btn-line" href="https://wa.me/60177786836?text=Hi%20Safwan%2C%20I%20have%20a%20project%20in%20mind!">Start a project</a>
+  <button class="menu" type="button" aria-expanded="false">Menu</button>
+</header>
+
+<main id="main">
+  <section class="sec hero" id="home" aria-labelledby="name">
+    <div class="hero-copy">
+      <p class="label tag">Software Tech Lead · Selangor, Malaysia</p>
+      <h1 class="display" id="name"><span>Safwan</span> <span>Hakim</span></h1>
+      <p class="role">Software Tech Lead and Senior Full-Stack and AI Engineer</p>
+      <p class="intro">Nine years across fintech, ERP, e-commerce and property. Available for client work.</p>
+      <div class="cta">
+        <a class="btn btn-solid" href="https://wa.me/60177786836?text=Hi%20Safwan%2C%20I%20have%20a%20project%20in%20mind!">Start a project</a>
+        <a class="btn btn-line" href="#projects">View projects</a>
+      </div>
+    </div>
+
+    <div class="sky">
+      <!-- every line below is an edge in src/knowledge/graph.json -->
+      <svg class="edges" aria-hidden="true" focusable="false">
+        <line x1="45%" y1="27%" x2="20%" y2="10%"/>                 <!-- Laravel, PHP -->
+        <line x1="45%" y1="27%" x2="6%" y2="33%"/>                  <!-- Laravel, Redis -->
+        <line x1="45%" y1="27%" x2="64%" y2="9%"/>                  <!-- Laravel, Vue.js -->
+        <line x1="45%" y1="27%" x2="84%" y2="22%"/>                 <!-- Laravel, Nuxt -->
+        <line x1="64%" y1="9%" x2="84%" y2="22%"/>                  <!-- Vue.js, Nuxt -->
+        <line x1="90%" y1="4%" x2="84%" y2="22%"/>                  <!-- Binaqi, Nuxt -->
+        <line x1="90%" y1="4%" x2="64%" y2="9%"/>                   <!-- Binaqi, Vue.js -->
+        <line x1="45%" y1="27%" x2="12%" y2="56%"/>                 <!-- Laravel, Docker -->
+        <line x1="45%" y1="27%" x2="86%" y2="44%"/>                 <!-- Laravel, Fintech / Fiuu -->
+        <line class="wide" x1="12%" y1="56%" x2="3%" y2="78%"/>     <!-- Docker, AWS -->
+        <line class="wide" x1="12%" y1="56%" x2="17%" y2="90%"/>    <!-- Docker, Nginx -->
+        <line class="wide" x1="86%" y1="44%" x2="93%" y2="64%"/>    <!-- Fintech / Fiuu, REST APIs -->
+        <line class="wide" x1="45%" y1="27%" x2="93%" y2="64%"/>    <!-- Laravel, REST APIs -->
+      </svg>
+      <ul class="nodes" aria-label="Some of the topics in the Knowledge Universe">
+        <li class="hub up" style="--x:45%;--y:27%"><a href="#star-map">Laravel</a></li>
+        <li class="lft" style="--x:20%;--y:10%"><a href="#star-map">PHP</a></li>
+        <li class="lft low" style="--x:6%;--y:33%"><a href="#star-map">Redis</a></li>
+        <li class="up" style="--x:64%;--y:9%"><a href="#star-map">Vue.js</a></li>
+        <li style="--x:84%;--y:22%"><a href="#star-map">Nuxt</a></li>
+        <li class="hub up near" style="--x:90%;--y:4%"><a href="#star-map">Binaqi</a></li>
+        <li class="lft low" style="--x:12%;--y:56%"><a href="#star-map">Docker</a></li>
+        <li class="lft" style="--x:86%;--y:44%"><a href="#star-map">Fintech / Fiuu</a></li>
+        <li class="wide lft" style="--x:3%;--y:78%"><a href="#star-map">AWS</a></li>
+        <li class="wide lft" style="--x:17%;--y:90%"><a href="#star-map">Nginx</a></li>
+        <li class="wide lft" style="--x:93%;--y:64%"><a href="#star-map">REST APIs</a></li>
+      </ul>
+      <div class="frosty"><img src="../assets/frosty-cutout.webp" width="646" height="656" alt="Frosty, a white clay baby dragon, sitting under a constellation of linked topics"></div>
+      <p class="count">60 topics, 95 connections<br><a href="#star-map">Explore My Knowledge Universe</a></p>
+    </div>
+
+    <div class="hero-foot">
+      <dl class="facts">
+        <div><dt>Role</dt><dd>Software Tech Lead</dd></div>
+        <div><dt>Experience</dt><dd>9 years</dd></div>
+        <div><dt>Industries</dt><dd>Fintech / ERP / E-commerce / AI</dd></div>
+      </dl>
+      <ul class="links">
+        <li><a href="https://wa.me/60177786836">WhatsApp</a></li>
+        <li><a href="mailto:putrafyp@gmail.com">Email</a></li>
+        <li><a href="https://www.linkedin.com/in/safwan-hakim/">LinkedIn</a></li>
+        <li><a href="https://github.com/wankimmy">GitHub</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec about" id="about" aria-labelledby="about-title">
+    <p class="label tag">About</p>
+    <h2 class="display" id="about-title">I like building products that are useful for the community.</h2>
+    <div class="about-grid">
+      <div>
+        <p class="lead">I do not just write code. I think about the full product: the design, the flow, the system behind it, how people use it and how you want to sell it.</p>
+        <p class="body">Over the years, I have worked as a software engineer and a manager. I still like solving real problems and keeping things done.</p>
+        <p class="now"><span class="label">Now</span>Software Tech Lead · Confidential (property company)</p>
+      </div>
+      <div class="side">
+        <div class="motto">
+          <p class="label">Motto</p>
+          <p class="display">Cheap cheap no good, good good no cheap.</p>
+        </div>
+        <div class="frosty"><img src="../assets/frosty-cutout.webp" width="646" height="656" alt="" loading="lazy"></div>
+      </div>
+    </div>
+    <ul class="chain">
+      <li><h3>Keep it simple</h3><p>Simple is better than complex.</p></li>
+      <li><h3>Keep it nice</h3><p>Beautiful design and smooth user experience.</p></li>
+      <li><h3>Keep it useful</h3><p>Every feature should help the user, not add noise.</p></li>
+    </ul>
+  </section>
+
+  <section class="sec work" id="projects" aria-labelledby="work-title">
+    <p class="label tag">Projects</p>
+    <h2 class="display" id="work-title">Products and projects I have built.</h2>
+    <div class="feature">
+      <div class="shot"><img src="../../../../public/images/projects/binaqi.webp" width="1280" height="800" alt="Screenshot of the Binaqi home page: the headline and a phone showing the prayer tracker" loading="lazy"></div>
+      <div class="fan">
+        <!-- Binaqi and its stack, from src/content/projects.ts -->
+        <svg class="edges" aria-hidden="true" focusable="false">
+          <line x1="0%" y1="46%" x2="30%" y2="6%"/>
+          <line x1="0%" y1="46%" x2="50%" y2="22%"/>
+          <line x1="0%" y1="46%" x2="60%" y2="40%"/>
+          <line x1="0%" y1="46%" x2="60%" y2="58%"/>
+          <line x1="0%" y1="46%" x2="48%" y2="76%"/>
+          <line x1="0%" y1="46%" x2="28%" y2="93%"/>
+        </svg>
+        <ul class="nodes" aria-label="Binaqi is built with">
+          <li class="hub" style="--x:0%;--y:46%"></li>
+          <li style="--x:30%;--y:6%"><a href="#star-map">Nuxt</a></li>
+          <li style="--x:50%;--y:22%"><a href="#star-map">Laravel</a></li>
+          <li style="--x:60%;--y:40%"><a href="#star-map">PostgreSQL</a></li>
+          <li style="--x:60%;--y:58%"><a href="#star-map">Redis</a></li>
+          <li style="--x:48%;--y:76%"><a href="#star-map">Expo</a></li>
+          <li style="--x:28%;--y:93%"><a href="#star-map">Docker</a></li>
+        </ul>
+        <div class="frosty"><img src="../assets/frosty-cutout.webp" width="646" height="656" alt="" loading="lazy"></div>
+      </div>
+    </div>
+    <div class="entry">
+      <div class="entry-in">
+        <div>
+          <p class="label">My startup · Islamic habit app</p>
+          <h3 class="display">Binaqi</h3>
+        </div>
+        <div>
+          <p class="desc">The Islamic habit app that keeps you consistent in solat. Log daily prayers, finish small quests with XP, and learn from short lessons with cited sources. Runs on the web and as an Android app.</p>
+          <a class="visit" href="https://binaqi.com/">Visit binaqi.com</a>
+        </div>
+      </div>
+    </div>
+    <ul class="index">
+      <li><a href="https://festivent.com.my/home"><span class="display" style="color:inherit">Festivent</span><span>My startup · Event marketplace</span><u>festivent.com.my</u></a></li>
+      <li><a href="https://github.com/wankimmy/Bossku-Superpowers"><span class="display" style="color:inherit">Bossku Superpowers</span><span>Open source · AI coding agent toolkit</span><u>github.com/wankimmy/Bossku-Superpowers</u></a></li>
+      <li><a href="https://putra.ai/"><span class="display" style="color:inherit">Putra AI</span><span>My startup · AI software</span><u>putra.ai</u></a></li>
+      <li><a href="https://www.myfreshstorage.com.my/"><span class="display" style="color:inherit">My Fresh Storage</span><span>Client · Meat e-commerce</span><u>myfreshstorage.com.my</u></a></li>
+      <li><a href="https://makanbuddy.com/"><span class="display" style="color:inherit">MakanBuddy</span><span>Client · Malaysian food community</span><u>makanbuddy.com</u></a></li>
+    </ul>
+  </section>
+
+  <aside class="notes" aria-label="Design notes for this mock">
+    <h2>Design notes (not part of the site)</h2>
+    <div class="notes-grid">
+      <div class="frame">
+        <a href="#home">Skip intro</a>
+        <img src="../assets/wizard-cutout.webp" width="508" height="931" alt="The clay wizard holding his staff and spellbook" loading="lazy">
+        <p>Click to begin the magic.</p>
+      </div>
+      <ol>
+        <li>Intro frame, desktop first visit. The wizard stands in the dark with only the staff orb lit. His cast throws the orb's light out as the first topics and lines, the name sets, and Frosty flies in along a line and lands.</li>
+        <li>Frosty appears once per section here to show where he rests. The site has one Frosty. He flies along the thread from one section node to the next as you scroll.</li>
+        <li>Every line is real: the hero lines are edges in the knowledge graph, and the project lines are that project's stack.</li>
+        <li>Phones get no intro. This still is the first screen, and the live dragon loads on first touch.</li>
+      </ol>
+    </div>
+    <small>Concept C mock, 6 Dec 2026. Characters are the existing fallback renders with the white backdrop removed. In the build they are the live 3D models. All words come from src/content and src/knowledge/graph.json.</small>
+  </aside>
+</main>
+</body>
+</html>

@@ -1,5 +1,6 @@
 # Development Dockerfile - runs npm run dev (Vite dev server)
-FROM node:20-alpine
+# Node 24: scripts/*.ts run with built-in type stripping
+FROM node:24-alpine
 
 WORKDIR /app
 

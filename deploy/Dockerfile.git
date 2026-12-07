@@ -5,11 +5,22 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 
-COPY index.html vite.config.js ./
+COPY index.html vite.config.ts tsconfig.json eslint.config.js ./
 COPY src ./src
+COPY scripts ./scripts
+COPY tests ./tests
+# tests/magic-logic.test.ts checks the dragon choreography against the animation manifest (clip names, root speeds).
+COPY art/manifest/animations.json ./art/manifest/animations.json
+# tests/content.test.tsx checks every logo's brand colour against its row in the provenance file.
+COPY art/manifest/provenance.md ./art/manifest/provenance.md
+# tests/content.test.tsx checks the facts against the Phase 1 audit, so the gate needs it in the image.
+COPY docs/revamp/audit/content-inventory.md ./docs/revamp/audit/content-inventory.md
 COPY public ./public
 ARG VITE_OLLAMA_MODEL=mimo-v2.6-flash
-RUN npm run build && rm -rf dist/api dist/.htaccess
+# The build stage is the CI gate: lint, typecheck and the unit tests run here, so a type error or a failing
+# test fails `docker build` before anything ships. Then vite build (client) + vite build --ssr +
+# scripts/prerender.ts (static pages, sitemap, graph validation).
+RUN npm run lint && npm run typecheck && npx vitest run && npm run build
 
 FROM nginx:stable-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
 

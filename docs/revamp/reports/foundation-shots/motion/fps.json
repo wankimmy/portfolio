@@ -1,0 +1,22 @@
+{
+  "measured": "2026-12-06T05:02:26.448Z",
+  "browser": "Microsoft Edge (headless, Playwright)",
+  "results": [
+    {
+      "viewport": "desktop",
+      "frames": 1068,
+      "averageFps": 168.4,
+      "p95FrameMs": 5.7,
+      "longFrames": 10,
+      "scrolledPx": 10794
+    },
+    {
+      "viewport": "mobile",
+      "frames": 1069,
+      "averageFps": 178.8,
+      "p95FrameMs": 5.7,
+      "longFrames": 1,
+      "scrolledPx": 10794
+    }
+  ]
+}
