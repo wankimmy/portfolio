@@ -1,13 +1,16 @@
 /** Unit tests for the 3D graph's pure parts: URL scheme, search, store transitions, labels, palette, layout. */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { PerspectiveCamera, Vector3 } from 'three'
 import { describe, expect, it } from 'vitest'
 import { graph, getNode } from '../src/knowledge/graph.ts'
 import layout from '../src/knowledge/graph.layout.json' with { type: 'json' }
 import { CATEGORIES, FILLER_WORDING, type CategoryId } from '../src/knowledge/schema.ts'
+import { fitTurn, fitView, framePortrait, type Framing, type Vec3 } from '../src/graph/framing.ts'
 import { labelBudget, placeLabels, type LabelCandidate } from '../src/graph/labels.ts'
 import { buildModel } from '../src/graph/model.ts'
-import { CATEGORY_COLOR, FROST } from '../src/graph/palette.ts'
+import { DIM_ON_DARK, LOGO_HEX, type LogoId } from '../src/content/logos.ts'
+import { CATEGORY_COLOR, CATEGORY_COLOR_DARK, GRAPH_PALETTE, GROUND } from '../src/graph/palette.ts'
 import { createSearch } from '../src/graph/search.ts'
 import { createGraphStore } from '../src/graph/store.ts'
 import { nodePageUrl, nodeUrl, parseNodeUrl } from '../src/graph/url.ts'
@@ -228,8 +231,50 @@ const contrast = (a: string, b: string): number => {
 }
 
 describe('palette', () => {
-  it('every category colour reaches 3:1 against the frost background (non-text contrast)', () => {
-    for (const c of CATEGORIES) expect(contrast(CATEGORY_COLOR[c.id], FROST), c.id).toBeGreaterThanOrEqual(3)
+  it('every category colour reaches 3:1 against the white graph ground (non-text contrast)', () => {
+    for (const c of CATEGORIES) expect(contrast(CATEGORY_COLOR[c.id], GROUND), c.id).toBeGreaterThanOrEqual(3)
+  })
+})
+
+describe('dark mode palette (owner, 2026-12-07)', () => {
+  const css = readFileSync(join('src', 'styles.css'), 'utf8')
+  // the dark tokens: the one block that starts with the selector, up to its closing brace
+  const block = /:root\[data-theme='dark'\] \{([^}]+)\}/.exec(css)?.[1] ?? ''
+  const token = (name: string): string => new RegExp(`--${name}: (#[0-9a-f]{6});`).exec(block)?.[1] ?? ''
+  const night = GRAPH_PALETTE.dark
+
+  it('the graph draws in the dark tokens of the stylesheet: ground, ink, the one blue and the six group colours', () => {
+    expect(night.ground).toBe(token('color-white'))
+    expect(night.edge).toBe(token('color-ink'))
+    expect(night.accent).toBe(token('color-blue'))
+    expect(night.category).toBe(CATEGORY_COLOR_DARK)
+    for (const c of CATEGORIES) expect(CATEGORY_COLOR_DARK[c.id], c.id).toBe(token(`cat-${c.id}`))
+    expect(GRAPH_PALETTE.light).toEqual({ category: CATEGORY_COLOR, accent: '#26419e', edge: '#14161b', ground: '#ffffff' })
+  })
+
+  it('every lifted group colour reaches 4.5:1 on the dark ground, and each stays its own hue', () => {
+    for (const c of CATEGORIES) expect(contrast(CATEGORY_COLOR_DARK[c.id], night.ground), c.id).toBeGreaterThanOrEqual(4.5)
+    expect(new Set(Object.values(CATEGORY_COLOR_DARK)).size).toBe(CATEGORIES.length)
+  })
+
+  it('every text and ground pair of the dark tokens passes WCAG AA', () => {
+    const grounds = ['color-white', 'color-mist', 'color-panel'].map(token)
+    for (const ground of grounds) {
+      // ink and body copy: 4.5:1; the second headline voice is large text only (24px and up): 3:1
+      expect(contrast(token('color-ink'), ground), `ink on ${ground}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(token('color-soft'), ground), `soft on ${ground}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(token('color-blue'), ground), `blue on ${ground}`).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(token('color-tone'), ground), `tone on ${ground}`).toBeGreaterThanOrEqual(4.5)
+    }
+    // what stands on the blue, the ink and the soft grounds (a primary button, a hovered sticker, a pressed one) is the ground colour
+    for (const fill of ['color-blue', 'color-ink', 'color-soft']) expect(contrast(token('color-white'), token(fill)), `ground on ${fill}`).toBeGreaterThanOrEqual(4.5)
+  })
+
+  it('a brand mark under 3:1 on the dark ground is marked for the light outline, and no other', () => {
+    const ids = Object.keys(LOGO_HEX) as LogoId[]
+    for (const id of ids) expect(DIM_ON_DARK.has(id), id).toBe(contrast(LOGO_HEX[id].toLowerCase(), night.ground) < 3)
+    for (const id of ['aws', 'nextjs', 'expo', 'cursor', 'github', 'threejs', 'ollama', 'mqtt', 'nodered', 'mariadb', 'sqlite'] as const) expect(DIM_ON_DARK.has(id), id).toBe(true)
+    for (const id of ['laravel', 'vue', 'react', 'docker', 'typescript', 'redis', 'claude'] as const) expect(DIM_ON_DARK.has(id), id).toBe(false)
   })
 })
 
@@ -242,6 +287,72 @@ describe('precomputed layout', () => {
     for (const p of Object.values(positions)) expect(p.every((v) => Number.isFinite(v))).toBe(true)
     const model = buildModel(graph, positions as unknown as Record<string, [number, number, number]>)
     expect(model.precomputed).toBe(true)
+  })
+})
+
+describe('overview framing for a tall stage (fix round 3, finding 9)', () => {
+  const points = Object.values(layout.positions as unknown as Record<string, Vec3>)
+  const FOV = 40 // GraphScene's camera
+  const aspect = 390 / 591 // the phone stage: 70svh of an 844 px screen
+  /** What a real camera placed the way GraphScene places it sees: the points' bounds in NDC (-1..1). */
+  const seen = (f: Framing): { x0: number; x1: number; y0: number; y1: number } => {
+    const cam = new PerspectiveCamera(FOV, aspect, 1, 6000)
+    cam.position.set(f.center[0] + f.dir[0] * f.distance, f.center[1] + f.dir[1] * f.distance, f.center[2] + f.dir[2] * f.distance)
+    cam.lookAt(new Vector3(...f.center))
+    cam.updateMatrixWorld()
+    const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }
+    for (const p of points) {
+      const v = new Vector3(...p).project(cam)
+      b.x0 = Math.min(b.x0, v.x)
+      b.x1 = Math.max(b.x1, v.x)
+      b.y0 = Math.min(b.y0, v.y)
+      b.y1 = Math.max(b.y1, v.y)
+    }
+    return b
+  }
+
+  it('the real layout: every topic inside the stage, centred, and it covers well over half the height', () => {
+    const f = framePortrait(points, aspect, FOV)
+    const b = seen(f)
+    for (const edge of [b.x0, b.x1, b.y0, b.y1]) expect(Math.abs(edge)).toBeLessThanOrEqual(0.9)
+    expect(Math.abs(b.x0 + b.x1) / 2, 'centred side to side').toBeLessThan(0.02)
+    expect(Math.abs(b.y0 + b.y1) / 2, 'centred top to bottom').toBeLessThan(0.02)
+    expect((b.y1 - b.y0) / 2, 'height covered').toBeGreaterThan(0.55)
+    expect((b.x1 - b.x0) / 2, 'width covered').toBeGreaterThan(0.7)
+    // what the function reports is what the camera sees
+    expect(f.height).toBeCloseTo((b.y1 - b.y0) / 2, 3)
+    expect(f.width).toBeCloseTo((b.x1 - b.x0) / 2, 3)
+    expect(Math.hypot(...f.dir)).toBeCloseTo(1, 6)
+  })
+
+  // Fix round 4: the overview was fitted for the side it opens from only. Turned a quarter of the way round, the
+  // cloud's long side lay across the narrow stage and reached past its clear part.
+  it('turned all the way round about the point it looks at, from the same distance, every topic stays inside the stage', () => {
+    const f = framePortrait(points, aspect, FOV)
+    let widest = 0
+    for (let deg = 0; deg < 360; deg += 3) {
+      const a = (deg * Math.PI) / 180
+      const dir: Vec3 = [f.dir[0] * Math.cos(a) + f.dir[2] * Math.sin(a), f.dir[1], f.dir[2] * Math.cos(a) - f.dir[0] * Math.sin(a)]
+      const b = seen({ ...f, dir })
+      widest = Math.max(widest, -b.x0, b.x1, -b.y0, b.y1)
+    }
+    expect(widest, 'how far toward an edge the outermost topic reaches, at its worst').toBeLessThanOrEqual(0.92)
+    // and it is no farther than that needs: somewhere on the way round the cloud comes near the edge
+    expect(widest).toBeGreaterThan(0.84)
+    expect(fitTurn(points, f.dir, aspect, FOV).distance).toBeCloseTo(f.distance, 6)
+  })
+
+  it('the defect it replaces: the same cloud seen from the front (the wide-screen direction) is a low band', () => {
+    const front = fitView(points, [0.28, 0.32, 1], aspect, FOV, 0.88, 6)
+    const b = seen(front)
+    expect((b.y1 - b.y0) / 2).toBeLessThan(0.4)
+    expect(framePortrait(points, aspect, FOV).height).toBeGreaterThan(front.height * 1.5)
+  })
+
+  it('a single topic (every other category hidden) still gives a finite camera', () => {
+    const f = framePortrait([[10, 20, 30]], aspect, FOV)
+    expect(Number.isFinite(f.distance) && f.distance > 0).toBe(true)
+    expect(f.center.map((v) => Math.round(v))).toEqual([10, 20, 30])
   })
 })
 

@@ -171,28 +171,39 @@ describe('choreography', () => {
   })
 })
 
-describe('first-visit flag', () => {
+describe('the old first-visit flag (owner, 2026-12-07: the intro shows on every load)', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.resetModules()
   })
 
-  it('reads and writes localStorage, and treats blocked storage as "seen" without throwing', async () => {
-    const store = new Map<string, string>()
+  it('is deleted and never read or written again; blocked storage does not throw', async () => {
+    const store = new Map<string, string>([['magic:intro-seen', '1'], ['magic:sound', 'off']])
+    const reads: string[] = []
+    const writes: string[] = []
     vi.stubGlobal('window', {
-      localStorage: { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => store.set(k, v) },
+      localStorage: {
+        getItem: (k: string) => (reads.push(k), store.get(k) ?? null),
+        setItem: (k: string, v: string) => (writes.push(k), store.set(k, v)),
+        removeItem: (k: string) => store.delete(k),
+      },
     })
     const prefs = await import('../src/magic/prefs.ts')
-    expect(prefs.introSeen()).toBe(false)
-    prefs.markIntroSeen()
-    expect(prefs.introSeen()).toBe(true)
+    prefs.forgetIntroFlag()
+    expect(store.has('magic:intro-seen'), 'the old key is gone').toBe(false)
+    expect(store.get('magic:sound'), 'nothing else is touched').toBe('off')
+    expect(reads).toEqual([])
+    expect(writes).toEqual([])
+    // the functions that read and wrote it are gone with it
+    expect(Object.keys(prefs).filter((k) => /seen/i.test(k))).toEqual([])
 
     vi.stubGlobal('window', {
       get localStorage(): Storage {
         throw new Error('SecurityError')
       },
     })
-    expect(prefs.introSeen()).toBe(true)
-    expect(() => prefs.markIntroSeen()).not.toThrow()
+    expect(() => {
+      prefs.forgetIntroFlag()
+    }).not.toThrow()
   })
 })

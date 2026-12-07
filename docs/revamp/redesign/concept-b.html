@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Concept B: Portrait - Safwan Hakim</title>
+<meta name="description" content="Static mock for the portfolio redesign, concept B. Not the live site.">
+<style>
+  @font-face { font-family: "Cabinet Grotesk"; src: url("assets/fonts/CabinetGrotesk-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Switzer"; src: url("assets/fonts/Switzer-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+  :root {
+    --ground: #FFFFFF;
+    --ink: #124E5E;    /* petrol blue: every word, the seal, the walls of the hall */
+    --deep: #0C3A47;   /* petrol, one step down: the far end of the hall */
+    --soft: #3D6976;   /* secondary copy */
+    --tone: #628890;   /* second voice of a headline, 24px and up */
+    --paper: #E9F0F1;  /* petrol tint */
+    --rule: #BFD0D4;
+    --pale: #C4D8DC;   /* secondary copy on petrol */
+    --wall: #1B5868;   /* petrol, one step up: window light inside the picture */
+    --peach: #FFC3A3;  /* the one accent: candle and staff light, hover and focus. Never text or a thin line on white */
+    --pad: 40px;
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --display: "Cabinet Grotesk", "Arial Black", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 400 17px/1.55 "Switzer", system-ui, sans-serif; font-synthesis: none; }
+  img { display: block; max-width: 100%; height: auto; }
+  a { color: inherit; }
+  p, h1, h2, h3, dl, dd, dt, ul, figure { margin: 0; padding: 0; }
+  ul { list-style: none; }
+  .skip { position: absolute; left: 12px; top: -80px; z-index: 50; background: var(--ink); color: #fff; padding: 12px 16px; }
+  .skip:focus { top: 12px; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; box-shadow: 0 0 0 7px var(--peach); }
+
+  .display { font-family: var(--display); font-weight: 800; letter-spacing: -0.04em; line-height: 0.96; }
+  .display i { font-style: normal; color: var(--tone); }
+  .btn { display: inline-flex; align-items: center; min-height: 48px; padding: 0 22px; background: var(--ink); color: #fff; font-weight: 600; font-size: 15px; text-decoration: none; border: 0; border-radius: 2px; transition: background-color 200ms var(--ease), color 200ms var(--ease); }
+  .btn:hover { background: var(--peach); color: var(--ink); }
+  .link { font-weight: 600; font-size: 15px; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; background: none; border: 0; padding: 12px 0; color: inherit; font-family: inherit; cursor: pointer; transition: background-color 200ms var(--ease); }
+  .link:hover { background-color: var(--peach); }
+  .chap { font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; display: flex; gap: 14px; }
+  .chap b { font-weight: 600; color: var(--soft); min-width: 22px; }
+  .seal { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--ink); color: #fff; font: 800 14px/1 var(--display); letter-spacing: -0.02em; box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 4px rgba(255, 255, 255, 0.55); }
+  .slot { font-size: 13px; color: var(--soft); border: 1px dashed var(--soft); padding: 4px 9px; }
+
+  .hd { position: sticky; top: 0; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 16px var(--pad); background: var(--ground); border-bottom: 1px solid var(--rule); }
+  .brand { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; font-size: 15px; text-decoration: none; justify-self: start; }
+  .nav { display: flex; gap: 26px; }
+  .nav a { font-size: 14px; font-weight: 500; text-decoration: none; padding: 12px 0; border-bottom: 1px solid transparent; transition: border-color 200ms var(--ease); }
+  .nav a:hover, .nav a[aria-current] { border-bottom-color: var(--ink); }
+  .hd .btn { justify-self: end; min-height: 44px; }
+  .menu { display: none; justify-self: end; }
+
+  /* the picture: a framed, live view into the academy. The only place the world and its light exist */
+  .pic { position: relative; overflow: hidden; background: linear-gradient(180deg, var(--ink) 0%, var(--deep) 78%, #0A323D 78%, #0A323D 100%); }
+  .win { position: absolute; top: 9%; width: 9%; height: 52%; border-radius: 999px 999px 0 0; background: linear-gradient(180deg, var(--wall), rgba(27, 88, 104, 0)); left: var(--x); }
+  .flame { position: absolute; left: var(--x); top: var(--y); width: var(--s, 7px); height: var(--s, 7px); border-radius: 50%; background: #FFE9DC; box-shadow: 0 0 0 calc(var(--s, 7px) * 1.1) rgba(255, 195, 163, 0.28), 0 0 0 calc(var(--s, 7px) * 2.6) rgba(255, 195, 163, 0.1); }
+  .glow { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 195, 163, 0.8), rgba(255, 195, 163, 0)); }
+  .ground-shadow { position: absolute; height: 22px; border-radius: 50%; background: radial-gradient(closest-side, rgba(4, 28, 36, 0.6), rgba(4, 28, 36, 0)); }
+  .pic img { position: absolute; }
+
+  /* hero */
+  .hero { padding: 34px var(--pad) 0; }
+  h1 { font-size: calc((100vw - 2 * var(--pad)) * 0.1725); letter-spacing: -0.055em; line-height: 0.8; white-space: nowrap; margin-left: -0.04em; }
+  .hgrid { margin-top: 40px; display: grid; grid-template-columns: 4fr 8fr; gap: 40px; align-items: end; }
+  .role { font-size: 34px; line-height: 1; letter-spacing: -0.035em; max-width: 14ch; }
+  .lede { margin-top: 18px; color: var(--soft); max-width: 34ch; }
+  .acts { margin-top: 26px; display: flex; gap: 28px; align-items: center; }
+  .hero .pic { height: 452px; }
+  .hero .wiz { left: 30%; bottom: 20%; width: 164px; }
+  .hero .frosty { left: 56%; bottom: 19.5%; width: 152px; }
+  .hero .ground-shadow.w { left: 28%; width: 22%; bottom: 17.5%; }
+  .hero .ground-shadow.f { left: 55%; width: 20%; bottom: 17.5%; }
+  .hero .glow { left: 23.5%; top: 26%; width: 150px; height: 150px; }
+  .facts { margin-top: 26px; display: grid; grid-template-columns: 4fr 2fr 6fr; gap: 40px; border-top: 1px solid var(--ink); }
+  .facts div { padding: 14px 0 20px; }
+  .facts dt { font-size: 13px; color: var(--soft); }
+  .facts dd { font-weight: 600; }
+  .facts .now { color: var(--soft); font-size: 15px; align-self: center; }
+
+  /* about: the admission letter beside the headmaster's picture */
+  .about { padding: 170px var(--pad) 150px; display: grid; grid-template-columns: 4fr 8fr; gap: 40px; align-items: start; }
+  .about .pic { height: 620px; position: sticky; top: 110px; }
+  .about .pic .wiz { left: 50%; bottom: 18%; width: 250px; translate: -50% 0; }
+  .about .pic .ground-shadow { left: 22%; width: 56%; bottom: 16%; }
+  .about .pic .glow { left: 3%; top: 26%; width: 190px; height: 190px; }
+  .about .pic .win { top: 6%; width: 34%; height: 60%; }
+  .cap { margin-top: 12px; font-size: 14px; color: var(--soft); }
+  .lhead { margin-top: 26px; display: flex; justify-content: space-between; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--rule); color: var(--soft); font-size: 15px; }
+  .say { margin-top: 50px; font-size: 78px; max-width: 14ch; }
+  .cols { margin-top: 56px; display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .cols .lead { font-size: 22px; line-height: 1.42; letter-spacing: -0.01em; }
+  .cols .body { color: var(--soft); }
+  .sign { margin-top: 64px; display: flex; justify-content: space-between; align-items: end; }
+  .sign .name { font: 800 34px/1 var(--display); letter-spacing: -0.035em; }
+  .sign .who { margin-top: 8px; color: var(--soft); font-size: 15px; }
+  .sign .seal { width: 84px; height: 84px; font-size: 28px; box-shadow: inset 0 0 0 6px var(--ink), inset 0 0 0 7.5px rgba(255, 255, 255, 0.55); }
+  .motto { margin-top: 110px; border-top: 1px solid var(--ink); padding-top: 24px; font: 800 52px/0.98 var(--display); letter-spacing: -0.04em; max-width: 16ch; }
+  .rules { margin-top: 60px; }
+  .rules li { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; padding: 16px 0; border-top: 1px solid var(--rule); align-items: baseline; }
+  .rules li:last-child { border-bottom: 1px solid var(--rule); }
+  .rules h3 { font: 800 24px/1.1 var(--display); letter-spacing: -0.03em; }
+  .rules p { color: var(--soft); }
+
+  /* skills: the spellbook, set as plain type */
+  .book { padding: 0 var(--pad) 170px; }
+  .bhead { display: grid; grid-template-columns: 8fr 4fr; gap: 40px; align-items: end; }
+  .book h2 { margin-top: 26px; font-size: 96px; }
+  .book .pic { height: 250px; }
+  .book .pic .frosty { left: 50%; bottom: 17%; width: 150px; translate: -50% 0; }
+  .book .pic .ground-shadow { left: 26%; width: 48%; bottom: 13%; }
+  .book .pic .win { top: 10%; width: 14%; height: 54%; }
+  .groups { margin-top: 60px; }
+  .groups li { display: grid; grid-template-columns: 4fr 8fr; gap: 40px; padding: 26px 0 30px; border-top: 1px solid var(--ink); }
+  .groups h3 { font-size: 15px; font-weight: 600; }
+  .groups p { font: 700 40px/1.14 var(--display); letter-spacing: -0.035em; }
+  .groups p span { color: var(--tone); }
+
+  /* mock only: the first-visit frames */
+  .frames h2 { font: 600 14px/1 "Switzer", sans-serif; padding: 18px var(--pad); background: var(--paper); color: var(--ink); }
+  .fr { position: relative; width: 100vw; height: 900px; overflow: hidden; background: var(--ground); }
+  .fr > .brand { position: absolute; left: var(--pad); top: 20px; }
+  .fr > .skipintro { position: absolute; right: var(--pad); top: 18px; }
+  .fr > .pic { position: absolute; left: var(--pad); right: var(--pad); top: 82px; bottom: 40px; }
+  .fr .wiz { left: 50%; bottom: 21%; width: 196px; translate: -50% 0; }
+  .fr .ground-shadow { left: 50%; width: 22%; bottom: 19%; translate: -50% 0; }
+  .intro .glow { left: calc(50% - 176px); top: 37%; width: 190px; height: 190px; }
+  .begin { position: absolute; left: 50%; bottom: 7%; translate: -50% 0; font: 700 26px/1 var(--display); letter-spacing: -0.03em; background: none; border: 0; color: #fff; cursor: pointer; padding: 10px; white-space: nowrap; }
+  .ring { position: absolute; transform: rotateX(74deg); color: var(--peach); }
+  .ring circle { fill: none; stroke: currentColor; stroke-width: 1.4; }
+  .ring text { font: 500 15px "Switzer", sans-serif; fill: currentColor; }
+  .ice { position: absolute; left: var(--x); top: var(--y); width: var(--s, 12px); height: var(--s, 12px); rotate: 45deg; background: #fff; }
+  .summon .wiz { left: 33%; }
+  .summon .ground-shadow { left: 33%; }
+  .summon .glow { left: calc(33% - 216px); top: 31%; width: 270px; height: 270px; }
+  .summon .frosty { left: 60%; top: 26%; width: 262px; translate: -50% 0; }
+  .summon .ring { left: 60%; top: 34%; width: 540px; margin-left: -270px; }
+  .summon .flare { position: absolute; left: 60%; top: 62%; width: 620px; height: 150px; translate: -50% 0; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 195, 163, 0.32), rgba(255, 195, 163, 0)); }
+  .phone { display: none; }
+
+  @media (max-width: 1100px) {
+    .nav { display: none; }
+    .hd { grid-template-columns: 1fr auto; }
+  }
+  @media (max-width: 700px) {
+    :root { --pad: 18px; }
+    html { scroll-padding-top: 76px; }
+    .hd { padding: 11px var(--pad); grid-template-columns: 1fr auto; }
+    .hd .btn { display: none; }
+    .menu { display: block; }
+    .seal { width: 36px; height: 36px; font-size: 13px; }
+    .hero { padding-top: 24px; }
+    h1 { font-size: 88px; white-space: normal; line-height: 0.82; }
+    .hgrid { grid-template-columns: 1fr; gap: 26px; margin-top: 24px; }
+    .role { font-size: 25px; max-width: none; }
+    .lede { font-size: 16px; margin-top: 12px; }
+    .acts { margin-top: 18px; }
+    .hero .pic { height: 330px; }
+    .hero .wiz { left: 12%; width: 128px; }
+    .hero .frosty { left: 55%; width: 124px; }
+    .hero .ground-shadow.w { left: 8%; width: 40%; }
+    .hero .ground-shadow.f { left: 52%; width: 40%; }
+    .hero .glow { left: 0; top: 22%; width: 110px; height: 110px; }
+    .pic .win { width: 16%; }
+    .pic .win.d { display: none; }
+    .facts { grid-template-columns: 1fr 1fr; gap: 0 20px; }
+    .facts div { padding: 12px 0 14px; }
+    .facts div:nth-child(3), .facts .now { grid-column: 1 / -1; border-top: 1px solid var(--rule); }
+    .facts .now { padding: 12px 0; }
+    .about { grid-template-columns: 1fr; padding: 90px var(--pad) 90px; gap: 40px; }
+    .about .pic { position: relative; top: 0; height: 380px; }
+    .about .pic .wiz { width: 170px; }
+    .say { font-size: 44px; margin-top: 30px; }
+    .cols { grid-template-columns: 1fr; gap: 16px; margin-top: 30px; }
+    .cols .lead { font-size: 20px; }
+    .sign { margin-top: 40px; }
+    .sign .name { font-size: 28px; }
+    .sign .seal { width: 66px; height: 66px; font-size: 22px; }
+    .motto { margin-top: 64px; font-size: 36px; }
+    .rules { margin-top: 40px; }
+    .rules li { grid-template-columns: 1fr; gap: 4px; }
+    .book { padding-bottom: 90px; }
+    .bhead { grid-template-columns: 1fr; gap: 26px; }
+    .book h2 { font-size: 50px; margin-top: 20px; }
+    .book .pic { height: 220px; }
+    .groups { margin-top: 36px; }
+    .groups li { grid-template-columns: 1fr; gap: 10px; padding: 18px 0 22px; }
+    .groups p { font-size: 27px; }
+    /* phones get no automatic intro: this is the hero just after the first touch */
+    .fr.intro, .fr.summon { display: none; }
+    .phone { display: block; height: 844px; }
+    .phone .hd { position: absolute; left: 0; right: 0; top: 0; }
+    .phone .brand { position: static; }
+    .phone .copy { position: absolute; left: var(--pad); right: var(--pad); top: 84px; }
+    .phone .copy .h { font-size: 88px; letter-spacing: -0.055em; line-height: 0.82; margin-left: -0.04em; }
+    .phone .copy .role { margin-top: 20px; }
+    .phone > .pic { top: 330px; bottom: 26px; left: var(--pad); right: var(--pad); }
+    .phone .wiz { left: 27%; bottom: 20%; width: 142px; }
+    .phone .frosty { left: 67%; top: 27%; width: 132px; translate: -50% 0; }
+    .phone .ring { left: 67%; top: 34%; width: 200px; margin-left: -100px; }
+    .phone .ring text { font-size: 19px; }
+    .phone .glow { left: 0; top: 30%; width: 130px; height: 130px; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hd">
+  <a class="brand" href="#home"><span class="seal" aria-hidden="true">SH</span>Safwan Hakim</a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#about">About</a>
+    <a href="#experience">Experience</a>
+    <a href="#tech">Skills</a>
+    <a href="#star-map">Knowledge</a>
+    <a href="#projects">Projects</a>
+    <a href="#services">Services</a>
+    <a href="#pricing">Pricing</a>
+    <a href="#certificates">Certifications</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <a class="btn" href="https://wa.me/60177786836?text=Hi%20Safwan%2C%20I%20have%20a%20project%20in%20mind!">Start a project</a>
+  <button class="link menu" type="button" aria-expanded="false">Menu</button>
+</header>
+
+<main id="main">
+  <section class="hero" id="home">
+    <h1 class="display">Safwan Hakim</h1>
+    <div class="hgrid">
+      <div>
+        <p class="display role">Software Tech Lead <i>and Senior Full-Stack and AI Engineer</i></p>
+        <p class="lede">Nine years across fintech, ERP, e-commerce and property. Available for client work.</p>
+        <div class="acts">
+          <a class="btn" href="https://wa.me/60177786836?text=Hi%20Safwan%2C%20I%20have%20a%20project%20in%20mind!">Start a project</a>
+          <a class="link" href="#projects">View projects</a>
+        </div>
+      </div>
+      <!-- stand-in for the live 3D picture: the hall, the headmaster and Frosty -->
+      <div class="pic">
+        <span class="win" style="--x:6%"></span><span class="win d" style="--x:21%"></span><span class="win" style="--x:36%"></span><span class="win d" style="--x:51%"></span><span class="win" style="--x:66%"></span><span class="win d" style="--x:81%"></span>
+        <span class="flame" style="--x:14%;--y:18%;--s:6px"></span><span class="flame" style="--x:44%;--y:12%;--s:8px"></span><span class="flame" style="--x:61%;--y:24%;--s:5px"></span><span class="flame" style="--x:78%;--y:14%;--s:9px"></span><span class="flame" style="--x:90%;--y:30%;--s:6px"></span><span class="flame" style="--x:29%;--y:28%;--s:5px"></span>
+        <span class="glow"></span>
+        <span class="ground-shadow w"></span><span class="ground-shadow f"></span>
+        <img class="wiz" src="assets/wizard-cutout.webp" alt="The headmaster: a clay wizard in a blue robe and pointed hat, in a candlelit hall" width="508" height="931">
+        <img class="frosty" src="assets/frosty-cutout.webp" alt="Frosty, his familiar: a small white clay ice dragon" width="646" height="656">
+      </div>
+    </div>
+    <dl class="facts">
+      <div><dt>Role</dt><dd>Software Tech Lead</dd></div>
+      <div><dt>Experience</dt><dd>9 years</dd></div>
+      <div><dt>Industries</dt><dd>Fintech / ERP / E-commerce / AI</dd></div>
+    </dl>
+  </section>
+
+  <section class="about" id="about">
+    <div>
+      <div class="pic">
+        <span class="win" style="--x:33%"></span>
+        <span class="flame" style="--x:16%;--y:14%;--s:7px"></span><span class="flame" style="--x:82%;--y:20%;--s:8px"></span><span class="flame" style="--x:70%;--y:9%;--s:5px"></span>
+        <span class="glow"></span><span class="ground-shadow"></span>
+        <img class="wiz" src="assets/wizard-cutout.webp" alt="" width="508" height="931">
+      </div>
+    </div>
+    <div>
+      <p class="chap"><b>I</b> The Admission Letter</p>
+      <div class="lhead"><span>Software Tech Lead · Confidential (property company)</span><span class="slot">[ACADEMY NAME] owner to supply</span></div>
+      <h2 class="display say">I like building products that are useful for the community.</h2>
+      <div class="cols">
+        <p class="lead">I do not just write code. I think about the full product: the design, the flow, the system behind it, how people use it and how you want to sell it.</p>
+        <p class="body">Over the years, I have worked as a software engineer and a manager. I still like solving real problems and keeping things done.</p>
+      </div>
+      <div class="sign"><div><p class="name">Safwan Hakim</p><p class="who">Software Tech Lead</p></div><span class="seal" aria-hidden="true">SH</span></div>
+      <p class="motto">Cheap cheap no good, good good no cheap.</p>
+      <ul class="rules">
+        <li><h3>Keep it simple</h3><p>Simple is better than complex.</p></li>
+        <li><h3>Keep it nice</h3><p>Beautiful design and smooth user experience.</p></li>
+        <li><h3>Keep it useful</h3><p>Every feature should help the user, not add noise.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="book" id="tech">
+    <p class="chap"><b>III</b> The Spellbook</p>
+    <div class="bhead">
+      <h2 class="display">Tools I use <i>day to day.</i></h2>
+      <div class="pic">
+        <span class="win" style="--x:12%"></span><span class="win" style="--x:43%"></span><span class="win" style="--x:74%"></span>
+        <span class="flame" style="--x:30%;--y:20%;--s:6px"></span><span class="flame" style="--x:64%;--y:14%;--s:7px"></span>
+        <span class="ground-shadow"></span>
+        <img class="frosty" src="assets/frosty-cutout.webp" alt="" width="646" height="656">
+      </div>
+    </div>
+    <ul class="groups">
+      <li><h3>Languages and frameworks</h3><p>PHP <span>/</span> JavaScript <span>/</span> TypeScript <span>/</span> Laravel <span>/</span> Yii2 <span>/</span> Vue.js <span>/</span> Nuxt <span>/</span> React <span>/</span> Next.js <span>/</span> Expo <span>/</span> Node.js <span>/</span> WordPress <span>/</span> WebSocket</p></li>
+      <li><h3>Data, DevOps and hosting</h3><p>MySQL <span>/</span> PostgreSQL <span>/</span> MariaDB <span>/</span> NoSQL <span>/</span> Redis <span>/</span> Git <span>/</span> Docker <span>/</span> AWS <span>/</span> Nginx <span>/</span> Cloudflare <span>/</span> Hostinger <span>/</span> Linux</p></li>
+      <li><h3>AI and automation</h3><p>Claude Code <span>/</span> Codex <span>/</span> AI chatbots <span>/</span> Node-RED <span>/</span> Raspberry Pi <span>/</span> MQTT</p></li>
+    </ul>
+  </section>
+</main>
+
+<!-- Mock only. The first visit on desktop: the scene before the click, then the summoning. On phones: the hero just after the first touch. -->
+<aside class="frames" aria-label="First-visit frames (mock)">
+  <h2>First visit, desktop: before the click</h2>
+  <div class="fr intro" id="intro-frame">
+    <span class="brand"><span class="seal" aria-hidden="true">SH</span>Safwan Hakim</span>
+    <button class="link skipintro" type="button">Skip intro</button>
+    <div class="pic">
+      <span class="win" style="--x:5%"></span><span class="win" style="--x:20%"></span><span class="win" style="--x:35%"></span><span class="win" style="--x:56%"></span><span class="win" style="--x:71%"></span><span class="win" style="--x:86%"></span>
+      <span class="flame" style="--x:9%;--y:22%;--s:8px"></span><span class="flame" style="--x:17%;--y:40%;--s:5px"></span><span class="flame" style="--x:27%;--y:14%;--s:7px"></span><span class="flame" style="--x:38%;--y:30%;--s:5px"></span><span class="flame" style="--x:62%;--y:26%;--s:6px"></span><span class="flame" style="--x:69%;--y:11%;--s:9px"></span><span class="flame" style="--x:80%;--y:36%;--s:5px"></span><span class="flame" style="--x:92%;--y:19%;--s:8px"></span><span class="flame" style="--x:47%;--y:8%;--s:6px"></span><span class="flame" style="--x:55%;--y:16%;--s:4px"></span>
+      <span class="glow"></span><span class="ground-shadow"></span>
+      <img class="wiz" src="assets/wizard-cutout.webp" alt="The headmaster waits at the far end of a candlelit hall, his staff glowing" width="508" height="931">
+      <button class="begin" type="button">Click to begin the magic.</button>
+    </div>
+  </div>
+  <h2>First visit, desktop: the summoning</h2>
+  <div class="fr summon" id="summon-frame">
+    <span class="brand"><span class="seal" aria-hidden="true">SH</span>Safwan Hakim</span>
+    <button class="link skipintro" type="button">Skip intro</button>
+    <div class="pic">
+      <span class="win" style="--x:5%"></span><span class="win" style="--x:20%"></span><span class="win" style="--x:35%"></span><span class="win" style="--x:56%"></span><span class="win" style="--x:71%"></span><span class="win" style="--x:86%"></span>
+      <span class="flame" style="--x:9%;--y:22%;--s:10px"></span><span class="flame" style="--x:17%;--y:40%;--s:7px"></span><span class="flame" style="--x:27%;--y:14%;--s:9px"></span><span class="flame" style="--x:82%;--y:40%;--s:7px"></span><span class="flame" style="--x:92%;--y:19%;--s:10px"></span><span class="flame" style="--x:47%;--y:8%;--s:8px"></span><span class="flame" style="--x:76%;--y:10%;--s:9px"></span>
+      <span class="flare"></span>
+      <svg class="ring" viewBox="0 0 400 400" aria-hidden="true"><defs><path id="rp1" d="M200 200m-156 0a156 156 0 1 1 312 0a156 156 0 1 1 -312 0"/></defs><circle cx="200" cy="200" r="196"/><circle cx="200" cy="200" r="178"/><circle cx="200" cy="200" r="134"/><text><textPath href="#rp1" textLength="972" lengthAdjust="spacing">PHP · Laravel · Vue.js · Nuxt · TypeScript · Docker · PostgreSQL · Redis · AWS · Claude Code · MQTT · Node-RED ·</textPath></text></svg>
+      <span class="glow"></span><span class="ground-shadow"></span>
+      <img class="wiz" src="assets/wizard-cutout.webp" alt="The headmaster raises his staff" width="508" height="931">
+      <img class="frosty" src="assets/frosty-cutout.webp" alt="Frosty rises from a ring of the tools Safwan uses, in a burst of ice" width="646" height="656">
+      <span class="ice" style="--x:49%;--y:30%;--s:14px"></span><span class="ice" style="--x:71%;--y:24%;--s:10px"></span><span class="ice" style="--x:74%;--y:46%;--s:16px"></span><span class="ice" style="--x:47%;--y:50%;--s:9px"></span><span class="ice" style="--x:66%;--y:16%;--s:7px"></span><span class="ice" style="--x:54%;--y:19%;--s:8px"></span><span class="ice" style="--x:77%;--y:34%;--s:8px"></span>
+    </div>
+  </div>
+  <div class="fr phone" id="phone-frame">
+    <div class="hd"><span class="brand"><span class="seal" aria-hidden="true">SH</span>Safwan Hakim</span><span class="link">Menu</span></div>
+    <div class="copy"><p class="display h">Safwan Hakim</p><p class="display role">Software Tech Lead <i>and Senior Full-Stack and AI Engineer</i></p></div>
+    <div class="pic">
+      <span class="win" style="--x:8%"></span><span class="win" style="--x:42%"></span><span class="win" style="--x:76%"></span>
+      <span class="flame" style="--x:26%;--y:14%;--s:7px"></span><span class="flame" style="--x:60%;--y:9%;--s:6px"></span><span class="flame" style="--x:90%;--y:16%;--s:6px"></span>
+      <svg class="ring" viewBox="0 0 400 400" aria-hidden="true"><defs><path id="rp2" d="M200 200m-150 0a150 150 0 1 1 300 0a150 150 0 1 1 -300 0"/></defs><circle cx="200" cy="200" r="196"/><circle cx="200" cy="200" r="124"/><text><textPath href="#rp2" textLength="930" lengthAdjust="spacing">PHP · Laravel · Vue.js · Nuxt · Docker · PostgreSQL · Redis · AWS · Claude Code · MQTT ·</textPath></text></svg>
+      <span class="glow"></span>
+      <img class="wiz" src="assets/wizard-cutout.webp" alt="" width="508" height="931">
+      <img class="frosty" src="assets/frosty-cutout.webp" alt="" width="646" height="656">
+      <span class="ice" style="--x:50%;--y:24%;--s:9px"></span><span class="ice" style="--x:86%;--y:30%;--s:10px"></span><span class="ice" style="--x:74%;--y:18%;--s:7px"></span>
+    </div>
+  </div>
+</aside>
+</body>
+</html>

@@ -1,170 +1,58 @@
-import { useEffect, useRef, useState } from 'react'
-import { contactLinks } from '../content/contact.ts'
-import { profile } from '../content/profile.ts'
-import { sections } from '../content/sections.ts'
-import { useUi } from '../store/ui.ts'
-import { Icon } from './Icon.tsx'
+import { useEffect, useRef } from 'react'
+import { PROJECT_MESSAGE, whatsappLink } from '../content/contact.ts'
+import { hero, profile } from '../content/profile.ts'
+import { SoundToggle } from './SoundToggle.tsx'
+import { Seal, sticker } from './Sticker.tsx'
+import { ThemeToggle } from './ThemeToggle.tsx'
 
-/** Everything outside the header that must not take focus while the mobile menu is open. */
-const INERT_SELECTOR = '[data-inert-when-menu]'
-
-function setPageInert(inert: boolean): void {
-  document.documentElement.classList.toggle('menu-open', inert)
-  document.querySelectorAll<HTMLElement>(INERT_SELECTOR).forEach((el) => {
-    el.inert = inert
-  })
-}
-
-/** Which section is in the reading zone, for aria-current on the nav. Home page only. */
-function useActiveSection(enabled: boolean): string | null {
-  const [active, setActive] = useState<string | null>(null)
-  useEffect(() => {
-    if (!enabled || !('IntersectionObserver' in window)) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(entry.target.id)
-        }
-      },
-      { rootMargin: '-45% 0px -50% 0px' },
-    )
-    for (const s of sections) {
-      const el = document.getElementById(s.id)
-      if (el) observer.observe(el)
-    }
-    return () => {
-      observer.disconnect()
-    }
-  }, [enabled])
-  return active
-}
-
-/** `base` is '' on the home page (plain #anchors) and '/' elsewhere (/#anchors). */
+/**
+ * Four stickers and no menu (owner, 2026-12-07: the section navigation is gone, on desktop and on phones): the
+ * seal, the speaker button that mutes the magic sounds (SoundToggle.tsx), the dark mode button (ThemeToggle.tsx)
+ * and "Start a project". A visitor reads the page by scrolling; every section keeps its id, so a link to one
+ * (/#about, /#skills, /#contact) still lands on it.
+ *
+ * From tablets up they float over the page at the very top and stand on a solid bar with a hairline once it has
+ * scrolled; on phones the header is always that bar. Nothing shows under it.
+ * `base` is '' on the home page (a plain #anchor) and '/' elsewhere.
+ */
 export function SiteHeader({ base }: { base: '' | '/' }) {
-  const menuOpen = useUi((s) => s.menuOpen)
-  const setMenuOpen = useUi((s) => s.setMenuOpen)
-  const toggleRef = useRef<HTMLButtonElement>(null)
-  const panelRef = useRef<HTMLDivElement>(null)
-  const active = useActiveSection(base === '')
+  const headerRef = useRef<HTMLElement>(null)
 
+  // Past the very top the floating header takes a solid ground (styles.css .hd[data-scrolled]). The flag is set
+  // on the node, so scrolling never renders the header again.
   useEffect(() => {
-    setPageInert(menuOpen)
-    if (!menuOpen) return
-    panelRef.current?.querySelector<HTMLElement>('a')?.focus()
-
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-        toggleRef.current?.focus()
-      }
+    const header = headerRef.current
+    if (!header) return
+    const update = (): void => {
+      header.toggleAttribute('data-scrolled', window.scrollY > 4)
     }
-    const wide = window.matchMedia('(min-width: 64rem)')
-    const onWide = (): void => {
-      if (wide.matches) setMenuOpen(false)
-    }
-    document.addEventListener('keydown', onKey)
-    wide.addEventListener('change', onWide)
+    update()
+    window.addEventListener('scroll', update, { passive: true })
     return () => {
-      document.removeEventListener('keydown', onKey)
-      wide.removeEventListener('change', onWide)
-      setPageInert(false)
+      window.removeEventListener('scroll', update)
     }
-  }, [menuOpen, setMenuOpen])
-
-  const closeFromLink = (): void => {
-    // release the page before the browser follows the anchor
-    setPageInert(false)
-    setMenuOpen(false)
-  }
+  }, [])
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-white">
-      <div className="wrap flex h-16 items-center justify-between gap-6 lg:h-[4.5rem]">
-        {/* closes the mobile menu first: otherwise the page stays inert and lands mid-scroll, not at the top */}
-        <a href={`${base}#home`} onClick={closeFromLink} className="text-base font-semibold tracking-tight text-navy">
-          {profile.name}
+    <header ref={headerRef} className="hd">
+      <div className="hd-start">
+        {/* the name starts with the letters people see on the seal (WCAG 2.5.3, label in name) */}
+        <a href={`${base}#home`} className="hd-logo" aria-label={`SH, ${profile.name}, back to top`}>
+          <Seal />
         </a>
-
-        <nav aria-label="Sections" className="hidden lg:block">
-          <ul className="flex items-center gap-5 xl:gap-7">
-            {sections
-              .filter((s) => s.inBar)
-              .map((s) => (
-                <li key={s.id}>
-                  <a
-                    href={`${base}#${s.id}`}
-                    aria-current={active === s.id ? 'location' : undefined}
-                    className="inline-flex min-h-11 items-center text-sm text-slate transition-colors duration-200 hover:text-navy aria-[current=location]:text-navy aria-[current=location]:underline aria-[current=location]:decoration-ice aria-[current=location]:decoration-2 aria-[current=location]:underline-offset-8"
-                  >
-                    {s.short ?? s.label}
-                  </a>
-                </li>
-              ))}
-          </ul>
-        </nav>
-
-        <button
-          ref={toggleRef}
-          type="button"
-          className="btn btn-secondary min-h-11 px-4 lg:hidden"
-          aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
-          onClick={() => {
-            setMenuOpen(!menuOpen)
-          }}
-        >
-          <Icon name={menuOpen ? 'close' : 'menu'} />
-          <span>{menuOpen ? 'Close' : 'Menu'}</span>
-        </button>
+        <SoundToggle />
+        <ThemeToggle />
       </div>
-
-      <div
-        ref={panelRef}
-        id="mobile-menu"
-        hidden={!menuOpen}
-        data-lenis-prevent
-        className="fixed inset-x-0 top-16 bottom-0 overflow-y-auto border-t border-line bg-white lg:hidden"
-      >
-        <nav aria-label="Site menu" className="wrap py-6">
-          <ul className="divide-y divide-line">
-            {sections.map((s) => (
-              <li key={s.id}>
-                <a
-                  href={`${base}#${s.id}`}
-                  onClick={closeFromLink}
-                  className="flex min-h-12 items-center justify-between py-3 text-h3 text-navy"
-                >
-                  {s.label}
-                  <Icon name="arrowRight" className="size-5 text-slate" />
-                </a>
-              </li>
-            ))}
-          </ul>
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3" aria-label="Contact">
-            {contactLinks.map((c) => (
-              <li key={c.label}>
-                <a
-                  className="link inline-flex min-h-11 items-center"
-                  href={c.href}
-                  {...(c.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                >
-                  {c.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </div>
+      <a className={sticker({ tone: 'blue', tilt: 'r3', className: 'hd-cta' })} href={whatsappLink(PROJECT_MESSAGE)} target="_blank" rel="noopener noreferrer">
+        {hero.primaryCta}
+      </a>
     </header>
   )
 }
 
 export function SkipLink() {
   return (
-    <a
-      href="#main"
-      className="sr-only z-50 rounded-full bg-navy px-5 py-3 font-medium text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
-    >
+    <a href="#main" className={sticker({ tone: 'ink', className: 'sr-only z-50 focus:not-sr-only focus:fixed focus:top-3 focus:left-3' })}>
       Skip to content
     </a>
   )

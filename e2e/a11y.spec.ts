@@ -2,8 +2,8 @@
  * Keyboard and screen-reader behaviour of the two overlays: the chat dialog and the mobile menu.
  * Runs against the built pages (`vite preview` or the nginx image).
  */
-import { disableWebGL } from './helpers.ts'
-import { expect, test } from '@playwright/test'
+import { disableWebGL, test } from './helpers.ts'
+import { expect } from '@playwright/test'
 
 /** A streaming NDJSON reply that stays open, so the test can press keys mid-stream. */
 async function mockStream(page: import('@playwright/test').Page, tokens: string[]): Promise<() => void> {
@@ -74,18 +74,17 @@ test.describe('chat dialog', () => {
   })
 })
 
-test.describe('mobile menu', () => {
-  test('the brand link closes the menu, releases the page and lands at the top', async ({ page }) => {
+// Owner, 2026-12-07: the phone menu is gone. This replaces 'the brand link closes the menu, releases the page and
+// lands at the top'.
+test.describe('phone header', () => {
+  test('the seal lands at the top from deep in the page; nothing on the page is inert and there is no menu', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
     await page.evaluate(() => window.scrollTo(0, 2000))
-    await page.getByRole('button', { name: 'Menu' }).click()
-    const menu = page.locator('#mobile-menu')
-    await expect(menu).toBeVisible()
-    expect(await page.locator('html').evaluate((el) => el.classList.contains('menu-open'))).toBe(true)
+    await expect(page.getByRole('button', { name: 'Menu' })).toHaveCount(0)
+    await expect(page.locator('#mobile-menu')).toHaveCount(0)
 
-    await page.getByRole('link', { name: 'Safwan Hakim', exact: true }).click()
-    await expect(menu).toBeHidden()
+    await page.getByRole('link', { name: 'SH, Safwan Hakim, back to top', exact: true }).click()
     expect(await page.locator('html').evaluate((el) => el.classList.contains('menu-open'))).toBe(false)
     expect(await page.locator('main').evaluate((el: HTMLElement) => el.inert)).toBe(false)
     await expect.poll(async () => page.evaluate(() => Math.round(window.scrollY))).toBeLessThan(200)

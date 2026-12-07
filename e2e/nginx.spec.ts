@@ -5,7 +5,8 @@
  *   docker run --rm -d -p 8089:80 --name portfolio-revamp-check portfolio-revamp-check
  *   NGINX_BASE_URL=http://127.0.0.1:8089 npx playwright test e2e/nginx.spec.ts
  */
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test, WITH_INTRO } from './helpers.ts'
 
 const base = process.env.NGINX_BASE_URL ?? ''
 test.skip(!base, 'set NGINX_BASE_URL to the running nginx container')
@@ -76,32 +77,33 @@ test('the page renders with the CSP on (no blocked scripts or styles)', async ({
   page.on('console', (msg) => {
     if (/Content Security Policy|Refused to/i.test(msg.text())) violations.push(msg.text())
   })
-  // a returning visitor (this origin is not the preview origin the config's storage state names)
-  await page.addInitScript(() => {
-    localStorage.setItem('magic:intro-seen', '1')
-  })
+  // the intro opens on every load (owner, 2026-12-07); the suite's page.goto leaves it with the wheel (e2e/helpers.ts)
   await page.goto(`${base}/`)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Safwan Hakim')
   await page.getByRole('button', { name: /Chat with Safwan/ }).click()
   await expect(page.getByRole('dialog', { name: 'AI assistant chat' })).toBeVisible()
   await page.keyboard.press('Escape')
-  // the motion layer (Lenis, GSAP, SplitText) writes styles at runtime: scroll the whole page under the CSP
+  // the motion layer (Lenis, GSAP) writes styles at runtime: scroll the whole page under the CSP
   await page.waitForFunction(() => document.documentElement.classList.contains('lenis'), undefined, { timeout: 10_000 })
   await page.mouse.move(600, 400)
   for (let i = 0; i < 40; i++) await page.mouse.wheel(0, 400)
   await page.waitForTimeout(1500)
-  expect(await page.locator('#about h2 [aria-hidden="true"], #about h2 div').count()).toBeGreaterThan(0) // SplitText ran
+  // GSAP wrote the About letter its styles (the headline is no longer split into lines: its words are stickers)
+  expect(await page.locator('#about [data-letter]').getAttribute('style')).toBeTruthy()
   expect(violations).toEqual([])
 })
 
-test('the magic layer runs under the CSP: models decode (Meshopt WASM, blob textures) and the intro plays', async ({ page }) => {
+test('the magic layer runs under the CSP: models decode (Meshopt WASM, blob textures) and the intro plays', async ({ browser }) => {
+  // WITH_INTRO: this test is about the intro, so the suite does not leave it (e2e/helpers.ts)
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: WITH_INTRO })
+  const page = await context.newPage()
   const violations: string[] = []
   page.on('console', (msg) => {
     if (/Content Security Policy|Refused to/i.test(msg.text())) violations.push(msg.text())
   })
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
-  await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto(`${base}/?debug=magic`)
   await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
   await page.locator('[data-magic-wizard]').click()
@@ -109,4 +111,5 @@ test('the magic layer runs under the CSP: models decode (Meshopt WASM, blob text
   await expect.poll(phase, { timeout: 20_000 }).toBe('live')
   expect(violations).toEqual([])
   expect(errors).toEqual([])
+  await context.close()
 })

@@ -5,7 +5,8 @@
  *   npm run dev
  *   DEV_URL=http://127.0.0.1:5173 npx playwright test e2e/dev.spec.ts
  */
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './helpers.ts'
 
 const devUrl = process.env.DEV_URL ?? ''
 test.skip(!devUrl, 'set DEV_URL to the running vite dev server')

@@ -50,11 +50,10 @@ The canvas sits between a feature's background and its controls:
 |---|---|
 | Stage background (`[data-graph-bg]`, frost) | auto, under the canvas |
 | Persistent canvas | 20 |
-| Graph shell: controls, DOM labels, tooltip, search results (`[data-graph-shell]`) | 22 |
+| Graph shell: DOM labels, tooltip, edge fade, side panel (`[data-graph-shell]`) | 22 |
 | Chat launcher | 30 |
 | Mobile detail sheet (`[data-graph-sheet]`) | 35 |
 | Site header | 40 |
-| Fullscreen: frost backdrop 43, canvas 44 (`html.graph-fullscreen`), shell 45, sheet 48 | 43-48 |
 | First-visit intro: white layer 60, canvas 61 (`html.magic-intro`), intro controls 62 | 60-62 |
 
 The magic layer is not a Drei view: `MagicScene` renders its own scene as one more full-viewport pass after the

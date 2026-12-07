@@ -25,7 +25,6 @@ import {
 import { live } from '../store/magic.ts'
 import type { LoadedModel } from '../three/AssetLoader.ts'
 import { CharacterAnimationController } from './CharacterAnimationController.ts'
-import { createContactShadow, disposeContactShadow } from './contactShadow.ts'
 import { behaviourFor, MODEL_HEIGHT, type Rest } from './choreography.ts'
 import { DRAGON_IDLES, IdleBehaviourScheduler } from './IdleBehaviourScheduler.ts'
 import { LookAt } from './LookAt.ts'
@@ -47,6 +46,13 @@ const POSTURE_AFTER: Record<string, Posture> = {
   Glide: 'air',
 }
 
+/**
+ * Asleep (Contact), his answer to a tap or to a link wakes him and lays him down again at this speed (round 7):
+ * WakeUp (2.4 s) and SleepEnter (2.5 s) at their own speed made the answer 7.2 s long. With them at 1.9 the
+ * longest answer from sleep, the icy breath, is 3.8 s by its clips, inside the 4.2 s burst of a tap (MagicRig).
+ */
+const SLEEP_BRISK = 1.9
+
 /** How much the head may follow the cursor during each clip (0: scripted, the clip owns the head). */
 const LOOK_WEIGHT: Record<string, number> = {
   Idle: 1,
@@ -61,6 +67,14 @@ const LOOK_WEIGHT: Record<string, number> = {
 }
 
 export type HitZone = 'head' | 'nose' | 'body'
+/**
+ * The nose for a tap (model metres): a circle of this radius around the tip of his nose as it is seen, on a hit no
+ * farther than NOSE_DEPTH from it. The tip is this far in front of and above the jaw's hinge.
+ */
+const NOSE_RADIUS = 0.04
+const NOSE_DEPTH = 0.16
+const NOSE_FORWARD = 0.07
+const NOSE_UP = 0.02
 
 const tmpV = new Vector3()
 /** the 26 directions of a cube's faces, edges and corners: a vertex region's extremes along them approximate its hull */
@@ -116,6 +130,8 @@ export class DragonCharacter {
   readonly group = new Group()
   /** yaw (ScrollDirector / GSAP) and a constant forward tilt so we look slightly down on it */
   readonly pivot = new Group()
+  /** between the pivot and the model: the director's pitch and bank in flight (the mixer never touches it) */
+  readonly tilt = new Group()
   readonly model: Object3D
   readonly anim: CharacterAnimationController
   readonly look: LookAt
@@ -123,7 +139,6 @@ export class DragonCharacter {
   readonly idles: IdleBehaviourScheduler
   private readonly seq: Sequencer
   private readonly book: Prop | null
-  private readonly shadow = createContactShadow(0.7, 0.17)
   private bookClosing = 0
   private time = 0
   private nextBlink = 2
@@ -138,21 +153,26 @@ export class DragonCharacter {
   stage = 'home'
   /** reduced motion: no fidgets beyond blinking, small look-at */
   reduced = false
+  /** the burst of life is about to end (MagicRig): no new idle beat starts */
+  quiet = false
   /** the reduced-motion reaction's smile reset (cleared on dispose) */
   private smileTimer: ReturnType<typeof setTimeout> | null = null
-  /** 0..1 extra shadow fade (airborne arcs) */
-  altitude = 0
   /** ?debug=magic&idle=<name>: the test knob (prefs.debugIdle) */
   private readonly forcedIdle: string | null
   /** the visitor just interacted (expressions, look-at attention) */
   private attentionUntil = 0
   /** per mesh (the book included), the vertices that can be outermost in any pose (hullIndices) */
   private readonly hull: { mesh: Mesh; index: number[] }[] = []
+  /** he is answering a tap (react): from the tap until he rests again, or until another activity takes him */
+  private answer = false
+  /** how long that answer takes by its own clips, back in his rest pose (s); MagicRig sets its deadline by it */
+  answerSeconds = 0
 
   constructor(model: LoadedModel, spellbook: LoadedModel | null) {
     this.model = model.scene
     this.pivot.rotation.x = 0.16
-    this.pivot.add(this.model)
+    this.tilt.add(this.model)
+    this.pivot.add(this.tilt)
     this.group.add(this.pivot)
     this.group.name = 'Frosty'
     this.anim = new CharacterAnimationController(this.model, model.animations)
@@ -169,8 +189,6 @@ export class DragonCharacter {
       const mesh = o as Mesh
       if (mesh.isMesh) this.hull.push({ mesh, index: hullIndices(mesh) })
     })
-
-    this.group.add(this.shadow)
   }
 
   /** Counts clip starts the tests read (Yawn, SleepIdle, WakeUp, Sneeze...). */
@@ -240,12 +258,19 @@ export class DragonCharacter {
    */
   run(activity: Activity, steps: Step[], onDone?: () => void): boolean {
     if (!this.machine.request(activity)) return false
+    // (react marks its own answer after this call)
+    this.answer = false
     this.seq.run(this.tracked(steps), () => {
       onDone?.()
       this.machine.finish(activity.name)
       this.settle()
     })
     return true
+  }
+
+  /** On its way into the rest pose (lying down to sleep, sitting down): not yet in the loop it ends on. */
+  get settling(): boolean {
+    return !this.machine.current && this.seq.midway
   }
 
   /** Drops the running activity and goes straight to the rest pose (skip, teleport to an end state). */
@@ -264,7 +289,7 @@ export class DragonCharacter {
     this.seq.run(this.tracked(steps))
   }
 
-  /** Puts it into its rest pose now, with no transition (returning visitors, reduced motion, skip). */
+  /** Puts it into its rest pose now, with no transition (a load with no intro, reduced motion, skip). */
   placeAtRest(rest: Rest): void {
     this.machine.clear()
     this.seq.cancel()
@@ -283,21 +308,75 @@ export class DragonCharacter {
     return this.machine.current?.name ?? (this.posture === 'sleep' ? 'sleep' : 'rest')
   }
 
-  /** A friendly reaction to the visitor (click, Pet button, a contact link). */
+  /** How long steps take by their own clips (s): what the Sequencer will make of them, on a clock that keeps time. */
+  private planned(steps: Step[]): number {
+    let s = 0
+    for (const step of steps) {
+      if ('wait' in step) s += step.wait
+      else if ('clip' in step && this.anim.has(step.clip)) {
+        if (step.opts?.loop) s += step.hold ?? 0
+        else s += Math.max(0, (this.anim.duration(step.clip) - (step.opts?.from ?? 0)) / Math.max(0.01, Math.abs(step.opts?.timeScale ?? 1)) - (step.hold ?? 0.25))
+      }
+    }
+    return s
+  }
+
+  /** Runs his answer to a tap, and notes how long it will take until he rests again. */
+  private answerWith(activity: Activity, steps: Step[]): boolean {
+    // (the posture its last clip leaves him in: on his feet, or asleep again when the answer lays him down itself)
+    const last = steps.findLast((s) => 'clip' in s)
+    const end = last && 'clip' in last ? (POSTURE_AFTER[last.clip] ?? 'stand') : 'stand'
+    const length = this.planned(steps) + this.planned(this.restSteps(this.rest, end))
+    if (!this.run(activity, steps)) return false
+    this.answer = true
+    this.answerSeconds = length
+    return true
+  }
+
+  /** He is in the middle of his answer to a tap (the reaction itself, or sitting back down after it). */
+  get answering(): boolean {
+    return this.answer
+  }
+
+  /**
+   * The answer's time is up (MagicRig's wall-clock deadline: a device too slow to play it in time, or a tab that
+   * was in the background): he is in his rest pose at once. False when he was not answering any more.
+   */
+  endAnswer(): boolean {
+    if (!this.answer) return false
+    this.answer = false
+    this.anim.express('smile', 0)
+    this.anim.express('squint', 0)
+    this.placeAtRest(this.rest)
+    return true
+  }
+
+  /**
+   * A friendly reaction to the visitor (click, Pet button, a contact link).
+   * The rule (owner, 2026-12-07): a tap on him, anywhere, or the Pet button makes him breathe his icy fire. A tap
+   * on the nose may make him sneeze instead (65 % of nose taps, and at most once in 8 s); every other tap breathes.
+   */
   react(zone: HitZone | 'pet' | 'wake'): boolean {
     const now = this.time
     this.attentionUntil = now + 2.5
+    // Where his rest is sleep (Contact) the answer is the whole trip: up briskly, the answer, down again briskly.
+    // Left to the usual steps it took 7.2 s; so it is over, asleep again, inside the burst of a tap (round 7).
+    const up: Step[] = this.posture === 'sleep' ? [{ clip: 'WakeUp', opts: { fade: 0.3, timeScale: SLEEP_BRISK } }] : this.toStand()
+    const down: Step[] = this.rest === 'sleep' ? [{ clip: 'SleepEnter', opts: { fade: 0.4, timeScale: SLEEP_BRISK } }] : []
     if (zone === 'nose' && (live.dragon.counts.sneezeReady ?? 0) <= now && Math.random() < 0.65) {
       live.dragon.counts.sneezeReady = now + 8
-      return this.run({ name: 'sneeze', priority: Priority.Interaction }, [
-        ...this.toStand(),
+      return this.answerWith({ name: 'sneeze', priority: Priority.Interaction }, [
+        ...up,
         { call: () => this.anim.express('squint', 1) },
         { clip: 'Sneeze', opts: { fade: 0.25 } },
         { call: () => this.anim.express('squint', 0) },
+        ...down,
       ])
     }
     this.anim.express('smile', 1)
-    const clip = zone === 'head' || zone === 'wake' ? 'HeadTilt' : zone === 'pet' ? (Math.random() < 0.5 ? 'Wave' : 'Celebrate') : Math.random() < 0.5 ? 'Celebrate' : 'Wave'
+    // a tap on him or the Pet button: he breathes his icy fire (owner, 2026-12-07; MagicRig draws the frost flame
+    // while this clip blows). Woken from sleep he only tilts his head.
+    const breath = zone !== 'wake'
     this.count('reaction')
     if (this.reduced) {
       // no fidgets under reduced motion: the smile is the whole reaction
@@ -308,9 +387,15 @@ export class DragonCharacter {
       }, 1400)
       return true
     }
-    const steps: Step[] = [...this.toStand(), { clip, opts: { fade: 0.25 } }, { call: () => this.anim.express('smile', 0) }]
-    if (this.rest === 'sleep') steps.push({ wait: 1.5 })
-    return this.run({ name: 'react', priority: Priority.Interaction }, steps)
+    const steps: Step[] = [...up, { clip: breath ? 'IceBreath' : 'HeadTilt', opts: { fade: 0.25 } }, { call: () => this.anim.express('smile', 0) }]
+    // woken by a link he stays up for a moment (the short HeadTilt leaves room for it; the breath does not)
+    if (this.rest === 'sleep' && !breath) steps.push({ wait: 0.8 })
+    return this.answerWith({ name: breath ? 'breath' : 'react', priority: Priority.Interaction }, [...steps, ...down])
+  }
+
+  /** Seconds into the clip that plays now (the frost flame is timed on the IceBreath clip itself). */
+  get clipTime(): number {
+    return this.anim.time
   }
 
   /** Is this the sneeze signal (for the effects) this frame? */
@@ -361,6 +446,8 @@ export class DragonCharacter {
     this.time += dt
     this.restore()
     this.seq.update(dt)
+    // his answer to a tap is over once he is back in his rest loop
+    if (this.answer && !this.machine.current && !this.seq.midway) this.answer = false
     // a running step may have changed the clip; keep the counters and posture honest for idle choices
     this.anim.update(dt)
     this.book?.update(dt)
@@ -387,7 +474,7 @@ export class DragonCharacter {
     }
 
     // idles: only while nothing else owns it, and not while asleep
-    if (!this.machine.current && !this.reduced && (this.anim.current === 'SitIdle' || this.anim.current === 'Idle')) {
+    if (!this.machine.current && !this.reduced && !this.quiet && (this.anim.current === 'SitIdle' || this.anim.current === 'Idle')) {
       const sitting = this.posture === 'sit'
       const forced = this.forcedIdle
       const boost = forced
@@ -409,10 +496,6 @@ export class DragonCharacter {
     this.look.weightTarget = this.posture === 'air' || this.posture === 'sleep' ? 0 : base
     this.look.apply(dt, this.pivot)
 
-    // the contact shadow fades while it is in the air
-    const air = this.posture === 'air' || this.anim.current === 'TakeOff' ? 0.45 : 0
-    const target = 1 - Math.max(air, this.altitude)
-    this.shadow.material.opacity += (target - this.shadow.material.opacity) * (1 - Math.exp(-dt * 6))
     if (this.attentionUntil < this.time && this.attentionUntil > 0) {
       this.attentionUntil = 0
     }
@@ -420,7 +503,7 @@ export class DragonCharacter {
 
   /**
    * Screen bounds (CSS px from the top left) of the drawn meshes in this frame's pose: the hull vertices (a few
-   * hundred of the model's ~20k) skinned and projected, with a small margin. The contact shadow is not included.
+   * hundred of the model's ~20k) skinned and projected, with a small margin.
    */
   bounds(camera: Camera, width: number, height: number): { x: number; y: number; w: number; h: number } {
     let minX = Infinity
@@ -453,8 +536,7 @@ export class DragonCharacter {
   }
 
   /**
-   * The exact on-screen box of the drawn meshes this frame (every skinned vertex projected; the contact shadow is
-   * not part of it). Costly: the test hook only (?debug=magic), never the per-frame placement.
+   * The exact on-screen box of the drawn meshes this frame (every skinned vertex projected). Costly: the test hook only (?debug=magic), never the per-frame placement.
    */
   meshBounds(camera: Camera, width: number, height: number): { x: number; y: number; w: number; h: number } {
     let minX = Infinity
@@ -464,7 +546,7 @@ export class DragonCharacter {
     this.group.updateMatrixWorld(true)
     this.group.traverseVisible((o) => {
       const mesh = o as Mesh
-      if (!mesh.isMesh || o === this.shadow) return
+      if (!mesh.isMesh) return
       const position = mesh.geometry.getAttribute('position')
       for (let i = 0; i < position.count; i++) {
         mesh.getVertexPosition(i, tmpV)
@@ -491,11 +573,31 @@ export class DragonCharacter {
     if (!head) return 'body'
     const s = this.group.scale.x
     const headPos = head.getWorldPosition(new Vector3())
-    const fwd = AXIS_Z.clone().applyQuaternion(head.getWorldQuaternion(new Quaternion()))
-    const nose = headPos.clone().addScaledVector(fwd, 0.1 * s).addScaledVector(AXIS_Y, 0.02 * s)
-    if (hit.point.distanceTo(nose) < 0.055 * s) return 'nose'
+    // the nose as the visitor sees it: the tap passes within a small circle around its tip, and what it hit is his
+    // face (not a wing or a hand that happens to be in front of it)
+    const nose = this.noseTip(new Vector3())
+    if (this.raycaster.ray.distanceToPoint(nose) < NOSE_RADIUS * s && hit.point.distanceTo(nose) < NOSE_DEPTH * s) return 'nose'
     if (hit.point.distanceTo(headPos.clone().addScaledVector(AXIS_Y, 0.04 * s)) < 0.14 * s) return 'head'
     return 'body'
+  }
+
+  /**
+   * The tip of his nose in world space: in front of the jaw's hinge, the way his head faces. (The head bone itself
+   * starts at his neck: a point in front of it is in front of his throat, in the air, and no tap ever landed
+   * within reach of it. Round 6: the nose is where his nose is.)
+   */
+  private noseTip(out: Vector3): Vector3 {
+    const head = this.bones.head
+    if (!head) return out.set(0, 0, 0)
+    const s = this.group.scale.x
+    const fwd = tmpV.copy(AXIS_Z).applyQuaternion(head.getWorldQuaternion(tmpQ))
+    return (this.bones.jaw ?? head).getWorldPosition(out).addScaledVector(fwd, NOSE_FORWARD * s).addScaledVector(AXIS_Y, NOSE_UP * s)
+  }
+
+  /** The tip of his nose on screen (CSS px), the point pick() calls the nose. The test hook only. */
+  nosePoint(camera: Camera, width: number, height: number): { x: number; y: number } {
+    const p = this.noseTip(new Vector3()).project(camera)
+    return { x: (p.x * 0.5 + 0.5) * width, y: (0.5 - p.y * 0.5) * height }
   }
 
   /** Model metres to the drawn height in px for a scale. */
@@ -510,7 +612,6 @@ export class DragonCharacter {
     this.machine.clear()
     this.anim.dispose(this.model)
     this.book?.dispose()
-    disposeContactShadow(this.shadow)
     this.group.removeFromParent()
   }
 }

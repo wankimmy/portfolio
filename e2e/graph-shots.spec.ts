@@ -1,9 +1,11 @@
 /**
  * Knowledge Universe screenshots for review: docs/revamp/reports/graph-shots/<viewport>-<nn>-<state>.png
- * Skipped unless SHOTS=1. Auto-rotate is turned off first so the frames are repeatable.
+ * Skipped unless SHOTS=1. The frames are taken after the settle-in turn has ended, so they are repeatable.
+ * (Owner, 2026-12-07: the graph has no search, filter or Explore controls any more; those states are gone.)
  */
 import { mkdirSync } from 'node:fs'
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
+import { test } from './helpers.ts'
 
 test.skip(!process.env.SHOTS, 'set SHOTS=1 to capture screenshots')
 
@@ -18,12 +20,13 @@ const label = (page: Page) => page.locator('[data-graph-label][data-node]:not([d
 async function ready(page: Page): Promise<void> {
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
-  await page.locator('[data-graph-stage]').scrollIntoViewIfNeeded()
-  await expect(page.getByRole('button', { name: /^(Explore|Exit)$/ })).toBeEnabled({ timeout: 20_000 })
+  await page.locator('[data-graph-stage]').evaluate((el) => {
+    el.scrollIntoView({ block: 'center', behavior: 'instant' })
+  })
+  await expect(page.locator('[data-graph-shell]')).toHaveAttribute('data-ready', 'true', { timeout: 20_000 })
   await expect(label(page).first()).toBeVisible({ timeout: 10_000 })
-  const rotate = page.getByRole('button', { name: 'Auto-rotate' })
-  if ((await rotate.getAttribute('aria-pressed')) === 'true') await rotate.click()
-  await page.waitForTimeout(1600)
+  await expect(page.locator('[data-graph-shell]')).toHaveAttribute('data-settle', 'done', { timeout: 12_000 })
+  await page.waitForTimeout(600)
 }
 
 for (const vp of VIEWPORTS) {
@@ -60,38 +63,19 @@ for (const vp of VIEWPORTS) {
     await page.getByRole('button', { name: 'Close details' }).click()
     await page.waitForTimeout(1200)
 
-    // search
-    const search = page.getByRole('combobox', { name: 'Search topics' })
-    await search.fill('ai')
-    await expect(page.getByRole('option').first()).toBeVisible()
-    await page.waitForTimeout(300)
-    await shot('04', 'search')
-    await search.fill('')
-    await search.blur()
-
-    // filter
-    await page.getByRole('list', { name: 'Filter by category' }).getByRole('button', { name: 'AI & Agents' }).click()
-    await page.waitForTimeout(1500)
-    await shot('05', 'filter')
-    await page.getByRole('list', { name: 'Filter by category' }).getByRole('button', { name: 'All' }).click()
-    await page.waitForTimeout(1200)
-
-    // explore mode, zoomed in a little
-    await page.getByRole('button', { name: 'Explore', exact: true }).click()
-    await page.getByRole('button', { name: 'Zoom in' }).click()
+    // zoomed in a little, from the keyboard
+    await page.getByTestId('graph-viewport').focus()
+    await page.keyboard.press('+')
     await page.waitForTimeout(1300)
-    await shot('06', 'explore')
-    await page.keyboard.press('Escape')
+    await shot('04', 'zoomed')
+    await page.keyboard.press('0')
 
     if (vp.mobile) {
-      // the sheet over the page, opened from search
-      await search.fill('Docker')
-      // the listbox renders its match before Enter can choose it (a race under parallel load)
-      await expect(page.getByRole('option', { name: /^Docker/ }).first()).toBeVisible()
-      await search.press('Enter')
+      // the sheet over the page, opened from the topic's tile
+      await page.locator('[data-graph-node="docker"]').click()
       await expect(page.getByTestId('graph-panel-sheet')).toBeVisible()
       await page.waitForTimeout(1400)
-      await shot('07', 'sheet-docker')
+      await shot('05', 'sheet-docker')
     }
     await context.close()
   })

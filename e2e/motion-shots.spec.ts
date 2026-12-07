@@ -4,7 +4,8 @@
  * - docs/revamp/reports/foundation-shots/motion/fps.json: rAF frame timing during a Lenis-driven wheel scroll
  */
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
+import { test } from './helpers.ts'
 
 test.skip(!process.env.SHOTS, 'set SHOTS=1 to capture motion evidence')
 

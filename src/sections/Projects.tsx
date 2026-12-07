@@ -5,10 +5,10 @@ import { projects, projectsSection } from '../content/projects.ts'
 
 export function Projects() {
   return (
-    <section id="projects" aria-labelledby="projects-title" className="relative bg-clay pt-28 pb-20 lg:py-32">
+    <section id="projects" aria-labelledby="projects-title" className="relative bg-mist pt-28 pb-20 lg:py-32">
       <div className="wrap">
         <div className="grid gap-8 lg:grid-cols-12">
-          <SectionHeader id="projects-title" label={projectsSection.label} heading={projectsSection.heading} className="lg:col-span-8" />
+          <SectionHeader id="projects-title" section="projects" heading={projectsSection.heading} className="lg:col-span-8" />
           <Stage section="projects" side="right" className={`${mobileStage('right')} lg:relative lg:inset-auto lg:col-span-4 lg:h-40 lg:w-auto`} />
         </div>
 
@@ -16,7 +16,7 @@ export function Projects() {
           {projects.map((project, index) => (
             <li key={project.id} id={`project-${project.id}`} className="grid gap-6 lg:grid-cols-12 lg:items-center lg:gap-12" data-reveal>
               <div className={`lg:col-span-7 ${index % 2 === 1 ? 'lg:order-2' : ''}`}>
-                <div data-project-frame className="aspect-[16/10] overflow-hidden rounded-card border border-line bg-white shadow-clay-lg">
+                <div data-project-frame className="aspect-[16/10] overflow-hidden rounded-card border border-line bg-white">
                   <img
                     src={project.image}
                     alt={project.alt}
@@ -34,10 +34,10 @@ export function Projects() {
                   {project.kind} · {project.category}
                 </p>
                 <h3 className="mt-3 text-h2">{project.name}</h3>
-                <p className="mt-4 text-navy">{project.description}</p>
+                <p className="mt-4 text-ink">{project.description}</p>
                 <ul className="mt-5 flex flex-wrap gap-2" aria-label={`${project.name} stack`}>
                   {project.tech.map((t) => (
-                    <li key={t} className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate ring-1 ring-line">
+                    <li key={t} className="rounded-full bg-white px-3 py-1 text-xs font-medium text-soft ring-1 ring-line">
                       {t}
                     </li>
                   ))}

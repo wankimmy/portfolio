@@ -21,14 +21,18 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { CATEGORIES, type CategoryId } from '../knowledge/schema.ts'
 import type { Bridge } from './bridge.ts'
+import { framePortrait } from './framing.ts'
 import { applyForces, hash01, type LayoutNode } from './forces.ts'
 import { labelBudget, placeLabels, type LabelCandidate } from './labels.ts'
 import { linkEnds, type GLink, type GNode, type GraphModel } from './model.ts'
-import { ACCENT, CATEGORY_COLOR, EDGE } from './palette.ts'
+import { currentTheme, useTheme } from '../store/theme.ts'
+import { GRAPH_PALETTE, type GraphPalette } from './palette.ts'
 import { isCategoryVisible } from './store.ts'
 import { useGraph } from './state.ts'
 
 const FOV = 40
+/** How much of the camera's glide after a drag is left after one frame at 60 frames a second (OrbitControls damping). */
+const DAMPING = 0.09
 const FLIGHT_MS = 900
 const VIEW_DIR = new THREE.Vector3(0.28, 0.32, 1).normalize()
 const LABEL_H = 24
@@ -52,12 +56,31 @@ interface Materials {
 const FADED = 0.15
 const EDGE_OPACITY = 0.2
 
-function createMaterials(): Materials {
+/**
+ * Paints the shared materials in one theme's colours (src/graph/palette.ts). The materials stay the same objects,
+ * so a change of theme at run time recolours every node and edge without building anything again.
+ */
+function paintMaterials(mats: Materials, palette: GraphPalette): void {
+  for (const { id } of CATEGORIES) {
+    const color = new THREE.Color(palette.category[id])
+    const ice = color.clone().lerp(new THREE.Color('#ffffff'), 0.18)
+    for (const m of mats.clay[id]) m.color.copy(color)
+    for (const m of mats.crystal[id]) {
+      m.color.copy(ice)
+      m.emissive.copy(color)
+    }
+    mats.bubble[id].color.copy(color)
+  }
+  for (const m of [mats.edge, mats.edgeOff, mats.cursor]) m.color.set(palette.edge)
+  for (const m of [mats.edgeOn, mats.ring]) m.color.set(palette.accent)
+}
+
+function createMaterials(palette: GraphPalette): Materials {
   const clay = {} as Materials['clay']
   const crystal = {} as Materials['crystal']
   const bubble = {} as Materials['bubble']
   for (const { id } of CATEGORIES) {
-    const color = new THREE.Color(CATEGORY_COLOR[id])
+    const color = new THREE.Color(palette.category[id])
     const make = (faded: boolean) =>
       new THREE.MeshStandardMaterial({ color, roughness: 0.82, metalness: 0, transparent: faded, opacity: faded ? FADED : 1, depthWrite: !faded })
     clay[id] = [make(false), make(true)]
@@ -77,16 +100,16 @@ function createMaterials(): Materials {
     crystal[id] = [gem(false), gem(true)]
     bubble[id] = new THREE.MeshStandardMaterial({ color, roughness: 0.9, transparent: true, opacity: 0.55, depthWrite: false })
   }
-  const edgeColor = new THREE.Color(EDGE)
+  const edgeColor = new THREE.Color(palette.edge)
   return {
     clay,
     crystal,
     bubble,
     edge: new THREE.LineBasicMaterial({ color: edgeColor, transparent: true, opacity: EDGE_OPACITY, depthWrite: false }),
-    edgeOn: new THREE.LineBasicMaterial({ color: new THREE.Color(ACCENT), transparent: true, opacity: 0.85, depthWrite: false }),
+    edgeOn: new THREE.LineBasicMaterial({ color: new THREE.Color(palette.accent), transparent: true, opacity: 0.85, depthWrite: false }),
     edgeOff: new THREE.LineBasicMaterial({ color: edgeColor, transparent: true, opacity: EDGE_OPACITY * FADED, depthWrite: false }),
-    ring: new THREE.MeshBasicMaterial({ color: new THREE.Color(ACCENT), transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
-    cursor: new THREE.MeshBasicMaterial({ color: new THREE.Color(EDGE), transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
+    ring: new THREE.MeshBasicMaterial({ color: new THREE.Color(palette.accent), transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false }),
+    cursor: new THREE.MeshBasicMaterial({ color: new THREE.Color(palette.edge), transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false }),
     sphere: new THREE.SphereGeometry(1, 28, 18),
     gem: new THREE.OctahedronGeometry(1, 0),
     ringGeo: new THREE.RingGeometry(1.45, 1.62, 56),
@@ -100,7 +123,7 @@ function labelWidth(cache: Map<string, number>, text: string): number {
   const ctx = document.createElement('canvas').getContext('2d')
   let w = text.length * 7
   if (ctx) {
-    ctx.font = '500 12px Poppins, "Poppins Fallback", sans-serif'
+    ctx.font = '500 13px Geist, "Geist Fallback", sans-serif'
     w = ctx.measureText(text).width
   }
   const box = Math.ceil(w) + 30 // padding and the category dot
@@ -121,13 +144,19 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
   const fg = useRef<GraphMethods | undefined>(undefined)
   const camRef = useRef<THREE.PerspectiveCamera>(null)
   const ringRef = useRef<THREE.Mesh>(null)
+  const fogRef = useRef<THREE.Fog>(null)
   const cursorRef = useRef<THREE.Mesh>(null)
   const bubbleRefs = useRef(new Map<CategoryId, THREE.Mesh>())
   const invalidate = useThree((s) => s.invalidate)
   const gl = useThree((s) => s.gl)
   const collapsed = useGraph((s) => s.collapsed)
   const [alphaTarget, setAlphaTarget] = useState(0)
-  const [mats] = useState(createMaterials)
+  // the theme the scene was built in (a stored "dark" is on <html> before React runs); later changes repaint it
+  const [built] = useState(() => GRAPH_PALETTE[currentTheme()])
+  const [mats] = useState(() => createMaterials(built))
+  const theme = useTheme()
+  const palette = GRAPH_PALETTE[theme]
+  const paletteRef = useRef(palette)
   const objects = useRef(new Map<string, THREE.Mesh>())
 
   // everything the frame loop mutates, kept out of React
@@ -139,7 +168,7 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
     reveal: reduced ? 1 : 0,
     revealFrom: 0,
     flight: null as null | { t0: number; dur: number; p0: THREE.Vector3; p1: THREE.Vector3; t0v: THREE.Vector3; t1v: THREE.Vector3 },
-    overview: { distance: 320, center: new THREE.Vector3() },
+    overview: { distance: 320, center: new THREE.Vector3(), dir: VIEW_DIR },
     pausedUntil: 0,
     interacted: false,
     drag: null as null | { node: GNode; moved: boolean },
@@ -208,16 +237,35 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
     return (radius / Math.sin(Math.min(half, horiz))) * 1.04
   }
 
-  const computeOverview = (): void => {
+  /** The topics that are shown, where they stand now. */
+  const cloud = (): THREE.Vector3[] => {
     const s = useGraph.getState()
-    const pts = model.nodes.filter((n) => isCategoryVisible(s, n.category)).map((n) => new THREE.Vector3(n.x, n.y, n.z))
+    return model.nodes.filter((n) => isCategoryVisible(s, n.category)).map((n) => new THREE.Vector3(n.x, n.y, n.z))
+  }
+
+  /** Width over height of the stage. Its own box says it (the camera learns it a frame later). */
+  const stageAspect = (): number => {
+    const box = bridge.viewport?.getBoundingClientRect()
+    return box && box.height > 0 ? box.width / box.height : (camRef.current?.aspect ?? 1.6)
+  }
+
+  const computeOverview = (): void => {
+    const pts = cloud()
     if (pts.length === 0) return
+    // A tall stage (a phone held upright): the wide, flat cloud seen from the front is a low band with an empty
+    // band above it. It is seen from above instead, from the side where it covers the most of the stage, centred
+    // on what it covers, and from far enough that every topic stays on the stage when it is turned (framing.ts).
+    const aspect = stageAspect()
+    if (aspect < 1) {
+      const f = framePortrait(pts.map((p) => [p.x, p.y, p.z] as const), aspect, FOV)
+      rt.current.overview = { distance: f.distance, center: new THREE.Vector3(...f.center), dir: new THREE.Vector3(...f.dir) }
+      return
+    }
     const sphere = new THREE.Sphere().setFromPoints(pts)
     // a bounding sphere over-estimates what a 3D cloud covers on screen: fit a bit tighter
-    // (less so on tall phone screens, where the cloud spans the narrow width as it rotates)
-    const aspect = camRef.current?.aspect ?? 1.6
-    const tight = aspect < 1 ? 0.86 : 0.68
-    rt.current.overview = { distance: fitDistance(sphere.radius * tight + 6), center: sphere.center }
+    // (less so while the camera itself is still set for a tall view: unchanged from before the tall-stage framing)
+    const tight = (camRef.current?.aspect ?? 1.6) < 1 ? 0.72 : 0.66
+    rt.current.overview = { distance: fitDistance(sphere.radius * tight + 6), center: sphere.center, dir: VIEW_DIR }
   }
 
   const fly = (pos: THREE.Vector3, target: THREE.Vector3, instant = reduced): void => {
@@ -245,8 +293,8 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
 
   const flyOverview = (instant?: boolean): void => {
     computeOverview()
-    const { distance, center } = rt.current.overview
-    fly(center.clone().add(VIEW_DIR.clone().multiplyScalar(distance)), center, instant)
+    const { distance, center, dir } = rt.current.overview
+    fly(center.clone().add(dir.clone().multiplyScalar(distance)), center, instant)
   }
 
   /** Frames a node and its neighbours from the current direction (no reset of the view). */
@@ -279,6 +327,20 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
     fly(target.clone().add(dir.multiplyScalar(distance)), target, instant)
   }
 
+  /**
+   * The stage changed shape (a phone turned on its side, a narrow window resized): the camera is fitted to the
+   * new shape at once. An open topic keeps its framing from where the camera looks; else the overview.
+   */
+  const reframe = (): void => {
+    const sel = useGraph.getState().selectedId
+    if (!sel) {
+      flyOverview(true)
+      return
+    }
+    computeOverview()
+    frameNode(sel, true)
+  }
+
   const dolly = (factor: number): void => {
     const cam = camRef.current
     const controls = rt.current.controls
@@ -296,13 +358,15 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
     const r = rt.current
     const controls = new OrbitControls(cam, el)
     controls.enableDamping = true
-    controls.dampingFactor = 0.09
+    controls.dampingFactor = DAMPING
     controls.rotateSpeed = 0.7
     controls.zoomSpeed = 0.8
     controls.minDistance = 22
     controls.autoRotateSpeed = 0.45
-    controls.enableZoom = useGraph.getState().explore
-    el.style.touchAction = useGraph.getState().explore ? 'none' : 'pan-y pinch-zoom'
+    // the wheel is the page's, always (also while a drag is held): the camera zooms from the keyboard only (dolly)
+    controls.enableZoom = false
+    // a finger moving up or down scrolls the page, two fingers zoom it; sideways it turns the graph (bridge.turn)
+    el.style.touchAction = 'pan-y pinch-zoom'
     r.controls = controls
     const onChange = (): void => {
       invalidate()
@@ -314,10 +378,11 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
     controls.addEventListener('change', onChange)
     controls.addEventListener('start', onStart)
 
-    // touch outside explore mode belongs to the page (scroll); pressing a node drags the node, not the view
+    // touch never drives the controls: up and down it belongs to the page (scroll), sideways it turns the graph
+    // by bridge.turn (the controls would need touch-action: none, which traps the page)
     const onDownCapture = (e: PointerEvent): void => {
       bridge.interact()
-      if (e.pointerType === 'touch' && !useGraph.getState().explore) controls.enabled = false
+      if (e.pointerType === 'touch') controls.enabled = false
     }
     const onUp = (): void => {
       if (!r.drag) controls.enabled = true
@@ -326,14 +391,7 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
     window.addEventListener('pointerup', onUp)
     window.addEventListener('pointercancel', onUp)
 
-    const unsub = useGraph.subscribe((s, prev) => {
-      if (s.explore !== prev.explore) {
-        controls.enableZoom = s.explore
-        el.style.touchAction = s.explore ? 'none' : 'pan-y pinch-zoom'
-      }
-    })
     return () => {
-      unsub()
       el.removeEventListener('pointerdown', onDownCapture, true)
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onUp)
@@ -385,6 +443,18 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
       Object.assign(drag.node, { fx: hit.x, fy: hit.y, fz: hit.z })
       fg.current?.resetCountdown()
       rt.current.engine = true
+      invalidate()
+    }
+    bridge.turn = (dx) => {
+      const cam = camRef.current
+      const controls = rt.current.controls
+      const el = bridge.viewport
+      if (!cam || !controls || !el || dx === 0) return
+      rt.current.flight = null
+      // the angle a mouse drag of the same length turns it (OrbitControls: a full turn per viewport height)
+      const angle = ((-2 * Math.PI * dx) / Math.max(1, el.clientHeight)) * controls.rotateSpeed
+      cam.position.sub(controls.target).applyAxisAngle(cam.up, angle).add(controls.target)
+      controls.update()
       invalidate()
     }
     bridge.dragEnd = () => {
@@ -440,6 +510,16 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [model])
+
+  // a change of theme at run time: the same materials, fog and labels in the other palette, and one new frame
+  useEffect(() => {
+    paletteRef.current = palette
+    paintMaterials(mats, palette)
+    fogRef.current?.color.set(palette.ground)
+    // every label takes its dot's colour again on the next frame
+    for (const el of bridge.labels) delete el.dataset.node
+    invalidate()
+  }, [palette, mats, bridge, invalidate])
 
   useEffect(() => () => {
     for (const group of [mats.clay, mats.crystal]) for (const pair of Object.values(group)) for (const m of pair) m.dispose()
@@ -514,7 +594,7 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
         el.setAttribute('data-testid', `graph-label-${p.id}`)
         const text = el.querySelector('[data-text]')
         if (text) text.textContent = texts.get(p.id) ?? ''
-        if (cat) el.style.setProperty('--dot', CATEGORY_COLOR[cat])
+        if (cat) el.style.setProperty('--dot', paletteRef.current.category[cat])
       }
       el.dataset.state = p.id === s.selectedId ? 'selected' : p.id === s.hoveredId || p.id === s.cursorId ? 'hover' : 'rest'
       const sp = isCluster ? bridge.clusters.get(cat as CategoryId) : bridge.screen.get(p.id)
@@ -582,7 +662,18 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
     controls.maxDistance = r.overview.distance * 2.4
     const rotate = s.autoRotate && !reduced && !s.selectedId && !s.hoveredId && !r.drag && r.flight === null && now > r.pausedUntil && bridge.visible && !document.hidden && r.reveal >= 1
     controls.autoRotate = rotate
+    // the glide after a drag is eased by the clock, not by the frame: it is as short at 8 frames a second as at 60
+    // (per frame it took about 15 s there, and the canvas kept drawing all the while)
+    controls.dampingFactor = 1 - (1 - DAMPING) ** (delta * 60)
     const moved = controls.update(delta)
+    // depth: what is farther from the camera sinks softly into the page's white (never fully: the far side of
+    // the whole graph keeps well over half its colour)
+    const fog = fogRef.current
+    if (fog) {
+      const d = cam.position.distanceTo(controls.target)
+      fog.near = Math.max(1, d - r.overview.distance * 0.1)
+      fog.far = d + r.overview.distance * 1.6
+    }
 
     // node scale (reveal, hover, selection)
     for (const n of model.nodes) {
@@ -624,8 +715,13 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
     const h = rect.height
     if (w === 0 || h === 0) return
     if (Math.abs(cam.aspect - w / h) > 1e-3) {
+      const was = cam.aspect
       cam.aspect = w / h
       cam.updateProjectionMatrix()
+      // A stage that is, or was, taller than wide is fitted by its width, so its new shape needs a new fit.
+      // Between two wide shapes the fit is by the height and holds as it is (the desktop panel opening beside
+      // the graph only takes width, and must not cut the flight to the chosen topic short).
+      if (r.ready && Math.min(was, cam.aspect) < 1) reframe()
     }
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(FOV / 2))
     const toScreen = (x: number, y: number, z: number, radius: number) => {
@@ -685,9 +781,11 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
   return (
     <>
       <PerspectiveCamera ref={camRef} makeDefault fov={FOV} near={1} far={6000} position={[90, 100, 320]} />
-      <hemisphereLight args={['#ffffff', '#c9dcf0', 1.9]} />
+      {/* the fog is the page's ground: far nodes fade into it (a change of theme sets its colour, above) */}
+      <fog ref={fogRef} attach="fog" args={[built.ground, 300, 900]} />
+      <hemisphereLight args={['#ffffff', '#dcdfe6', 1.9]} />
       <directionalLight position={[120, 180, 140]} intensity={1.5} />
-      <directionalLight position={[-160, -60, -120]} intensity={0.35} color="#eaf6ff" />
+      <directionalLight position={[-160, -60, -120]} intensity={0.35} color="#f5f6f8" />
       <R3fForceGraph
         ref={fg}
         graphData={graphData}
@@ -696,7 +794,9 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
         linkWidth={0}
         warmupTicks={0}
         cooldownTicks={model.precomputed ? 80 : 420}
-        cooldownTime={model.precomputed ? 6000 : 30000}
+        // the drawn layout is settled already: after a node drag the physics stops well inside 5 s of the
+        // release by the clock, however few frames the device draws (the tick count alone is no limit then)
+        cooldownTime={model.precomputed ? 4000 : 30000}
         d3AlphaTarget={alphaTarget}
         onFinishUpdate={onFinishUpdate}
         onEngineStop={onEngineStop}

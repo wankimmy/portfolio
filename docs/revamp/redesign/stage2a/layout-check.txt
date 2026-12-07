@@ -1,0 +1,22 @@
+# layout-check 1440x900 (exit 1; not on the meant list: 0)
+  [error] element_overflow: h2#experience-title: box passes its container by 48px
+  [error] element_overflow: h2#star-map-title: box passes its container by 72px
+  [error] element_overflow: p.mt-5.text-lead: box passes its container by 72px
+  [error] element_overflow: img.size-full.object-cover: box passes its container by 37.2px
+  [error] element_overflow: img.size-full.object-cover: box passes its container by 37.2px
+  [error] element_overflow: img.size-full.object-cover: box passes its container by 37.2px
+  [error] element_overflow: img.size-full.object-cover: box passes its container by 37.2px
+  [error] element_overflow: img.size-full.object-cover: box passes its container by 37.2px
+  [error] element_overflow: img.size-full.object-cover: box passes its container by 37.2px
+  [error] overlap: a.stk.stk-blue / button.stk.magic-skip: interactive boxes overlap by 4736.7 square px
+  more, not listed by the script: {}
+# layout-check 390x844 (exit 1; not on the meant list: 0)
+  [error] element_overflow: h2#experience-title: box passes its container by 16px
+  [error] element_overflow: h2#star-map-title: box passes its container by 20px
+  [error] element_overflow: p.mt-5.text-lead: box passes its container by 20px
+  more, not listed by the script: {}
+# shot (exit 0)
+docs\revamp\redesign\stage2a\shot\phone-390.png
+docs\revamp\redesign\stage2a\shot\desktop-1440.png
+
+Now Read each PNG and check: hero fits the viewport, nothing overflows at 390, CTA visible, no placeholder blocks, spacing rhythm consistent, contrast readable.

@@ -2,28 +2,44 @@ import type { ReactNode } from 'react'
 import type { StageSide } from '../content/sections.ts'
 
 /**
- * A reserved box where a 3D character may stand (read by the 3D phase via data-stage).
- * Below lg it sits inside the section's top padding, so it never pushes or covers text.
- * From lg it is placed by the caller's grid classes.
+ * A reserved box where Frosty may rest (read by the magic layer via data-stage). A perch sits on a sticker or
+ * a box edge, never on text. Decoration only.
  */
 export function Stage({
   section,
   side,
   className = '',
-  floor = true,
+  perch = false,
   children,
 }: {
   section: string
   side: StageSide
   className?: string
-  floor?: boolean
+  /**
+   * a perch on a sticker or a box edge: Frosty flies to it once it is on screen (src/magic/ScrollDirector.ts).
+   * 'spare': a second perch of the same section, taken while the main one is off screen (no still render in it)
+   */
+  perch?: boolean | 'spare'
   children?: ReactNode
 }) {
   return (
-    <div data-stage={section} data-stage-side={side} aria-hidden="true" className={`stage ${className}`}>
-      {floor && <span className="stage-floor" />}
+    <div data-stage={section} data-stage-side={side} data-perch={perch === 'spare' ? 'spare' : perch ? '' : undefined} aria-hidden="true" className={`stage ${className}`}>
       {children}
     </div>
+  )
+}
+
+/** Frosty's still render at a perch: what a visitor sees before the 3D loads, and instead of it without motion or WebGL. */
+export function PerchStill() {
+  return (
+    <img
+      src="/images/fallback/frosty-cutout.webp"
+      alt=""
+      width={646}
+      height={656}
+      decoding="async"
+      className="perch-still cut"
+    />
   )
 }
 

@@ -14,10 +14,10 @@ export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {
 
   return (
     <>
-      <main id="main" tabIndex={-1} className="outline-none" data-inert-when-menu>
+      <main id="main" tabIndex={-1} className="outline-none">
         <div className="wrap max-w-4xl pt-10 pb-20 lg:pt-14 lg:pb-28">
           <nav aria-label="Breadcrumb">
-            <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate">
+            <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-soft">
               <li>
                 <a className="link" href="/">
                   Home
@@ -30,7 +30,7 @@ export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {
                 </a>
               </li>
               <li aria-hidden="true">/</li>
-              <li aria-current="page" className="text-navy">
+              <li aria-current="page" className="text-ink">
                 {node.label}
               </li>
             </ol>
@@ -41,17 +41,17 @@ export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {
               {categoryLabel(node.category)} · {TYPE_LABEL[node.type]}
             </p>
             <h1 className="mt-4 text-h2 md:text-display">{node.label}</h1>
-            <p className="mt-6 text-lead text-navy">{node.summary}</p>
+            <p className="mt-6 text-lead text-ink">{node.summary}</p>
             {node.details?.map((paragraph, i) => (
-              <p key={`${node.id}-${String(i)}`} className="mt-4 text-slate">
+              <p key={`${node.id}-${String(i)}`} className="mt-4 text-soft">
                 {paragraph}
               </p>
             ))}
 
             {node.usedIn && node.usedIn.length > 0 && (
-              <dl className="mt-8 rounded-card bg-clay p-6">
-                <dt className="text-xs font-medium tracking-[0.08em] text-slate uppercase">Used in</dt>
-                <dd className="mt-2 text-navy">{node.usedIn.join(', ')}</dd>
+              <dl className="mt-8 rounded-card bg-mist p-6">
+                <dt className="text-xs font-medium tracking-[0.08em] text-soft uppercase">Used in</dt>
+                <dd className="mt-2 text-ink">{node.usedIn.join(', ')}</dd>
               </dl>
             )}
 
@@ -60,7 +60,7 @@ export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {
                 Connected topics
               </h2>
               {links.length === 0 && (
-                <p className="mt-4 text-slate">No connections with a stated reason yet.</p>
+                <p className="mt-4 text-soft">No connections with a stated reason yet.</p>
               )}
               <ul className={`mt-5 divide-y divide-line border-line ${links.length ? 'border-y' : ''}`}>
                 {links.map(({ node: other, edge }) => (
@@ -68,8 +68,8 @@ export function KnowledgeNodePage({ node }: { node: KnowledgeNode }) {
                     <a className="link font-medium" href={other.contentPath}>
                       {other.label}
                     </a>
-                    <span className="text-sm text-slate"> · {categoryLabel(other.category)}</span>
-                    {publicEdgeNote(edge) !== null && <p className="mt-1 text-sm text-slate">{publicEdgeNote(edge)}</p>}
+                    <span className="text-sm text-soft"> · {categoryLabel(other.category)}</span>
+                    {publicEdgeNote(edge) !== null && <p className="mt-1 text-sm text-soft">{publicEdgeNote(edge)}</p>}
                   </li>
                 ))}
               </ul>

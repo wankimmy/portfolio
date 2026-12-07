@@ -1,6 +1,7 @@
 /**
  * "Pet Frosty": the keyboard path to the dragon's reactions (main chunk). A real button placed in the hero's tab
- * order (portal into #home), drawn just under the dragon's feet wherever it is, visually subtle until focused.
+ * order (portal into #home), drawn just above the dragon's head wherever it is (never over the sticker it sits on),
+ * invisible until focused or hovered.
  * Hidden (and out of the tab order) while the dragon is off screen.
  */
 import { useEffect, useRef, useState } from 'react'
@@ -21,7 +22,7 @@ export function PetButton() {
         if (el.hidden === show) el.hidden = !show
         if (show) {
           const x = Math.round(d.x)
-          const y = Math.round(Math.min(window.innerHeight - 48, d.y + 10))
+          const y = Math.round(Math.max(8, d.box.y - 40))
           el.style.transform = `translate(${String(x)}px, ${String(y)}px) translateX(-50%)`
         }
       }

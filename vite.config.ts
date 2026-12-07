@@ -32,7 +32,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
     appType: 'mpa',
     base: '/',
     define: {
-      __HERO_FALLBACK__: JSON.stringify(existsSync('public/images/fallback/dragon-hero.webp')),
+      __HERO_FALLBACK__: JSON.stringify(existsSync('public/images/fallback/wizard-cutout.webp')),
       __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
     },
     // Only the site entry: without this the dev scanner crawls every .html under tools/ and fails.

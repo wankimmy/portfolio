@@ -25,6 +25,11 @@ export class Sequencer {
     return this.index >= 0
   }
 
+  /** A step is playing and another one follows it (not yet on its last step). */
+  get midway(): boolean {
+    return this.index >= 0 && this.index < this.steps.length - 1
+  }
+
   run(steps: Step[], onDone?: () => void): void {
     this.steps = steps
     this.index = -1

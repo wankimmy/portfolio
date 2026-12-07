@@ -3,8 +3,9 @@
  * Content must never depend on it: every heading ends visible in its final place, reduced motion shows
  * everything untouched with no Lenis, and anchors still land on their sections.
  */
-import { expect, test, type Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { sections } from '../src/content/sections.ts'
+import { test } from './helpers.ts'
 
 const lenisOn = (page: Page): Promise<boolean> => page.evaluate(() => document.documentElement.classList.contains('lenis'))
 
@@ -91,13 +92,34 @@ for (const vp of [
 test.describe('with Lenis on', () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test('nav anchors land on their sections and move focus there', async ({ page }) => {
+  // Owner, 2026-12-07: the section menu is gone. This replaces 'nav anchors land on their sections and move
+  // focus there': the links that are left glide through Lenis, and every section is reached by its deep link.
+  test('the in-page links that are left glide to their target and move focus there', async ({ page }) => {
     await page.goto('/')
     await waitForMotion(page)
-    const nav = page.getByRole('navigation', { name: 'Sections', exact: true })
-    for (const s of sections.filter((x) => x.inBar)) {
-      await nav.getByRole('link', { name: s.short ?? s.label, exact: true }).click()
-      await expect(page).toHaveURL(new RegExp(`#${s.id}$`))
+    const landed = (id: string): Promise<boolean> =>
+      page.locator(`#${id}`).evaluate((el) => {
+        const top = Math.round(el.getBoundingClientRect().top)
+        const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
+        return (top > 60 && top < 110) || (atBottom && top > 0)
+      })
+    // the hero's "View projects"
+    await page.getByRole('link', { name: 'View projects', exact: true }).click()
+    await expect(page).toHaveURL(/#projects$/)
+    await expect.poll(() => landed('projects'), { message: '#projects lands just under the header', timeout: 6000 }).toBe(true)
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('projects')
+    // the seal in the header: back to the top
+    await page.getByRole('link', { name: 'SH, Safwan Hakim, back to top', exact: true }).click()
+    await expect(page).toHaveURL(/#home$/)
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { timeout: 6000 }).toBe(0)
+    expect(await page.evaluate(() => document.activeElement?.id)).toBe('home')
+  })
+
+  test('a deep link to each section lands just under the header, with Lenis running', async ({ page }) => {
+    test.setTimeout(120_000)
+    for (const s of sections.filter((x) => x.id !== 'home')) {
+      await page.goto(`/#${s.id}`)
+      await waitForMotion(page)
       // lands just under the sticky header (72px + 16px of air), unless the page cannot scroll that far
       await expect
         .poll(
@@ -107,11 +129,78 @@ test.describe('with Lenis on', () => {
               const atBottom = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2
               return (top > 60 && top < 110) || (atBottom && top > 0)
             }),
-          { message: `#${s.id} lands just under the header`, timeout: 6000 },
+          { message: `/#${s.id} lands just under the header`, timeout: 6000 },
         )
         .toBe(true)
-      expect(await page.evaluate(() => document.activeElement?.id)).toBe(s.id)
     }
+  })
+
+  test('a glide gives way: a key or an outside scroll during the wheel glide is kept, not pulled back', async ({ page }) => {
+    await page.goto('/')
+    await waitForMotion(page)
+    await page.mouse.move(720, 450)
+    const glide = async (): Promise<void> => {
+      await page.mouse.wheel(0, 900)
+      // well inside the glide: the page has started to move and is far from where the wheel sends it
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(60)
+    }
+
+    // scrollIntoView (what a list link, find-in-page or focus does) while the page still glides
+    await glide()
+    await page.evaluate(() => {
+      document.getElementById('projects')?.scrollIntoView({ block: 'start', behavior: 'instant' })
+    })
+    const at = await page.evaluate(() => Math.round(window.scrollY))
+    await page.waitForTimeout(1500)
+    expect(Math.abs((await page.evaluate(() => Math.round(window.scrollY))) - at), 'the page stays where scrollIntoView put it').toBeLessThan(3)
+
+    // a key while the page still glides: Home goes to the top and stays there
+    await glide()
+    await page.keyboard.press('Home')
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY)), { timeout: 5000 }).toBeLessThan(5)
+    await page.waitForTimeout(1500)
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBeLessThan(5)
+
+    // and the wheel still glides afterwards
+    await page.mouse.wheel(0, 600)
+    await settleScroll(page)
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(500)
+  })
+
+  test('a glide gives way to a jump that lands exactly where the glide was going', async ({ page }) => {
+    await page.goto('/')
+    await waitForMotion(page)
+    await page.mouse.move(720, 450)
+    // where one wheel flick from the top ends
+    await page.mouse.wheel(0, 900)
+    await settleScroll(page)
+    const target = await page.evaluate(() => Math.round(window.scrollY))
+    expect(target).toBeGreaterThan(600)
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+    await settleScroll(page)
+
+    // the same flick again; in the middle of the glide the page jumps to that very spot by itself
+    await page.mouse.wheel(0, 900)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(60)
+    const low = await page.evaluate(
+      (to) =>
+        new Promise<{ from: number; lowest: number }>((done) => {
+          const from = window.scrollY
+          window.scrollTo({ top: to, behavior: 'instant' })
+          let lowest = window.scrollY
+          const end = performance.now() + 1200
+          const tick = (): void => {
+            lowest = Math.min(lowest, window.scrollY)
+            if (performance.now() < end) requestAnimationFrame(tick)
+            else done({ from, lowest })
+          }
+          requestAnimationFrame(tick)
+        }),
+      target,
+    )
+    expect(low.from, 'the jump came in the middle of the glide').toBeLessThan(target - 100)
+    // every frame after the jump stays there: the glide does not pull the page back to run its course again
+    expect(low.lowest, 'lowest scroll position after the jump').toBeGreaterThan(target - 3)
   })
 
   test('keyboard scrolling still works', async ({ page }) => {
@@ -137,7 +226,9 @@ test.describe('with Lenis on', () => {
   test('the skip link still moves focus to the main content', async ({ page }) => {
     await page.goto('/')
     await waitForMotion(page)
-    await page.keyboard.press('Tab')
+    // With motion on, the intro has just been left (owner, 2026-12-07: the intro is on every load), and focus is
+    // on the first stop of the page, the skip link itself (round 7; it was on the main landmark, five stops on).
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/#main$/)
     expect(await page.evaluate(() => document.activeElement?.id)).toBe('main')

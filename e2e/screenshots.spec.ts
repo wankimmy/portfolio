@@ -3,8 +3,8 @@
  * Skipped unless SHOTS=1. Motion is reduced so reveals do not hide content mid-animation.
  */
 import { mkdirSync } from 'node:fs'
-import { test } from '@playwright/test'
 import { sections } from '../src/content/sections.ts'
+import { test } from './helpers.ts'
 
 test.skip(!process.env.SHOTS, 'set SHOTS=1 to capture screenshots')
 
@@ -30,7 +30,7 @@ for (const vp of VIEWPORTS) {
     // the viewport as a visitor first sees it, header included
     await page.screenshot({ path: `${OUT}/${vp.name}-00-first-view.png` })
     // fixed chrome would be stitched into the middle of tall sections
-    await page.addStyleTag({ content: 'body > div > header, [data-inert-when-menu].fixed { visibility: hidden !important; }' })
+    await page.addStyleTag({ content: 'body > div > header, [data-magic-avoid].fixed { visibility: hidden !important; }' })
     for (const [i, s] of sections.entries()) {
       const el = page.locator(`#${s.id}`)
       await el.scrollIntoViewIfNeeded()
@@ -43,11 +43,7 @@ for (const vp of VIEWPORTS) {
     await page.goto('/')
     await page.getByRole('button', { name: /Chat with Safwan/ }).click()
     await page.screenshot({ path: `${OUT}/${vp.name}-12-chat-open.png` })
-    if (vp.name === 'mobile') {
-      await page.keyboard.press('Escape')
-      await page.getByRole('button', { name: 'Menu' }).click()
-      await page.screenshot({ path: `${OUT}/${vp.name}-13-menu-open.png` })
-    }
+    // (the phone menu went on 2026-12-07, owner decision: there is no 13-menu-open shot any more)
     await context.close()
   })
 }

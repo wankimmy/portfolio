@@ -1,0 +1,162 @@
+{
+  "desktopIntroWaiting": {
+    "calls": 15,
+    "extra": 2,
+    "alive": 0,
+    "frames": 145
+  },
+  "desktopSummoningPeak": {
+    "calls": 21,
+    "extra": 4,
+    "alive": 76,
+    "frames": 906
+  },
+  "desktopSteady": {
+    "calls": 18,
+    "extra": 1,
+    "alive": 0,
+    "frames": 0
+  },
+  "desktopFlightDown": {
+    "calls": 18,
+    "extra": 1,
+    "alive": 0,
+    "frames": 898
+  },
+  "desktopFlightUp": {
+    "calls": 19,
+    "extra": 2,
+    "alive": 4,
+    "frames": 858
+  },
+  "phoneBeforeTouch": {
+    "phase": "off"
+  },
+  "phoneFirstTouchPeak": {
+    "calls": 17,
+    "extra": 0,
+    "alive": 0,
+    "frames": 879
+  },
+  "phoneSteady": {
+    "calls": 17,
+    "extra": 0,
+    "alive": 0,
+    "frames": 0
+  },
+  "phoneFlightDown": {
+    "calls": 17,
+    "extra": 0,
+    "alive": 0,
+    "frames": 895
+  },
+  "header1024": {
+    "overlap": false,
+    "right": 999.05126953125,
+    "width": 1024
+  },
+  "inBetweenWidths": {
+    "768": {
+      "phase": "live",
+      "sideways": 0,
+      "rulesRight": 744,
+      "letterRight": 744
+    },
+    "1024": {
+      "phase": "live",
+      "sideways": 0,
+      "rulesRight": 982,
+      "letterRight": 1000
+    }
+  },
+  "keyboardOrder": [
+    "page: Skip to content",
+    "header: SH, Safwan Hakim, home",
+    "header: Sound on",
+    "header: About",
+    "header: Languages",
+    "header: Experience",
+    "header: Knowledge",
+    "header: Projects",
+    "header: Services",
+    "header: Pricing",
+    "header: Certifications",
+    "header: Contact",
+    "header: Start a project",
+    "home: Start a project",
+    "home: View projects",
+    "home: Pet Frosty",
+    "experience: Sep 2026 - PresentCurrentSoftware Tech L",
+    "experience: Mar 2026 - Sep 2026Senior AI and ML Engi",
+    "experience: May 2020 - Mar 2026Associate Software Ma",
+    "experience: Jan 2020 - Oct 2021Web Software Develope",
+    "experience: Jan 2018 - Dec 2019Freelance ProgrammerS",
+    "experience: Jan 2018 - Dec 2019Raspberry Pi and Node"
+  ],
+  "phoneMenuTrap": {
+    "tabs": 14,
+    "allInside": true
+  },
+  "layoutCheck": {
+    "desktop": 1,
+    "phone": 1,
+    "shot": 0,
+    "desktopUnmeant": [],
+    "phoneUnmeant": []
+  },
+  "lighthouseMobile": [
+    {
+      "performance": 99,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "cls": 0,
+      "lcpMs": 1729,
+      "tbtMs": 73,
+      "transferKiB": 340
+    },
+    {
+      "performance": 95,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "cls": 0,
+      "lcpMs": 2392,
+      "tbtMs": 70,
+      "transferKiB": 340
+    },
+    {
+      "performance": 100,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100,
+      "cls": 0,
+      "lcpMs": 1730,
+      "tbtMs": 33,
+      "transferKiB": 340
+    }
+  ],
+  "lighthouseFailedAudits": {},
+  "restMidAbout": {
+    "390": {
+      "framesIn1500msAfter5s": 0,
+      "visible": true
+    },
+    "1440": {
+      "framesIn1500msAfter5s": 0,
+      "visible": true
+    }
+  },
+  "round5Breath1440": {
+    "calls": 21,
+    "extra": 4,
+    "alive": 90,
+    "frames": 601
+  },
+  "round5Breath390": {
+    "calls": 20,
+    "extra": 3,
+    "alive": 33,
+    "frames": 624
+  }
+}

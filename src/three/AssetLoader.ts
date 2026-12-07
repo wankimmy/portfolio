@@ -2,6 +2,9 @@
  * AssetLoader: GLTFLoader + MeshoptDecoder, one cached promise per URL (lazy chunk with three.js).
  * - One instance per model: the dragon is loaded once and never cloned or reloaded between sections.
  * - The wizard is requested only for the intro; `release()` drops it and frees its GPU memory afterwards.
+ * - Every `loadModel()` call is one claim on that URL and every `release()` hands one back; the model is freed
+ *   and forgotten with the last claim. So a rig that was thrown away while its models were still loading hands
+ *   them back when they arrive, and a model the next rig already asked for is not pulled from under it.
  * - Clay materials are kept matte here (roughness 0.62 or more, soft specular), so the characters read as clay,
  *   not plastic, whatever the export settings were (STYLE_GUIDE: roughness 0.65 to 0.85, specular about 0.3).
  */
@@ -17,6 +20,8 @@ export interface LoadedModel {
 
 let loader: GLTFLoader | null = null
 const cache = new Map<string, Promise<LoadedModel>>()
+/** How many holders each cached URL has (see the header). */
+const claims = new Map<string, number>()
 
 function getLoader(): GLTFLoader {
   if (!loader) {
@@ -50,11 +55,15 @@ function prepare(gltf: GLTF): LoadedModel {
   return { scene: gltf.scene, animations: gltf.animations }
 }
 
-/** Loads (once) and returns the model. Rejects on a network or parse error: callers fall back. */
+/**
+ * Loads (once) and returns the model, and counts the caller as a holder: it owes one `release()`. Rejects on a
+ * network or parse error (nothing is owed then): callers fall back.
+ */
 export function loadModel(url: string, timeoutMs = 20000): Promise<LoadedModel> {
   let pending = cache.get(url)
+  claims.set(url, (claims.get(url) ?? 0) + 1)
   if (!pending) {
-    pending = new Promise<LoadedModel>((resolve, reject) => {
+    const load = (pending = new Promise<LoadedModel>((resolve, reject) => {
       const timer = setTimeout(() => {
         reject(new Error(`timed out loading ${url}`))
       }, timeoutMs)
@@ -70,20 +79,38 @@ export function loadModel(url: string, timeoutMs = 20000): Promise<LoadedModel> 
           reject(err instanceof Error ? err : new Error(String(err)))
         },
       )
-    })
-    // a failed load may be retried later (Replay), so it does not stay cached
-    pending.catch(() => {
+    }))
+    // a failed load may be retried later (Replay), so it does not stay cached, and nobody holds it
+    load.catch(() => {
+      if (cache.get(url) !== load) return
       cache.delete(url)
+      claims.delete(url)
     })
-    cache.set(url, pending)
+    cache.set(url, load)
   }
   return pending
 }
 
-/** Frees a model's geometries, materials, textures and skeletons, and forgets it (the wizard after the intro). */
-export function release(url: string, model: LoadedModel | null): void {
+/** The models the loader holds and how many holders each has ("url:holders", sorted), for the test hook. */
+export const heldModels = (): string =>
+  [...cache.keys()]
+    .sort()
+    .map((url) => `${url}:${String(claims.get(url) ?? 0)}`)
+    .join(',')
+
+/**
+ * Hands one claim back. With the last one the model's geometries, materials, textures and skeletons are freed and
+ * it is forgotten (the wizard after the intro; a model that arrived after its rig was thrown away).
+ */
+export function release(url: string, model: LoadedModel): void {
+  const left = (claims.get(url) ?? 1) - 1
+  if (left > 0) {
+    claims.set(url, left)
+    return
+  }
+  claims.delete(url)
   cache.delete(url)
-  if (model) disposeObject(model.scene)
+  disposeObject(model.scene)
 }
 
 export function disposeObject(root: Object3D): void {

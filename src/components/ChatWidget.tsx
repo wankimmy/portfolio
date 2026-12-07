@@ -28,6 +28,8 @@ export function ChatWidget() {
   const open = useUi((s) => s.chatOpen)
   const setOpen = useUi((s) => s.setChatOpen)
   const [showHint, setShowHint] = useState(false)
+  /** the visitor has scrolled past the hero: the hint is folded into the round button (owner, 2026-12-07) */
+  const [pastHero, setPastHero] = useState(false)
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState<Message[]>([GREETING])
   const [streaming, setStreaming] = useState(false)
@@ -48,6 +50,25 @@ export function ChatWidget() {
     return () => {
       window.clearTimeout(timer)
       abortRef.current?.abort()
+    }
+  }, [])
+
+  // The hint belongs to the hero. Once the hero's bottom edge has gone above the middle of the window it folds into
+  // the round button, and it is back when the visitor returns. Measured on the hero itself (not through an observer
+  // with a percentage margin, which a short window can leave with no root at all), and never folded at the very
+  // top of the page, whatever the window's height. A page with no hero (a topic page) keeps it.
+  useEffect(() => {
+    const hero = document.getElementById('home')
+    if (!hero) return undefined
+    const look = (): void => {
+      setPastHero(window.scrollY > 4 && hero.getBoundingClientRect().bottom < window.innerHeight / 2)
+    }
+    look()
+    window.addEventListener('scroll', look, { passive: true })
+    window.addEventListener('resize', look, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', look)
+      window.removeEventListener('resize', look)
     }
   }, [])
 
@@ -160,7 +181,7 @@ export function ChatWidget() {
 
   return (
     // data-magic-avoid: the 3D dragon is never drawn over it (src/magic/MagicRig.ts)
-    <div className="fixed right-4 bottom-4 z-30 flex flex-col items-end gap-3 md:right-6 md:bottom-6" data-inert-when-menu data-magic-avoid>
+    <div className="fixed right-4 bottom-4 z-30 flex flex-col items-end gap-3 md:right-6 md:bottom-6" data-magic-avoid>
       <div
         id="chat-panel"
         role="dialog"
@@ -168,17 +189,17 @@ export function ChatWidget() {
         aria-label="AI assistant chat"
         ref={panelRef}
         hidden={!open}
-        className="flex h-[min(34rem,calc(100dvh-7rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-card bg-white shadow-clay-lg ring-1 ring-line"
+        className="flex h-[min(34rem,calc(100dvh-7rem))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden rounded-card border-2 border-ink bg-white shadow-sticker"
       >
         <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-frost text-sm font-semibold text-magic-deep">
+          <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-panel text-sm font-semibold text-blue">
             SH
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold text-navy">Safwan AI</p>
-            <p className="truncate text-xs text-slate">AI tech advisor · powered by MiMo</p>
+            <p className="font-semibold text-ink">Safwan AI</p>
+            <p className="truncate text-xs text-soft">AI tech advisor · powered by MiMo</p>
           </div>
-          <button type="button" aria-label="Close chat" onClick={close} className="grid size-11 place-items-center rounded-full text-slate hover:bg-clay hover:text-navy">
+          <button type="button" aria-label="Close chat" onClick={close} className="grid size-11 place-items-center rounded-full text-soft hover:bg-mist hover:text-ink">
             <Icon name="close" />
           </button>
         </header>
@@ -194,14 +215,14 @@ export function ChatWidget() {
             <p
               key={m.id}
               className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm whitespace-pre-wrap ${
-                m.role === 'user' ? 'ml-auto bg-magic text-white' : 'bg-clay text-navy'
+                m.role === 'user' ? 'ml-auto bg-blue text-white' : 'bg-mist text-ink'
               }`}
             >
               {m.content}
             </p>
           ))}
           {waiting && (
-            <p className="w-fit rounded-2xl bg-clay px-3.5 py-2.5 text-sm text-slate" aria-hidden="true">
+            <p className="w-fit rounded-2xl bg-mist px-3.5 py-2.5 text-sm text-soft" aria-hidden="true">
               …
             </p>
           )}
@@ -218,7 +239,7 @@ export function ChatWidget() {
                   key={s}
                   type="button"
                   onClick={() => void send(s)}
-                  className="min-h-9 rounded-full bg-white px-3 text-left text-xs font-medium text-magic-deep ring-1 ring-ice hover:bg-frost"
+                  className="min-h-9 rounded-full bg-white px-3 text-left text-xs font-medium text-blue ring-1 ring-line hover:bg-panel"
                 >
                   {s}
                 </button>
@@ -228,7 +249,7 @@ export function ChatWidget() {
         </div>
 
         {/* The one live region: short transitions only, so a screen reader is not re-read on every token. */}
-        <p role="status" aria-live="polite" className="min-h-5 px-4 pb-1 text-xs text-slate">
+        <p role="status" aria-live="polite" className="min-h-5 px-4 pb-1 text-xs text-soft">
           {waiting ? 'Assistant is typing…' : streaming ? 'Assistant is replying…' : failed ? 'Reply unavailable' : messages.length > 1 ? 'Reply ready' : ''}
         </p>
 
@@ -247,20 +268,20 @@ export function ChatWidget() {
             }}
             onKeyDown={onKeyDown}
             placeholder="Ask about skills, AI, pricing, project idea..."
-            className="max-h-32 min-h-[3.75rem] flex-1 resize-none sm:min-h-11 rounded-2xl bg-clay px-3.5 py-2.5 text-sm text-navy placeholder:text-slate focus:outline-2 focus:outline-magic"
+            className="max-h-32 min-h-[3.75rem] flex-1 resize-none sm:min-h-11 rounded-2xl bg-mist px-3.5 py-2.5 text-sm text-ink placeholder:text-soft focus:outline-2 focus:outline-blue"
           />
           <button
             type="submit"
             aria-label="Send message"
             disabled={streaming || !draft.trim()}
-            className="grid size-11 shrink-0 place-items-center rounded-full bg-magic text-white hover:bg-magic-deep disabled:bg-line disabled:text-slate"
+            className="grid size-11 shrink-0 place-items-center rounded-full bg-blue text-white hover:bg-blue disabled:bg-line disabled:text-soft"
           >
             <Icon name="send" className="size-5" />
           </button>
         </form>
       </div>
 
-      <div className="flex items-center gap-3">
+      <div className="flex items-center">
         {showHint && !open && (
           <button
             type="button"
@@ -268,7 +289,9 @@ export function ChatWidget() {
               setShowHint(false)
               setOpen(true)
             }}
-            className="hidden rounded-full bg-white px-4 py-2 text-sm font-medium text-navy shadow-clay ring-1 ring-line sm:block"
+            // the sticker and its fold are in styles.css (.chat-hint): folded it is hidden, so it takes no focus
+            data-folded={pastHero || undefined}
+            className="chat-hint hidden sm:flex"
           >
             Talk with my AI
           </button>
@@ -283,7 +306,7 @@ export function ChatWidget() {
             setShowHint(false)
             setOpen(!open)
           }}
-          className="grid size-14 place-items-center rounded-full bg-magic text-white shadow-clay-lg transition-colors duration-200 hover:bg-magic-deep"
+          className="grid size-14 place-items-center rounded-full border-2 border-ink bg-blue text-white shadow-sticker transition-colors duration-200 hover:bg-ink"
         >
           <Icon name={open ? 'close' : 'chat'} className="size-6" />
         </button>

@@ -10,16 +10,20 @@ export function savesData(): boolean {
   return window.matchMedia('(prefers-reduced-data: reduce)').matches
 }
 
+let webgl: boolean | null = null
+
+/** Probed once a page (the probe makes a context): the answer does not change while the page is open. */
 export function hasWebGL(): boolean {
+  if (webgl !== null) return webgl
   try {
     const canvas = document.createElement('canvas')
     const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl')
-    if (!gl) return false
-    gl.getExtension('WEBGL_lose_context')?.loseContext()
-    return true
+    gl?.getExtension('WEBGL_lose_context')?.loseContext()
+    webgl = gl !== null
   } catch {
-    return false
+    webgl = false
   }
+  return webgl
 }
 
 export const canUse3D = (): boolean => !savesData() && hasWebGL()

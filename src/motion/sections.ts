@@ -1,17 +1,20 @@
 /**
  * Scroll-scrubbed choreography, one per section. Rules (owner, 2026-12-06):
- * - scrubbed to the scroll position and reversible; no pinning anywhere;
+ * - scrubbed to the scroll position and reversible; no pinning anywhere (one exception, owner 2026-12-07: the
+ *   potion pop-out of the Knowledge topic groups plays once, on its own clock: ./potions.ts);
  * - transforms and opacity only (the Knowledge stage also uses the clip-path the owner asked for);
  * - hidden start states are set here in JS only, so the prerendered HTML and a no-JS visit show everything;
- * - phones (< 48rem) get shorter, simpler moves; reduced motion gets none (the caller never runs this).
+ * - phones (< 48rem) get shorter, simpler moves; reduced motion gets none (the caller never runs this);
+ * - every entrance settles on the site's one ease (expo out), like the CSS transitions (styles.css);
+ * - the boxes Frosty lands on (the hero label, the About motto) are never moved here: a perch stays put.
  *
  * Every trigger uses clamp() so an element near the end of the page still reaches its final state.
  */
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { SplitText } from 'gsap/SplitText'
+import { buildPotions } from './potions.ts'
 
-gsap.registerPlugin(ScrollTrigger, SplitText)
+gsap.registerPlugin(ScrollTrigger)
 
 type Targets = Element | null | (Element | null)[]
 interface Ctx {
@@ -46,7 +49,7 @@ function scrubFrom(
 ): void {
   const els = present(targets)
   if (!trigger || els.length === 0) return
-  const to: gsap.TweenVars = { x: 0, y: 0, xPercent: 0, yPercent: 0, scale: 1, opacity: 1, ease: 'power2.out', ...opts.to }
+  const to: gsap.TweenVars = { x: 0, y: 0, xPercent: 0, yPercent: 0, scale: 1, opacity: 1, ease: 'expo.out', ...opts.to }
   for (const key of ['x', 'y', 'xPercent', 'yPercent', 'scale', 'opacity'] as const) {
     if (!(key in from)) Reflect.deleteProperty(to, key)
   }
@@ -63,61 +66,47 @@ function scrubFrom(
   })
 }
 
-/** Eyebrow, then heading, of a SectionHeader-style header. */
+/** Chapter label (or, in a section without one, its eyebrow), then heading, of a section's header. */
 const headerParts = (sectionId: string): { eyebrow: HTMLElement | null; heading: HTMLElement | null } => ({
-  eyebrow: one(`#${sectionId} header .eyebrow`),
+  eyebrow: one(`#${sectionId} header [data-chapter]`) ?? one(`#${sectionId} header .eyebrow`),
   heading: one(`#${sectionId} h2`),
 })
 
 function hero(ctx: Ctx): void {
   const section = one('#home')
   const copy = one('[data-hero-copy]')
-  const title = one('#hero-title')
-  const stage = one('[data-stage="home"]')
   if (!section || !copy) return
-  // scroll-out only: at the top of the page everything is in its natural place
+  // scroll-out only: at the top of the page everything is in its natural place. The copy leaves a little ahead
+  // of the page and the floating words drift at their own depths; the cast (the wizard, his label, Frosty's
+  // perch) keeps to the page
+  const words = ctx.small ? [] : q('#home [data-hero-word]')
   const tl = gsap.timeline({
-    scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: ctx.scrub, onToggle: layerHint([copy, title, stage]) },
+    scrollTrigger: { trigger: section, start: 'top top', end: 'bottom top', scrub: ctx.scrub, onToggle: layerHint([copy, ...words]) },
     defaults: { ease: 'none' },
   })
-  tl.to(copy, { y: ctx.small ? -24 : -72 }, 0)
-  if (title) tl.to(title, { scale: ctx.small ? 0.97 : 0.93, transformOrigin: 'left bottom' }, 0)
-  if (stage && !ctx.small) tl.to(stage, { y: 64 }, 0)
+  tl.to(copy, { y: ctx.small ? -20 : -56 }, 0)
+  words.forEach((word, i) => {
+    const depth = word.classList.contains('hero-tok-far') ? 0.4 : word.classList.contains('hero-tok-mid') ? 0.7 : 1
+    tl.to(word, { y: (i % 2 ? -1 : 1) * 46 * depth }, 0)
+  })
 }
 
 function about(ctx: Ctx): void {
-  const { eyebrow, heading } = headerParts('about')
-  scrubFrom(ctx, eyebrow, { opacity: 0, y: 12 }, eyebrow, { end: 'top 70%' })
-  if (heading && !ctx.small) {
-    // the headline rises line by line out of a mask; re-split (and the tween rebuilt) on resize
-    let lines: gsap.core.Tween | undefined
-    SplitText.create(heading, {
-      type: 'lines',
-      mask: 'lines',
-      autoSplit: true,
-      onSplit: (self) => {
-        lines?.revert()
-        lines = gsap.fromTo(
-          self.lines,
-          { yPercent: 105 },
-          {
-            yPercent: 0,
-            ease: 'power3.out',
-            stagger: 0.15,
-            scrollTrigger: { trigger: heading, start: 'clamp(top 88%)', end: 'clamp(top 50%)', scrub: ctx.scrub },
-          },
-        )
-      },
-    })
-  } else {
-    scrubFrom(ctx, heading, { opacity: 0, y: 20 }, heading)
-  }
-  const paragraphs = q('#about .space-y-5 > p')
-  scrubFrom(ctx, paragraphs, { opacity: 0, y: ctx.small ? 14 : 28 }, paragraphs[0] ?? null, { stagger: 0.12, end: 'top 50%' })
-  const principles = q('#about ul[aria-label="How I work"] > li')
-  scrubFrom(ctx, principles, { opacity: 0, y: ctx.small ? 14 : 32 }, principles[0] ?? null, { stagger: 0.15, end: 'top 60%' })
-  const glance = one('#about section[aria-labelledby="glance-title"]')
-  scrubFrom(ctx, glance, { opacity: 0, y: ctx.small ? 20 : 48, scale: ctx.small ? 1 : 0.97 }, glance, { end: 'top 60%' })
+  const chapter = one('#about [data-chapter]')
+  scrubFrom(ctx, chapter, { opacity: 0, y: 12 }, chapter, { end: 'top 70%' })
+  // the letter is laid on the table, then its lines settle one after another
+  const letter = one('#about [data-letter]')
+  scrubFrom(ctx, letter, { opacity: 0, y: ctx.small ? 20 : 56 }, letter, { start: 'top 92%', end: 'top 58%' })
+  const lines = [...q('#about .letter-head'), ...q('#about [data-letter-line]'), one('#about-title')]
+  scrubFrom(ctx, lines, { opacity: 0, y: ctx.small ? 12 : 26 }, letter, { start: 'top 80%', end: 'top 36%', stagger: 0.14 })
+  const columns = q('#about .letter-cols > *')
+  scrubFrom(ctx, columns, { opacity: 0, y: ctx.small ? 12 : 24 }, columns[0] ?? null, { stagger: 0.12, end: 'top 58%' })
+  const sign = one('#about .letter-sign')
+  scrubFrom(ctx, sign, { opacity: 0, y: 16 }, sign, { start: 'top 94%', end: 'top 74%' })
+  const rules = q('#about .rules-list > li')
+  scrubFrom(ctx, rules, { opacity: 0, y: ctx.small ? 14 : 30 }, rules[0] ?? null, { stagger: 0.14, end: 'top 62%' })
+  const glance = one('#about .glance')
+  scrubFrom(ctx, glance, { opacity: 0, y: ctx.small ? 14 : 28 }, glance, { start: 'top 94%', end: 'top 72%' })
 }
 
 function experience(ctx: Ctx): void {
@@ -145,22 +134,6 @@ function experience(ctx: Ctx): void {
   })
 }
 
-function skills(ctx: Ctx): void {
-  const { eyebrow, heading } = headerParts('tech')
-  scrubFrom(ctx, [eyebrow, heading], { opacity: 0, y: ctx.small ? 14 : 30 }, heading, { stagger: 0.12 })
-  // groups cascade in; their chips rise in a staggered wave
-  for (const group of q('#tech [data-reveal]')) {
-    const title = group.querySelector('h3')
-    const chips = q('li', group)
-    scrubFrom(ctx, title, { opacity: 0, y: 16 }, group, { start: 'top 88%', end: 'top 70%' })
-    scrubFrom(ctx, chips, { opacity: 0, y: ctx.small ? 12 : 26, scale: ctx.small ? 1 : 0.9 }, group, {
-      start: 'top 86%',
-      end: 'top 52%',
-      stagger: ctx.small ? 0.02 : 0.04,
-    })
-  }
-}
-
 function knowledge(ctx: Ctx): void {
   const { eyebrow, heading } = headerParts('star-map')
   const subtitle = one('#star-map header p:last-child')
@@ -185,9 +158,7 @@ function knowledge(ctx: Ctx): void {
       },
     )
   }
-  for (const group of q('#star-map section[id^="group-"]')) {
-    scrubFrom(ctx, group, { opacity: 0, y: ctx.small ? 12 : 24 }, group, { start: 'top 92%', end: 'top 72%' })
-  }
+  // the topic groups under it are not scrubbed: each one's tiles fly out of its potion, once (./potions.ts)
 }
 
 function projects(ctx: Ctx): void {
@@ -242,7 +213,7 @@ function certificates(ctx: Ctx): void {
 }
 
 function contact(ctx: Ctx): void {
-  const eyebrow = one('#contact .eyebrow')
+  const eyebrow = one('#contact [data-chapter]')
   const heading = one('#contact-title')
   scrubFrom(ctx, eyebrow, { opacity: 0, y: 12 }, heading, { end: 'top 70%' })
   // the headline grows into place
@@ -268,7 +239,9 @@ export function buildSectionMotion(): gsap.MatchMedia {
       const conditions = context.conditions ?? {}
       if (!conditions.wide && !conditions.large && !conditions.small) return
       const ctx: Ctx = { small: Boolean(conditions.small), wide: Boolean(conditions.wide), scrub: conditions.small ? 0.6 : 0.9 }
-      for (const build of [hero, about, experience, skills, knowledge, projects, services, pricing, certificates, contact]) build(ctx)
+      for (const build of [hero, about, experience, knowledge, projects, services, pricing, certificates, contact]) build(ctx)
+      // the one motion that is not scrubbed (owner, 2026-12-07); its undo runs when this context is reverted
+      return buildPotions(conditions.small ? 'small' : conditions.wide ? 'wide' : 'mid')
     },
   )
   return media

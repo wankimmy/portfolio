@@ -39,6 +39,8 @@ export interface Bridge {
   dragStart: (id: string) => void
   dragMove: (clientX: number, clientY: number) => void
   dragEnd: () => void
+  /** a finger moved `dx` px sideways over the graph: the camera turns about the graph's upright axis */
+  turn: (dx: number) => void
   perf: PerfStats
 }
 
@@ -58,6 +60,7 @@ export function createBridge(): Bridge {
     dragStart: noop,
     dragMove: noop,
     dragEnd: noop,
+    turn: noop,
     perf: { stableMs: null, drawCalls: 0, triangles: 0, nodes: 0, links: 0 },
   }
 }

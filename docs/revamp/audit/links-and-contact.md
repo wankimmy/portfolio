@@ -41,6 +41,10 @@ Each card carries the link twice: the image anchor (`tabindex="-1" aria-hidden="
 
 All four open in a new tab (`target="_blank" rel="noopener noreferrer"`, `CertificatesSection.vue:14`). Full URLs are `https://safwanhakim.com/assets/...`.
 
+Added in the revamp (2026-12-07, redesign stage 2a, fix round 3), not on the audited site: the footer's "Credits"
+link to `/third-party-notices.txt`, the licence notices of the icons the site draws (Lucide ISC, Feather MIT,
+Simple Icons CC0). A plain text file served from `public/`, opened in the same tab.
+
 ## 4. Internal anchors
 
 | Anchor | Where | Target |

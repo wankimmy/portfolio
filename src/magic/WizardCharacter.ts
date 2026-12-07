@@ -1,19 +1,19 @@
 /**
- * WizardCharacter: the intro's elderly wizard (MASTER_BRIEF sections 6, 9, 10). Loaded only for the intro and
- * released afterwards. Staff on `staff_socket`, spellbook on `book_socket` (its Open/Close/TurnPage clips
+ * WizardCharacter: the elderly wizard (MASTER_BRIEF sections 6, 9, 10). He casts the intro and then stays in
+ * the hero. Staff on `staff_socket`, spellbook on `book_socket` (its Open/Close/TurnPage clips
  * follow the wizard's ReadBook/TurnPage/CloseBook timings from art/manifest/animations.json).
  *
  * Idle life without playing everything at once: Idle with breathing, a Blink layer at natural gaps, and every
  * few seconds one behaviour from WIZARD_IDLES (reading with a page turn, a head tilt, a look, a smile).
  * Head and eyes follow the cursor through LookAt. The orb pulses softly; ChargeMagic makes it glow.
  */
-import { Color, Group, type Mesh, type MeshStandardMaterial, type Object3D, type Vector3 } from 'three'
+import { Group, type Mesh, type MeshStandardMaterial, type Object3D, type Vector3 } from 'three'
 import { live } from '../store/magic.ts'
 import type { LoadedModel } from '../three/AssetLoader.ts'
 import { CharacterAnimationController } from './CharacterAnimationController.ts'
-import { createContactShadow, disposeContactShadow } from './contactShadow.ts'
 import { IdleBehaviourScheduler, WIZARD_IDLES } from './IdleBehaviourScheduler.ts'
 import { LookAt } from './LookAt.ts'
+import { orbColor } from './palette.ts'
 import { Prop } from './Prop.ts'
 import { Sequencer, type Step } from './Sequencer.ts'
 
@@ -30,7 +30,6 @@ export class WizardCharacter {
   private readonly orb: MeshStandardMaterial | null
   private readonly orbBase: number
   private orbMesh: Mesh | null = null
-  private readonly shadow = createContactShadow(0.75, 0.2)
   private time = 0
   private nextBlink = 1.4
   private reading = false
@@ -38,6 +37,8 @@ export class WizardCharacter {
   glow = 0
   /** false while the summoning script runs: no idles */
   idling = true
+  /** in the page (after the intro): short idle beats only, no long read */
+  quick = false
   reduced = false
 
   constructor(model: LoadedModel, staff: LoadedModel | null, book: LoadedModel | null) {
@@ -46,7 +47,6 @@ export class WizardCharacter {
     this.pivot.add(this.model)
     this.group.add(this.pivot)
     this.group.name = 'Wizard'
-    this.group.add(this.shadow)
     this.anim = new CharacterAnimationController(this.model, model.animations)
     this.look = new LookAt(this.model, { yaw: 40, up: 18, down: 15, eyeYaw: 20, eyePitch: 15 })
     this.seq = new Sequencer(this.anim)
@@ -56,7 +56,7 @@ export class WizardCharacter {
     this.book?.attach(this.model, 'book_socket')
     this.orb = this.staff?.material('orb_glow') ?? null
     this.orbBase = this.orb?.emissiveIntensity ?? 1
-    if (this.orb) this.orb.emissive = new Color(0x4a8cff)
+    this.retint()
     this.staff?.root.traverse((o) => {
       const mesh = o as Mesh
       if (mesh.isMesh && !Array.isArray(mesh.material) && mesh.material.name === 'orb_glow') this.orbMesh = mesh
@@ -77,13 +77,14 @@ export class WizardCharacter {
     if (name === 'ReadBook') {
       this.reading = true
       this.book?.play('Open', 0.05)
-      // read for a while, turn a page, read a little more, close the book
+      // read for a moment, turn a page, a last look, close the book: about 3.5 s, so it ends inside a burst
+      // (nothing moves for more than 5 s on its own, .bossku/DESIGN.md)
       this.seq.run(
         [
-          { clip: 'ReadBook', opts: { loop: true, fade: 0.4 }, hold: 2.2 },
+          { clip: 'ReadBook', opts: { loop: true, fade: 0.4 }, hold: 1.4 },
           { call: () => this.book?.play('TurnPage', 0.33) },
           { clip: 'TurnPage', opts: { fade: 0.25 } },
-          { clip: 'ReadBook', opts: { loop: true, fade: 0.25 }, hold: 1.6 },
+          { clip: 'ReadBook', opts: { loop: true, fade: 0.25 }, hold: 0.5 },
           { call: () => this.book?.play('Close', 0.1) },
           { clip: 'CloseBook', opts: { fade: 0.25 } },
           { call: () => (this.reading = false) },
@@ -93,6 +94,26 @@ export class WizardCharacter {
       return
     }
     this.seq.run([{ clip: name, opts: { fade: 0.3 } }, { clip: 'Idle', opts: { loop: true, fade: 0.35 } }])
+  }
+
+  /** The next idle beat comes within `seconds` (he has just appeared on the intro layer). */
+  beatSoon(seconds: number): void {
+    this.idles.hurry(this.time, seconds)
+  }
+
+  /** A scripted clip or an idle beat is playing (anything but the resting Idle). */
+  get busy(): boolean {
+    return this.anim.current !== 'Idle'
+  }
+
+  /** Back to the resting pose at once (Skip in the middle of the summoning). */
+  rest(): void {
+    this.seq.cancel()
+    if (this.reading) this.book?.play('Close', 0.1)
+    this.reading = false
+    this.idling = true
+    this.quick = true
+    this.anim.play('Idle', { loop: true, fade: 0.3 })
   }
 
   /** Is the book open in its hands right now (CloseBook is needed before the staff goes up)? */
@@ -107,7 +128,7 @@ export class WizardCharacter {
     this.seq.update(dt)
     if (this.idling && !this.reduced && !this.reading && (this.anim.current === 'Idle' || !this.seq.running)) {
       const pick = this.idles.next(this.time)
-      if (pick) this.idle(pick)
+      if (pick) this.idle(pick === 'ReadBook' && this.quick ? 'HeadTilt' : pick)
     }
     this.anim.update(dt)
     this.staff?.update(dt)
@@ -144,13 +165,12 @@ export class WizardCharacter {
     return hand.getWorldPosition(out)
   }
 
-  /** Fades the contact shadow (Disappear shrinks the wizard away). */
-  set shadowOpacity(v: number) {
-    this.shadow.material.opacity = v
+  /** The orb's colour, from the token (again on a change of theme). */
+  retint(): void {
+    if (this.orb) this.orb.emissive = orbColor()
   }
 
   dispose(): void {
-    disposeContactShadow(this.shadow)
     this.seq.cancel()
     this.anim.dispose(this.model)
     this.staff?.dispose()

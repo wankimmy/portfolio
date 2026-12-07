@@ -1,0 +1,22 @@
+{
+  "breath-1440-light": {
+    "peakExtra": 4,
+    "peakAlive": 140,
+    "flameMs": 1105
+  },
+  "breath-1440-dark": {
+    "peakExtra": 4,
+    "peakAlive": 133,
+    "flameMs": 1099
+  },
+  "breath-390-light": {
+    "peakExtra": 3,
+    "peakAlive": 47,
+    "flameMs": 1095
+  },
+  "breath-390-dark": {
+    "peakExtra": 3,
+    "peakAlive": 52,
+    "flameMs": 1078
+  }
+}

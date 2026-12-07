@@ -27,10 +27,16 @@ interface MagicState {
    * trap, no aria-modal, the page is no longer inert), while it stays mounted for the fade
    */
   introLeaving: boolean
+  /** the wizard has cast (the summoning): the intro layer lets the skill words drift out to their places */
+  introCast: boolean
+  /** the 3D wizard stands in the hero (or on the intro layer): his still render is hidden */
+  wizard: boolean
   setPhase: (phase: MagicPhase) => void
   /** opens or closes the overlay (either way it is not leaving) */
   setIntro: (open: boolean, loading?: boolean) => void
   setIntroLeaving: (leaving: boolean) => void
+  setIntroCast: (cast: boolean) => void
+  setWizard: (shown: boolean) => void
 }
 
 export const useMagic = create<MagicState>()((set) => ({
@@ -38,14 +44,22 @@ export const useMagic = create<MagicState>()((set) => ({
   introOpen: false,
   introLoading: false,
   introLeaving: false,
+  introCast: false,
+  wizard: false,
   setPhase: (phase) => {
     set({ phase })
   },
   setIntro: (introOpen, introLoading = false) => {
-    set({ introOpen, introLoading, introLeaving: false })
+    set({ introOpen, introLoading, introLeaving: false, introCast: false })
   },
   setIntroLeaving: (introLeaving) => {
     set({ introLeaving })
+  },
+  setIntroCast: (introCast) => {
+    set({ introCast })
+  },
+  setWizard: (wizard) => {
+    set({ wizard })
   },
 }))
 
@@ -67,6 +81,8 @@ export const live = {
     stage: '',
     /** the stage it is travelling to, or '' */
     target: '',
+    /** flying along with the scroll, between two boxes (ScrollDirector cruise) */
+    cruising: false,
     /** feet position on screen */
     x: 0,
     y: 0,
@@ -74,6 +90,8 @@ export const live = {
     box: { x: 0, y: 0, w: 0, h: 0 },
     /** the exact box of the drawn meshes (?debug=magic only; w = 0 when hidden) */
     meshBox: { x: 0, y: 0, w: 0, h: 0 },
+    /** the tip of his nose on screen (?debug=magic only: a test taps it for the sneeze) */
+    nose: { x: 0, y: 0 },
     visible: false,
     /** pixel height it is drawn at */
     size: 0,
@@ -84,10 +102,21 @@ export const live = {
   wizard: { clip: '', visible: false, box: { x: 0, y: 0, w: 0, h: 0 }, instances: 0 },
   /** particles spawned since load (tests check emission follows the reduced-motion setting) */
   particles: 0,
+  /** particles alive in the last frame (the budget in .bossku/DESIGN.md) */
+  alive: 0,
   /** frames the magic layer rendered (FPS measurement in tests) */
   frames: 0,
   /** draw calls of the last frame */
   calls: 0,
+  /** ?debug=magic only: the colours the 3D layer draws with now (the sticker edge, the key light, the light from behind) */
+  colors: { ink: '', light: '', rim: '' },
+  /** of those, the calls beyond the characters' own meshes: the die-cut quad and the effects (the budget) */
+  extra: 0,
+  /**
+   * ?debug=magic only (set by MagicRig): what the renderer holds right now (renderer.info.memory) and the models
+   * the loader holds, as "url:holders" joined by commas. Tests check that rebuilding the layer leaks neither.
+   */
+  probe: (): { geometries: number; textures: number; models: string } => ({ geometries: 0, textures: 0, models: '' }),
 }
 
 export type MagicCommand = 'begin' | 'skip' | 'pet' | 'replay'

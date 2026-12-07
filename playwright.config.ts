@@ -13,15 +13,11 @@ const PORT = 4173
 const external = process.env.PREVIEW_URL
 const baseURL = external ?? `http://127.0.0.1:${String(PORT)}`
 
-/**
- * Every spec runs as a returning visitor (the first-visit intro already seen), so the white intro layer never
- * sits over the page they test. e2e/magic.spec.ts clears this to test the first visit.
+/*
+ * The intro is on every load of the home page on a desktop (owner, 2026-12-07), and nothing is stored about it.
+ * The specs import `test` from e2e/helpers.ts: it skips the intro after each load the way a visitor does, unless
+ * the test is about the intro (storageState: WITH_INTRO).
  */
-export const RETURNING_VISITOR = {
-  cookies: [],
-  origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: 'magic:intro-seen', value: '1' }] }],
-}
-
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
@@ -31,7 +27,6 @@ export default defineConfig({
   outputDir: 'test-results',
   use: {
     baseURL,
-    storageState: RETURNING_VISITOR,
     channel: 'msedge',
     headless: true,
     trace: 'retain-on-failure',

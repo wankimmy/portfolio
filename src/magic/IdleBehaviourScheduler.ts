@@ -34,6 +34,11 @@ export class IdleBehaviourScheduler {
     this.nextAt = Math.max(this.nextAt, now + seconds)
   }
 
+  /** Pulls the next pick in: no later than `seconds` from `now`. */
+  hurry(now: number, seconds: number): void {
+    this.nextAt = Math.min(this.nextAt, now + seconds)
+  }
+
   /**
    * The behaviour to play at time `now` (seconds), or null when it is not time yet or every entry is cooling
    * down. `boost` multiplies weights by name (a section may favour some behaviours, e.g. About favours yawns);

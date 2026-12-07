@@ -128,3 +128,144 @@ node art/harness/check-dragon.mjs dragon
 node art/harness/check-dragon.mjs dragon-mobile
 node art/harness/render-lookat.mjs dragon
 ```
+
+## Logos (hero stack, Knowledge topic tiles, footer contact buttons)
+
+`src/content/logos.ts` holds 41 brand marks as SVG path data, copied from the published files of
+[Simple Icons](https://simpleicons.org) (`https://cdn.jsdelivr.net/npm/simple-icons@<version>/icons/<slug>.svg`),
+fetched 2026-12-07. Simple Icons licenses its icon data under CC0 1.0 Universal. No package was added.
+
+Each brand colour is the `hex` field of that icon in the same release's data file
+(`https://cdn.jsdelivr.net/npm/simple-icons@15.22.0/data/simple-icons.json`; for `aws` and `linkedin`, which
+15.22.0 no longer carries, `https://cdn.jsdelivr.net/npm/simple-icons@12.4.0/_data/simple-icons.json`), read
+2026-12-07. No hex is guessed. `tests/content.test.tsx` fails if a colour in the code is not in this table.
+
+| Key | Simple Icons slug | Version | Brand hex | Added |
+|---|---|---|---|---|
+| laravel | `laravel` | 15.22.0 | `#FF2D20` | round 1 |
+| postgresql | `postgresql` | 15.22.0 | `#4169E1` | round 1 |
+| vue | `vuedotjs` | 15.22.0 | `#4FC08D` | round 1 |
+| docker | `docker` | 15.22.0 | `#2496ED` | round 1 |
+| redis | `redis` | 15.22.0 | `#FF4438` | round 1 |
+| nuxt | `nuxt` | 15.22.0 | `#00DC82` | round 1 |
+| typescript | `typescript` | 15.22.0 | `#3178C6` | round 1 |
+| claude | `claude` | 15.22.0 | `#D97757` | round 1 |
+| mqtt | `mqtt` | 15.22.0 | `#660066` | round 1 |
+| nodered | `nodered` | 15.22.0 | `#8F0000` | round 1 |
+| aws | `amazonwebservices` | 12.4.0 | `#232F3E` | round 1 |
+| react | `react` | 15.22.0 | `#61DAFB` | round 1 |
+| whatsapp | `whatsapp` | 15.22.0 | `#25D366` | round 1 |
+| linkedin | `linkedin` | 12.4.0 | `#0A66C2` | round 1 |
+| github | `github` | 15.22.0 | `#181717` | round 1 |
+| javascript | `javascript` | 15.22.0 | `#F7DF1E` | round 2 |
+| tailwind | `tailwindcss` | 15.22.0 | `#06B6D4` | round 2 |
+| bootstrap | `bootstrap` | 15.22.0 | `#7952B3` | round 2 |
+| threejs | `threedotjs` | 15.22.0 | `#000000` | round 2 |
+| gsap | `gsap` | 15.22.0 | `#0AE448` | round 2 |
+| figma | `figma` | 15.22.0 | `#F24E1E` | round 2 |
+| wordpress | `wordpress` | 15.22.0 | `#21759B` | round 2 |
+| php | `php` | 15.22.0 | `#777BB4` | round 2 |
+| nodejs | `nodedotjs` | 15.22.0 | `#5FA04E` | round 2 |
+| python | `python` | 15.22.0 | `#3776AB` | round 2 |
+| yii | `yii` | 15.22.0 | `#40B3D8` | round 2 |
+| cursor | `cursor` | 15.22.0 | `#000000` | round 2 |
+| ollama | `ollama` | 15.22.0 | `#000000` | round 2 |
+| raspberrypi | `raspberrypi` | 15.22.0 | `#A22846` | round 2 |
+| arduino | `arduino` | 15.22.0 | `#00878F` | round 2 |
+| nginx | `nginx` | 15.22.0 | `#009639` | round 2 |
+| cloudflare | `cloudflare` | 15.22.0 | `#F38020` | round 2 |
+| hostinger | `hostinger` | 15.22.0 | `#673DE6` | round 2 |
+| mysql | `mysql` | 15.22.0 | `#4479A1` | round 2 |
+| mariadb | `mariadb` | 15.22.0 | `#003545` | round 2 |
+| mongodb | `mongodb` | 15.22.0 | `#47A248` | round 2 |
+| sqlite | `sqlite` | 15.22.0 | `#003B57` | round 2 |
+| git | `git` | 15.22.0 | `#F05032` | round 2 |
+| nextjs | `nextdotjs` | 15.22.0 | `#000000` | round 4 |
+| expo | `expo` | 15.22.0 | `#1C2024` | round 4 |
+| linux | `linux` | 15.22.0 | `#FCC624` | round 4 |
+
+The marks are trademarks of their owners. They name the tools Safwan works with and his contact channels.
+In their brand colours: the twelve hero stack logos and the brand marks on the Knowledge topic tiles (owner,
+2026-12-07). In one palette colour: the footer contact stickers. "Claude Code" (hero and tile) uses the `claude`
+mark; "Yii2" uses the `yii` mark;
+"Hostinger / VPS" uses `hostinger`; "Ollama / local LLM" uses `ollama`.
+
+Round 4 (owner, 2026-12-07: the Skills section became part of the Knowledge tiles): `nextjs`, `expo` and `linux`
+mark the skills "Next.js", "Expo" and "Linux", which have no topic page and are tiles that are not links
+(`src/content/skills.ts`, `SKILL_ONLY`). Same source, same release, fetched 2026-12-07.
+
+## Line icons (Knowledge topic tiles, concepts)
+
+`src/content/topicMarks.ts` holds 24 line icons copied from [Lucide](https://lucide.dev)
+(`https://cdn.jsdelivr.net/npm/lucide-static@1.88.0/icons/<name>.svg`, fetched 2026-12-07), ISC licence
+(Lucide Contributors; parts derived from Feather, MIT, Cole Bemis: of the icons used here Lucide's LICENSE lists
+`code`, `database`, `target` and `terminal` as Feather's). The full notices of both licences are served with the site as
+`public/third-party-notices.txt` (`/third-party-notices.txt`, linked as "Credits" in the footer), with a line on
+the Simple Icons marks (CC0 data, trademarks of their owners). No package was added. Each icon's shapes are
+joined into one path string: a `rect` or `circle` is written out as the same outline, and a path that opened
+with a relative move is written with an absolute one. Nothing else was redrawn. Drawn as a 2 px round stroke in
+the colour of the topic's category.
+
+| Topic | Lucide icon |
+|---|---|
+| REST APIs | `arrow-left-right` |
+| Fintech / Fiuu | `credit-card` |
+| FPX / e-wallets | `wallet` |
+| Queues & jobs | `layers` |
+| System design | `network` |
+| Codex | `code` |
+| Agent workflows | `workflow` |
+| LLM APIs | `brain-circuit` |
+| RAG / memory | `library` |
+| Evals & guardrails | `clipboard-check` |
+| AI coaching | `bot` |
+| Prompt systems | `terminal` |
+| Sensor networks | `radio-tower` |
+| IoT dashboards | `gauge` |
+| IoT training | `graduation-cap` |
+| CI / CD | `infinity` |
+| OWASP / AppSec | `shield-check` |
+| Marketplace UX | `store` |
+| SaaS product | `app-window` |
+| Eng. leadership | `users` |
+| Product scoping | `target` |
+| WebSocket (a skill, not a topic) | `plug-zap` |
+| NoSQL (a skill, not a topic) | `database` |
+| AI chatbots (a skill, not a topic) | `bot-message-square` |
+
+The last three (round 4, fetched 2026-12-07 from the same release) mark skills that have no topic page
+(`src/content/skills.ts`, `SKILL_ONLY`). None is a brand: WebSocket is a protocol and NoSQL a kind of database
+(Simple Icons 15.22.0 lists neither; its "Socket", "Socket.io" and "RSocket" are other products), and "AI
+chatbots" is a kind of work, not the product "ChatBot" that Simple Icons lists. So each carries a line icon in
+the colour of the group it stands in.
+
+Two of these are not concepts (coordinator decision, 2026-12-07): "Codex" carries the generic `code` icon rather
+than its maker's mark, and "Fintech / Fiuu" carries `credit-card` rather than a monogram.
+
+Safwan's own products (Festivent, Bossku Superpowers, Binaqi, Putra AI) have no logo file in this
+repository, so their tiles carry a two-letter monogram (Fe, Bo, Bi, Pu) in the category colour. No product
+logo was invented or downloaded.
+
+## Potions (Knowledge topic groups)
+
+`src/components/Potion.tsx`: three bottle shapes (a round flask, a cone flask, a square bottle), each a few SVG
+paths on a 64 x 96 drawing, with a cork and five small four-point stars. Drawn by hand in code for this site on
+2026-12-07 (round 4); nothing was copied, traced or generated from another work, and no file was downloaded.
+Colours: the site palette, and the liquid in the colour of the group's category (`src/graph/palette.ts`).
+
+## Speaker button and magic sounds (round 5)
+
+`src/components/SoundToggle.tsx`: the speaker icon (a speaker body, two sound arcs when on, a small cross when
+off) is a few SVG paths on a 24 px grid, drawn by hand in code for this site on 2026-12-07. It was not copied
+from an icon set.
+
+`src/magic/sound.ts`: the three sounds (the cast chime, the potion pop, Frosty's breath) are made at run time
+with the Web Audio API from oscillators and filtered noise. There is no audio file in this repository and none
+was downloaded, sampled or generated by another tool.
+
+## Dark mode button (round 6)
+
+`src/components/ThemeToggle.tsx`: the moon and the sun (a disc with eight rays) are a few SVG paths on a 24 px
+grid with 2 px strokes, drawn by hand in code for this site on 2026-12-07, like the speaker icon. They were not
+copied from an icon set. `src/magic/sound.ts` gained a fourth sound in the same round (the sneeze), made the same
+way as the other three: no audio file.

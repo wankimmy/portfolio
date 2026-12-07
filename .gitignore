@@ -24,6 +24,8 @@ tools/Hunyuan3D-2/
 
 # Owner-supplied style reference (watermarked stock image): look-dev only, never commit or ship
 art/ref/
+# Third-party site screenshots used for look-dev during the redesign: internal only, never commit
+docs/revamp/redesign/ref/
 art/renders/_preview/
 
 # Perf build (npm run build:perf), measurement only

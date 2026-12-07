@@ -21,8 +21,11 @@ export interface StageBehaviour {
 
 export const STAGE_BEHAVIOUR: Record<string, StageBehaviour> = {
   home: { rest: 'sit', faceContent: 14 },
-  about: { rest: 'sit', idleBoost: { Yawn: 4 }, faceContent: 18 },
+  about: { rest: 'sit', arrive: ['HeadTilt'], idleBoost: { Yawn: 4 }, faceContent: 18 },
+  languages: { rest: 'sit', arrive: ['Wave'], faceContent: 16 },
   experience: { rest: 'sit', arrive: ['LookAtTarget'], faceContent: 22 },
+  // no box on the page carries this id since the Skills section became part of the Knowledge tiles (owner,
+  // 2026-12-07). Kept with the dragon's reading pose and his spellbook for stage 2b to place again.
   tech: { rest: 'read', faceContent: 10 },
   'star-map': { rest: 'sit', arrive: ['IceBreath'], idleBoost: { Wave: 0, Stretch: 0, Yawn: 0 }, faceContent: 30 },
   projects: { rest: 'sit', arrive: ['Peek'], faceContent: 20 },
@@ -107,19 +110,20 @@ export const MODEL_HEIGHT = 0.55
 
 /**
  * How to get from `from` to `to` (screen px, live anchors). Short, mostly sideways hops walk or run with the
- * playback rate scaled to the real speed; everything else is a short flight arc. Reduced motion fades; phones
- * pop (shrink out, grow in) so a flight never crosses the text column. The longest flight stays short, so a
- * jump across many sections goes straight to the destination.
+ * playback rate scaled to the real speed; everything else is a short flight arc. Reduced motion fades. Phones
+ * fly between two perches (`perch`: both ends are perch boxes) and pop (shrink out, grow in) everywhere else, so
+ * a flight never crosses a text column to a box in the padding. `airborne`: it is already flying, so it keeps
+ * flying. The longest flight stays short, so a jump across many sections goes straight to the destination.
  */
-export function planTravel(from: Anchor, to: Anchor, opts: { reduced: boolean; compact: boolean }): TravelPlan {
+export function planTravel(from: Anchor, to: Anchor, opts: { reduced: boolean; compact: boolean; perch?: boolean; airborne?: boolean }): TravelPlan {
   if (opts.reduced) return { mode: 'fade', duration: 0.5, timeScale: 1 }
-  if (opts.compact) return { mode: 'pop', duration: 0.6, timeScale: 1 }
+  if (opts.compact && !opts.perch) return { mode: 'pop', duration: 0.6, timeScale: 1 }
   const dx = to.x - from.x
   const dy = to.y - from.y
   const px = Math.hypot(dx, dy)
   const metresPerPx = MODEL_HEIGHT / Math.max(1, (from.size + to.size) / 2)
   const metres = px * metresPerPx
-  const sideways = Math.abs(dx) > Math.abs(dy) * 2
+  const sideways = !opts.airborne && Math.abs(dx) > Math.abs(dy) * 2
   if (sideways && metres <= 0.14) {
     const duration = Math.max(0.6, metres / ROOT_SPEED.Walk)
     return { mode: 'walk', duration, timeScale: metres / duration / ROOT_SPEED.Walk }
