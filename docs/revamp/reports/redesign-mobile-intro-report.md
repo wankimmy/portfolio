@@ -295,7 +295,7 @@ What the numbers say:
 | `npx playwright test e2e/magic.spec.ts e2e/motion.spec.ts e2e/potions.spec.ts e2e/sound.spec.ts e2e/a11y.spec.ts e2e/site.spec.ts e2e/csp.spec.ts` | exit 0, **232 passed (3.7m)** (csp against the local preview, not the container) |
 | `SHOTS=1 npx playwright test e2e/mobile-intro-shots.spec.ts --workers=1` (headed Edge) | exit 0, 8 passed |
 | `SMOOTH=round1 npx playwright test e2e/smooth.spec.ts --workers=1` (headed Edge) | exit 0, 4 passed |
-| `docker build -f deploy/Dockerfile.git -t portfolio-check:latest .` | see the worker report |
+| `docker build -f deploy/Dockerfile.git -t portfolio-check:latest .` | exit 0, image afcf13bcdacd; inside: lint, typecheck, vitest 155 passed + 2 skipped, build, "prerendered 62 pages". Container not run or swapped (the running `portfolio-check` is still the old image) |
 
 ### Assumptions
 
