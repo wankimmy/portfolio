@@ -405,4 +405,5 @@ Code commit 60bd682f; dist and this report in the commits after it.
 
 The 0.5 threshold is a judgement call: a landscape phone around 640x250 (browser bars shown) now gets no intro at
 all instead of a small wizard. And the e2e pop check relies on Edge drawing a classic scrollbar once
-`--hide-scrollbars` is dropped; test 1b asserts it does, test 1 desktop does not (it would pass with no scrollbar).
+`--hide-scrollbars` is dropped; tests 1 desktop and 1b assert it does (a later Edge that stops drawing one fails
+them rather than passing silently).

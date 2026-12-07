@@ -3103,6 +3103,7 @@ test.describe('fix round 1 (GPT-6.2 Sol review, 2026-12-08)', () => {
       else await button.click()
       await waitLive(page, 25_000)
       const g = await readGhosts(page)
+      if (!shape.phone) expect(await page.evaluate(() => window.innerWidth - document.documentElement.clientWidth), 'this Edge draws a classic scrollbar (else the pop check proves nothing)').toBeGreaterThan(0)
       console.log(`${shape.name}: ${String(g.frames)} frames (${String(g.leaving)} leaving, ${String(g.closed)} closed), seen twice ${String(g.twice.length)}, gone ${String(g.gone.length)}, hero logos seen after ${String(g.heroSeen)}`)
       expect(g.leaving, 'frames sampled while the layer was leaving').toBeGreaterThan(5)
       expect(g.closed, 'frames sampled after it closed').toBeGreaterThan(5)
