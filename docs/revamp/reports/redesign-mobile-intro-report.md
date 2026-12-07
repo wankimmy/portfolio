@@ -310,3 +310,99 @@ The swap at the close relies on the overlay unmount and the `magic-intro` class 
 (the layout effect in MagicHost). It is sampled every frame in Edge only; a browser that paints between React's
 commit and its layout effects would show one frame with no logos (not with two). The landscape jump lands below
 the fold by design of the hero layout. Phone numbers are CPU emulation, not a phone GPU.
+
+## Fix round 2 (2026-12-08): the GPT re-review's two P2 items
+
+Builder: Claude Opus 5.5 (this worker, one model, no helpers). Branch `fix/mobile-intro-smooth`, from 085ce799.
+Code commit 60bd682f; dist and this report in the commits after it.
+
+### Files
+
+- `src/styles.css`: `html.magic-intro` adds `scrollbar-gutter: stable` (one line + comment). Nothing else in CSS.
+- `src/magic/choreography.ts`: `introJump()` returns `IntroJump | null`. The old `Math.max(0.2, ...)` floor is gone;
+  it returns null when the fitted scale is under `MIN_JUMP_SCALE` (0.5, exported) or the wizard button
+  (`min(slot w, slot h) * scale`) is under 44 px.
+- `src/magic/IntroOverlay.tsx`: `measure()` returns `'too-small'` for that null; `place()` (on mount, on resize, after
+  fonts) then calls `skipIntro()`, the same path as the Skip button, the BFCache restore and a scroll.
+- `tests/magic-logic.test.ts`: a `fits()` helper (fails on null) for the existing jump tests; new: null at 390x130
+  and 160x400 (also with the 47 px drawn label height); the four existing sizes keep scale >= 0.5 and a button >= 44 px.
+- `e2e/helpers.ts`: `watchGhosts` also keeps each logo's box on the last frame its overlay copy was seen and the hero
+  logo's box on the first frame after the layer closed; `readGhosts` returns `moved` (pairs more than 1 px apart on
+  x, y, width or height) and `compared`.
+- `e2e/magic.spec.ts` (fix round 1 group): test 1 asserts `moved == []` and `compared > 8` (phone `> 2`); new 1b
+  (desktop Replay, same asserts, and asserts that the browser really draws a scrollbar); new 2b (390x130 and
+  160x400 phone: the layer closes by itself, `clean()`, scrollY 0). The desktop tests launch their own Edge without
+  `--hide-scrollbars` (see below); phone tests keep the shared browser.
+- `docs/revamp/redesign/mobile-intro/*.png`: re-shot by the headed shots spec on this code.
+
+### 1. Desktop logo pop at the close and after Replay: fixed, proven
+
+- Cause, confirmed: headed Edge at 1440x900 has `clientWidth` 1425 after the intro, but under the layer
+  `overflow: hidden` drops the scrollbar, so the hero is laid out 1440 wide; on close it re-centres 7.5 px left.
+- Why the old e2e never saw it: headless Edge runs with `--hide-scrollbars` (measured: headless 1440/1440 after the
+  intro, headed 1440/1425). The desktop checks now launch Edge with that flag removed (measured: 1440/1425
+  headless, phone emulation 390/390), so the normal headless run catches it.
+- **Red** (old CSS, new check, headless with the scrollbar): test 1 desktop and 1b Replay failed, 15 of 15 logos and
+  stars moved, all by exactly -7.5 px on x, e.g. `laravel: 165.4,469.4,44.0,44.0 -> 157.9,469.4,44.0,44.0`,
+  `react: 1050.4,718.5 -> 1042.9,718.5`. The same red in headed Edge (`--headed`). Phone 390x844: moved 0 (overlay
+  scrollbars).
+- **Green** (gutter on): desktop compared 15, moved 0; Replay compared 15, moved 0; phone compared 3, moved 0. The
+  headed shots spec (real scrollbar) also reports `moved: []`, `compared: 15` desktop, `3` phone.
+- No visible strip: during the intro the fixed white layer is 1425 px wide and the 15 px gutter shows the page
+  background. Pixel reads in headed Edge at x 1410/1420 (layer) and 1430/1438 (gutter): light 255,255,255 on all
+  four; dark mode (the site's toggle, `data-theme="dark"`) 20,22,27 on all four, waiting and mid-cast. Screenshots
+  `desktop-burst-*.png` and `desktop-after.png` show no edge. The graph and header were not re-shot for this (the
+  rule applies only while `html.magic-intro` is on, when both are under the layer); after the close the page has its
+  normal scrollbar exactly as before.
+
+### 2. `introJump()` on absurd viewports: fixed, proven
+
+- **Red** (old code, measured in Edge): 390x130: wizard 34x62, label bottom 135 px of 130; 160x400: hero slot 0x0,
+  wizard button 0x0, label 166 px wide at x -3. Old `introJump` gave scale 0.2 (390x130) and 1.35 (160x400, from the
+  0x0 slot). Unit tests: the 3 new tests failed on the old `choreography.ts` (stashed), e.g. `expected { x: 94,
+  y: -665.6, scale: 0.2, ... } to be null`. e2e 2b failed on the old build (dialog still open after 20 s), both sizes.
+- **Green**: unit 26/26 in `magic-logic.test.ts`; e2e 2b passes at both sizes (no dialog, no intro classes, nothing
+  inert, no scroll lock, focus on the page, scrollY 0). Existing 844x360, 667x375, 390x844, 360x780 tests green
+  (smallest scale there 0.78, at 844x360).
+- Threshold: scale < 0.5 of the hero size or a button under 44 px (the smallest touch target). Skip path: `skipIntro()`,
+  so the 3D hero still loads (as after Skip), not the reduced-motion stills.
+
+### Commands (final code)
+
+| Command | Result |
+|---|---|
+| `npm run lint` | exit 0 |
+| `npm run typecheck` | exit 0 |
+| `npx vitest run` | exit 0, 10 files, **160 passed** |
+| `npx playwright test e2e/magic.spec.ts e2e/motion.spec.ts e2e/potions.spec.ts e2e/a11y.spec.ts e2e/site.spec.ts e2e/csp.spec.ts` | exit 0, **221 passed (3.5m)** (reused the preview on 4173; csp against it, not the container) |
+| `npx playwright test e2e/magic.spec.ts -g "fix round 1"` | exit 0, 8 passed (1, 1b, 2, 2b x2, BFCache) |
+| `SHOTS=1 npx playwright test e2e/mobile-intro-shots.spec.ts --workers=1` (headed Edge) | exit 0, 8 passed |
+| `npm run build` | exit 0, "prerendered 62 pages" |
+| `docker build -f deploy/Dockerfile.git -t portfolio-check:latest .` | exit 0, image d0b1a0e5362d; inside: vitest 158 passed + 2 skipped, build. Not run or swapped |
+
+### Proven / read only / not checked
+
+- Proven by a command: item 1 (red then green, headless with a real scrollbar and headed), item 2 (unit and e2e, red
+  then green), gutter colour light and dark (pixel reads, headed Edge, 1440x900 only).
+- Read only: phones and tablets with overlay scrollbars take no gutter (CSS spec plus the 390 px measurement).
+- Not checked: Firefox and Safari (the brief's browser is Edge); other desktop widths; Windows with "always show
+  scrollbars" off (overlay); a resize from a fitting size to a too-small one mid-intro (the same `place()` runs on
+  resize, so it should skip, but no test drives it).
+
+### Assumptions
+
+- On a too-small phone screen the intro is skipped through Skip (3D hero loads), not turned into the stills.
+- Hero boxes for 390x130 and 160x400 in the unit tests are the ones measured in Edge on this build.
+
+### Outside the task (listed, not fixed)
+
+- The round 1 image afcf13bcdacd is now untagged (dangling) after this rebuild; the running `portfolio-check`
+  container still uses an older image (ea55b1d758b2). Neither touched.
+- Short landscape phones with browser bars: an intro is skipped when the height is under about 260 px (scale 0.5 of
+  the 352 px sideways slot plus label and margins). Real phones measured so far are above that.
+
+### Weakest part
+
+The 0.5 threshold is a judgement call: a landscape phone around 640x250 (browser bars shown) now gets no intro at
+all instead of a small wizard. And the e2e pop check relies on Edge drawing a classic scrollbar once
+`--hide-scrollbars` is dropped; test 1b asserts it does, test 1 desktop does not (it would pass with no scrollbar).
