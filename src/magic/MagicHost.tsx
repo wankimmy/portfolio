@@ -8,24 +8,26 @@
  * - Otherwise it asks for the persistent canvas (useQuality.want()); src/three/CanvasHost.tsx loads it after
  *   first paint (load + idle; at load when the intro is waiting), never before LCP. The 3D side is
  *   src/magic/MagicScene.tsx.
- * - Phones and touch screens (< 64rem or a coarse pointer): no automatic intro; the 3D layer loads on the first
- *   scroll, touch or key press and the dragon lands in the hero ("Replay the magic" plays the summoning).
- * - Desktop, every fresh load and refresh (owner, 2026-12-07; it was the first visit only): the page starts at the
- *   top under the intro layer, with a light loading state that gives up after INTRO_LOAD_MS (slow network) and
- *   closes the layer. Nothing is stored: there is no "seen" flag. A deep link with a hash (/#about,
- *   /?node=laravel#star-map) goes to its target with no intro, and so does a page reached with Back or Forward,
- *   which the browser puts back where it was left (round 7); the 3D layer starts there as it does on a phone
- *   after the first touch. What was decided is on <html> as data-intro ("shown" or "none"); opensWithIntro() is
- *   that decision, and src/entry-client.tsx asks it before the first paint.
+ * - Every fresh load and refresh, on a desktop, a tablet and a phone alike (owner, 2026-12-07; it was the first
+ *   visit only, and phones had none): the page starts at the top under the intro layer, with a light loading
+ *   state that gives up after INTRO_LOAD_MS (slow network) and closes the layer. On a phone the wizard waits in
+ *   the middle of the screen and jumps down to the hero on the click (IntroOverlay.tsx). Nothing is stored: there
+ *   is no "seen" flag. A deep link with a hash (/#about, /?node=laravel#star-map) goes to its target with no
+ *   intro, and so does a page reached with Back or Forward, which the browser puts back where it was left
+ *   (round 7). What was decided is on <html> as data-intro ("shown" or "none"); opensWithIntro() is that
+ *   decision, and src/entry-client.tsx asks it before the first paint.
+ * - Those loads without the intro: on a desktop the 3D layer starts at once (after load and idle); on a phone or a
+ *   touch screen (< 64rem or a coarse pointer) it waits for the first scroll, touch or key press (the WebGL probe,
+ *   three.js and the models cost seconds of a phone's main thread), and the dragon lands in the hero.
  * - "Replay the magic" (Contact) dispatches REPLAY_EVENT; this forwards it to the 3D side.
  * - The read-only test hook window.__magic exists in dev builds or behind ?debug=magic.
  */
-import { useEffect } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 import { live, sendMagic, useMagic } from '../store/magic.ts'
 import { useQuality } from '../store/quality.ts'
 import { REPLAY_EVENT, useUi } from '../store/ui.ts'
 import { canUse3D } from '../three/capability.ts'
-import { IntroOverlay } from './IntroOverlay.tsx'
+import { closeIntroOnRestore, IntroOverlay } from './IntroOverlay.tsx'
 import { PetButton } from './PetButton.tsx'
 import { cameBack, debugMagic, forgetIntroFlag, isCoarsePointer, isCompact, opensAtTop, prefersReducedMotion, REDUCED_QUERY } from './prefs.ts'
 
@@ -36,12 +38,11 @@ export const INTRO_LOAD_MS = 7000
 const capable = (): boolean => canUse3D() && useQuality.getState().tier !== 'low'
 
 /**
- * Does this load of the home page open with the intro, at the top? Only a fresh load or a refresh without a deep
- * link, on a desktop with motion and the 3D layer. Not Back or Forward, not a hash link, not a phone or a touch
- * screen, not reduced motion, Save-Data, a low tier or no WebGL: those pages are left as the browser shows them.
+ * Does this load of the home page open with the intro, at the top? A fresh load or a refresh without a deep link,
+ * with motion and the 3D layer, on any screen (phones too since 2026-12-07). Not Back or Forward, not a hash link,
+ * not reduced motion, Save-Data, a low tier or no WebGL: those pages are left as the browser shows them.
  */
-export const opensWithIntro = (): boolean =>
-  opensAtTop() && !cameBack() && !isCompact() && !isCoarsePointer() && !prefersReducedMotion() && capable()
+export const opensWithIntro = (): boolean => opensAtTop() && !cameBack() && !prefersReducedMotion() && capable()
 
 function installDebugHook(): void {
   if (!debugMagic()) return
@@ -109,10 +110,10 @@ export function MagicHost() {
       s.setPhase('loading')
       useQuality.getState().want()
     }
-    // Phones and touch screens (owner decision 2026-12-06): no automatic intro, and nothing 3D runs or downloads
-    // until the visitor first scrolls, touches or presses a key (the WebGL probe, three.js, the models and shader
-    // compiles cost seconds of main thread on a phone: Lighthouse mobile 69-74 with them at load). Then the
-    // dragon lands in the hero; "Replay the magic" plays the full summoning on demand.
+    // A load without the intro on a phone or a touch screen (a deep link, Back or Forward; owner decision
+    // 2026-12-06): nothing 3D runs or downloads until the visitor first scrolls, touches or presses a key (the
+    // WebGL probe, three.js, the models and shader compiles cost seconds of main thread on a phone: Lighthouse
+    // mobile 69-74 with them at load). Then the dragon lands in the hero.
     // Reduced motion changed while the page is open. Turned on: the 3D layer steps down to the stills at once
     // (an open intro closes with it). Turned off: the layer starts now (no intro: the visitor is reading).
     const media = window.matchMedia(REDUCED_QUERY)
@@ -140,31 +141,38 @@ export function MagicHost() {
       media.removeEventListener('change', onMedia)
       for (const e of events) window.removeEventListener(e, first)
     }
+    // every fresh load and refresh shows the intro, from the top of the page, on any screen. A deep link goes to
+    // its target instead, and a page reached with Back or Forward stays where the browser put it.
+    if (opensWithIntro()) {
+      window.scrollTo(0, 0)
+      store.setIntro(true, true)
+      start(true)
+      decided(true)
+      return stop
+    }
+    decided(false)
     if (isCompact() || isCoarsePointer()) {
       for (const e of events) window.addEventListener(e, first, { passive: true })
-      decided(false)
       return stop
     }
     if (prefersReducedMotion()) {
       start()
-      decided(false)
       return stop
     }
     if (!capable()) {
       store.setPhase('fallback')
-      decided(false)
       return stop
     }
-    // every fresh load and refresh shows the intro, from the top of the page. A deep link goes to its target
-    // instead, and a page reached with Back or Forward stays where the browser put it.
-    const intro = opensWithIntro()
-    if (intro) {
-      window.scrollTo(0, 0)
-      store.setIntro(true, true)
-    }
     start(true)
-    decided(intro)
     return stop
+  }, [])
+
+  // a page put back from the back/forward cache with the intro still up: straight to its end state
+  useEffect(() => {
+    window.addEventListener('pageshow', closeIntroOnRestore)
+    return () => {
+      window.removeEventListener('pageshow', closeIntroOnRestore)
+    }
   }, [])
 
   // the canvas could not start (no WebGL after all, a load or render error): static fallback
@@ -191,8 +199,9 @@ export function MagicHost() {
   }, [introOpen, introLoading])
 
   // page classes: the canvas rises above the intro layer's background (and, as the layer leaves, the hero's name
-  // and copy set); the still renders hide while the 3D characters are up
-  useEffect(() => {
+  // and copy set); the still renders hide while the 3D characters are up. A layout effect: magic-intro also hides
+  // the hero's own logos while the layer's copy stands over them, so it must go in the same frame as the layer
+  useLayoutEffect(() => {
     const html = document.documentElement
     html.classList.toggle('magic-intro', introOpen)
     html.classList.toggle('magic-intro-leaving', introOpen && introLeaving)

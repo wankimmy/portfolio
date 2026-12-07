@@ -3,7 +3,7 @@
  * the first-visit flag. The browser behaviour is in e2e/magic.spec.ts.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { anchorIn, behaviourFor, maxStep, MODEL_HEIGHT, pickActive, planTravel, ROOT_SPEED, STAGE_BEHAVIOUR } from '../src/magic/choreography.ts'
+import { anchorIn, behaviourFor, introJump, JUMP_LAND_MS, JUMP_MS, maxStep, MIN_JUMP_SCALE, MODEL_HEIGHT, pickActive, planTravel, ROOT_SPEED, STAGE_BEHAVIOUR } from '../src/magic/choreography.ts'
 import { DRAGON_IDLES, IdleBehaviourScheduler } from '../src/magic/IdleBehaviourScheduler.ts'
 import { CharacterStateMachine, Priority } from '../src/magic/StateMachine.ts'
 import { sections } from '../src/content/sections.ts'
@@ -205,5 +205,119 @@ describe('the old first-visit flag (owner, 2026-12-07: the intro shows on every 
     expect(() => {
       prefs.forgetIntroFlag()
     }).not.toThrow()
+  })
+})
+
+describe('the phone intro jump (owner, 2026-12-07)', () => {
+  /** introJump where the group is expected to fit (null fails the test) */
+  const fits = (...args: Parameters<typeof introJump>): NonNullable<ReturnType<typeof introJump>> => {
+    const j = introJump(...args)
+    if (!j) throw new Error('expected the wizard and his label to fit')
+    return j
+  }
+  // the hero place of the wizard and his cast box at 390 x 844 (measured in Edge)
+  const slot = { left: 16, top: 432, width: 170, height: 312 }
+  const cast = { left: 16, top: 432, width: 358, height: 312 }
+
+  it('stands him in the middle, bigger than in the hero, with the label under him, all on screen', () => {
+    const view = { width: 390, height: 844 }
+    const j = fits(view, slot, cast)
+    expect(j.scale).toBeGreaterThan(1)
+    expect(j.scale).toBeLessThanOrEqual(1.35)
+    const h = slot.height * j.scale
+    const feet = slot.top + slot.height + j.y
+    const centre = { x: slot.left + slot.width / 2 + j.x, y: feet - h / 2 }
+    expect(Math.abs(centre.x - view.width / 2)).toBeLessThan(1)
+    expect(Math.abs(centre.y - view.height / 2) / view.height).toBeLessThanOrEqual(0.08)
+    expect(feet - h).toBeGreaterThanOrEqual(16)
+    // the label's top centre: under his feet, across the middle
+    expect(cast.top + j.hintY).toBeGreaterThan(feet)
+    expect(cast.left + j.hintX).toBe(view.width / 2)
+    expect(cast.top + j.hintY + 38).toBeLessThanOrEqual(view.height)
+    expect(j.peak).toBeGreaterThan(0)
+  })
+
+  it('never shrinks him below the hero size, and keeps him inside a narrow or short screen', () => {
+    for (const view of [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 430, height: 932 }]) {
+      const j = fits(view, slot, cast)
+      expect(j.scale).toBeGreaterThanOrEqual(1)
+      expect(slot.width * j.scale).toBeLessThanOrEqual(Math.max(slot.width, view.width - 32) + 0.001)
+    }
+  })
+
+  // fix round 1 (2026-12-08): the group (him, the gap, the label) fits inside 16 px margins on every screen, phones
+  // held sideways too, even when that means smaller than his hero size. Hero boxes measured in Edge at each size.
+  it.each([
+    { view: { width: 844, height: 360 }, slot: { left: 232, top: 410, width: 192, height: 352 }, cast: { left: 232, top: 410, width: 380, height: 352 }, below: true },
+    { view: { width: 667, height: 375 }, slot: { left: 144, top: 353, width: 192, height: 352 }, cast: { left: 144, top: 353, width: 380, height: 352 }, below: true },
+    { view: { width: 390, height: 844 }, slot: { left: 16, top: 432, width: 170, height: 312 }, cast: { left: 16, top: 432, width: 358, height: 312 }, below: false },
+    { view: { width: 360, height: 780 }, slot: { left: 16, top: 487, width: 140, height: 257 }, cast: { left: 16, top: 487, width: 328, height: 257 }, below: false },
+  ])('fits him and the label inside the margins at $view.width x $view.height', ({ view, slot: s, cast: c, below }) => {
+    const j = fits(view, s, c)
+    const h = s.height * j.scale
+    const feet = s.top + s.height + j.y
+    const head = feet - h
+    const labelTop = c.top + j.hintY
+    expect(head).toBeGreaterThanOrEqual(16)
+    expect(labelTop).toBeGreaterThan(feet)
+    expect(labelTop + 38).toBeLessThanOrEqual(view.height - 16 + 0.001)
+    expect(s.width * j.scale).toBeLessThanOrEqual(view.width - 32 + 0.001)
+    expect(Math.abs(s.left + s.width / 2 + j.x - view.width / 2)).toBeLessThan(1)
+    // sideways he is smaller than in the hero; upright never
+    if (below) expect(j.scale).toBeLessThan(1)
+    else expect(j.scale).toBeGreaterThanOrEqual(1)
+  })
+
+  // fix round 2 (2026-12-08): where the group cannot fit at a usable size (under half his hero size, or a button
+  // under 44 px) there is no jump: the intro is skipped (IntroOverlay). Hero boxes measured in Edge at each size:
+  // at 390 x 130 the label's bottom was at 135 px with the old 0.2 floor; at 160 x 400 his box was 0 x 0.
+  it.each([
+    { view: { width: 390, height: 130 }, slot: { left: 16, top: 432, width: 170, height: 312 }, cast: { left: 16, top: 432, width: 358, height: 312 } },
+    { view: { width: 160, height: 400 }, slot: { left: 16, top: 957, width: 0, height: 0 }, cast: { left: 16, top: 957, width: 128, height: 0 } },
+  ])('gives no jump (the intro is skipped) at $view.width x $view.height', ({ view, slot: s, cast: c }) => {
+    expect(introJump(view, s, c)).toBeNull()
+    expect(introJump(view, s, c, 47)).toBeNull()
+  })
+
+  it('a usable size still gets its jump: never under half his hero size, his button never under 44 px', () => {
+    for (const view of [{ width: 844, height: 360 }, { width: 667, height: 375 }, { width: 390, height: 844 }, { width: 360, height: 780 }]) {
+      const j = fits(view, slot, cast)
+      expect(j.scale).toBeGreaterThanOrEqual(MIN_JUMP_SCALE)
+      expect(Math.min(slot.width, slot.height) * j.scale).toBeGreaterThanOrEqual(44)
+    }
+  })
+
+  it('lands inside the jump, before it ends', () => {
+    expect(JUMP_LAND_MS).toBeGreaterThan(JUMP_MS / 2)
+    expect(JUMP_LAND_MS).toBeLessThan(JUMP_MS)
+  })
+})
+
+describe('a page put back from the back/forward cache (fix round 1, 2026-12-08)', () => {
+  it('closes an intro that was open, through Skip; a fresh pageshow or no intro is left alone', async () => {
+    const { closeIntroOnRestore } = await import('../src/magic/IntroOverlay.tsx')
+    const { magicBus, useMagic } = await import('../src/store/magic.ts')
+    const sent: string[] = []
+    const onSkip = (): void => {
+      sent.push('skip')
+    }
+    magicBus.addEventListener('skip', onSkip)
+    try {
+      useMagic.getState().setIntro(true, false)
+      useMagic.getState().setIntroLeaving(true)
+      expect(closeIntroOnRestore({ persisted: false })).toBe(false)
+      expect(useMagic.getState().introOpen).toBe(true)
+      expect(sent).toEqual([])
+      expect(closeIntroOnRestore({ persisted: true })).toBe(true)
+      expect(useMagic.getState().introOpen).toBe(false)
+      expect(useMagic.getState().introLeaving).toBe(false)
+      expect(sent).toEqual(['skip'])
+      // nothing open: nothing to do
+      expect(closeIntroOnRestore({ persisted: true })).toBe(false)
+      expect(sent).toEqual(['skip'])
+    } finally {
+      magicBus.removeEventListener('skip', onSkip)
+      useMagic.getState().setIntro(false)
+    }
   })
 })

@@ -14,14 +14,14 @@
  * characters hold their pose and the canvas stops asking for frames. They still follow the page when it scrolls.
  */
 import { gsap } from 'gsap'
-import { Group, Scene, Vector3, type Object3D, type WebGLRenderer } from 'three'
+import { Group, Scene, Vector3, Vector4, WebGLRenderTarget, type Object3D, type WebGLRenderer } from 'three'
 import { useGraph } from '../graph/state.ts'
 import { live, magicBus, useMagic } from '../store/magic.ts'
 import { useUi } from '../store/ui.ts'
 import type { Tier } from '../store/quality.ts'
 import { disposeSkeletons, heldModels, loadModel, release, type LoadedModel } from '../three/AssetLoader.ts'
 import { CameraController } from './CameraController.ts'
-import { MODEL_HEIGHT } from './choreography.ts'
+import { JUMP_LAND_MS, JUMP_MS, MODEL_HEIGHT } from './choreography.ts'
 import { DragonCharacter } from './DragonCharacter.ts'
 import { LightingRig } from './LightingRig.ts'
 import { DieCut, inkRim, setInkRim, setRimInk } from './DieCut.ts'
@@ -49,6 +49,8 @@ const WIZARD_HEIGHT = 1.0
  * a share of the box, where his feet stand from the box's bottom, and his centre line from its left.
  */
 const WIZARD_FIT = { size: 0.98, foot: 0.022, x: 0.5 }
+/** His box's width to its height (the still render's, 508 x 931): a box squashed or stretched off it squashes him too */
+const WIZARD_ASPECT = 508 / 931
 /** The longest a burst of life lasts after its trigger (ms). Then a still. */
 const BURST_MS = 5000
 /** A landing on a rest (no box in view when the scroll stopped): the flight, the landing and sitting down, then a still. */
@@ -335,17 +337,76 @@ export class MagicRig {
     }
   }
 
-  /** Compiles the shaders off the main thread where the browser can (KHR_parallel_shader_compile). */
+  /**
+   * Gets the shaders ready before anything is shown with them. First they are compiled off the main thread where
+   * the browser can (KHR_parallel_shader_compile), each for the pass that draws it (a program is keyed on its
+   * target and lights, so one compiled for another pass would not be used). Then everything is drawn once into
+   * a tiny offscreen target: some drivers (ANGLE on Direct3D) finish a program only at its first real draw, and
+   * that first draw of Frosty stalled the frame he appeared in by 60 to 110 ms (measured 2026-12-07, headed
+   * Edge: GetProgramiv waiting on the GPU process when his meshes were first drawn, at the summoning's rise).
+   */
   async warm(): Promise<void> {
+    const gl = this.renderer
+    const camera = this.cam.camera
     try {
-      // the characters are drawn into the die-cut target (where there is one), so their shaders are compiled for it
-      if (this.dieCut) this.renderer.setRenderTarget(this.dieCut.target)
-      const compiled = this.renderer.compileAsync(this.scene, this.cam.camera)
-      this.renderer.setRenderTarget(null)
-      await compiled
+      // the characters: into the die-cut target where there is one, with the scene's lights (layer 0)
+      if (this.dieCut) gl.setRenderTarget(this.dieCut.target)
+      const characters = gl.compileAsync(this.world, camera, this.scene)
+      gl.setRenderTarget(null)
+      // the effects: straight to the screen, on their own layer (render() draws them so)
+      camera.layers.set(FX_LAYER)
+      const effects = gl.compileAsync(this.fx, camera, this.scene)
+      camera.layers.set(0)
+      await Promise.all([characters, effects])
+      if (!this.disposed) this.drawOnce()
     } catch {
-      this.renderer.setRenderTarget(null)
+      gl.setRenderTarget(null)
+      camera.layers.set(0)
       // compiling lazily on the first frame is fine too
+    }
+  }
+
+  /**
+   * One draw of every character mesh (hidden ones too, none culled) where nobody sees it, into the same kind of
+   * target they are drawn into later (three keys a program on that too): with the die-cut pass a 16 px target,
+   * without it (phones, the low tier) the canvas itself, inside one scissored pixel that is cleared at once.
+   */
+  private drawOnce(): void {
+    const gl = this.renderer
+    const shown: Object3D[] = []
+    const culled: Object3D[] = []
+    this.world.traverse((o) => {
+      if (!o.visible) {
+        o.visible = true
+        shown.push(o)
+      }
+      if (o.frustumCulled) {
+        o.frustumCulled = false
+        culled.push(o)
+      }
+    })
+    const target = this.dieCut ? new WebGLRenderTarget(16, 16, { samples: this.dieCut.target.samples }) : null
+    const before = gl.getRenderTarget()
+    const auto = gl.autoClear
+    const viewport = gl.getViewport(new Vector4())
+    try {
+      gl.setRenderTarget(target)
+      if (!target) {
+        gl.setViewport(0, 0, 1, 1)
+        gl.setScissor(0, 0, 1, 1)
+        gl.setScissorTest(true)
+      }
+      gl.autoClear = false
+      gl.render(this.scene, this.cam.camera)
+      if (!target) gl.clear(true, true, false)
+    } finally {
+      gl.autoClear = auto
+      gl.setScissorTest(false)
+      gl.setRenderTarget(before)
+      gl.setViewport(viewport)
+      target?.dispose()
+      for (const o of shown) o.visible = false
+      for (const o of culled) o.frustumCulled = true
     }
   }
 
@@ -459,6 +520,10 @@ export class MagicRig {
     this.flown = false
     w.idling = false
     const reading = w.isReading
+    // phones (owner, 2026-12-07): he casts the spell where he waits, in the middle of the screen, and then jumps
+    // down to his hero place (a CSS animation of his button, which he follows); the white layer starts to leave
+    // as he lands, so the hero's name appears at the top, and Frosty rises once he stands
+    const jump = this.opts.compact && !this.opts.reduced
 
     const rise = (): void => {
       if (useMagic.getState().phase !== 'summoning') return
@@ -497,12 +562,14 @@ export class MagicRig {
       { clip: 'ChargeMagic', opts: { loop: true, fade: 0.2 }, hold: 0.5 },
       {
         call: () => {
-          // the cast: small blue stars fly from the orb; the DOM layer sends the skill words out
-          useMagic.getState().setIntroCast(true)
+          // the cast: small blue stars fly from the orb, and the DOM layer sends the logos out of it (it reads
+          // where the orb is on screen when the cast flag is set)
           w.orbPosition(tmp)
+          live.wizard.orb = this.cam.toScreen(tmp)
+          useMagic.getState().setIntroCast(true)
           tmp.z = 200
           this.effects.burst('sparkle', tmp, 30, 190, 20)
-          this.later(rise, 120)
+          if (!jump) this.later(rise, 120)
         },
       },
       { clip: 'CastSpell', opts: { fade: 0.2 } },
@@ -511,9 +578,13 @@ export class MagicRig {
           this.charging = false
           gsap.to(w, { glow: 0, duration: 0.4 })
           this.effects.hideOrb()
+          if (!jump) return
+          useMagic.getState().setIntroJump(true)
+          this.later(() => useMagic.getState().setIntroLeaving(true), JUMP_LAND_MS)
+          this.later(rise, JUMP_MS)
         },
       },
-      { clip: 'Idle', opts: { loop: true, fade: 0.4 } },
+      { clip: 'Idle', opts: { loop: true, fade: jump ? 0.15 : 0.4 } },
     ])
 
     // the dragon has landed: the intro is over
@@ -855,6 +926,12 @@ export class MagicRig {
       const size = r.height * WIZARD_FIT.size
       this.cam.toWorld(r.left + r.width * WIZARD_FIT.x, r.bottom - r.height * WIZARD_FIT.foot, w.group.position, -100)
       w.group.scale.setScalar(size / WIZARD_HEIGHT)
+      // a squashed or stretched box (the phone intro's jump) squashes or stretches him with it
+      const squash = Math.min(1.4, Math.max(0.7, r.width / r.height / WIZARD_ASPECT))
+      if (Math.abs(squash - 1) > 0.01) {
+        w.group.scale.x *= squash
+        w.group.scale.z *= squash
+      }
       live.wizard.box = { x: r.left, y: r.top, w: r.width, h: r.height }
       // idle beats start early in a burst only, so the burst can end on time; on the intro layer he may read
       // his book, a longer beat, while there is time left for it

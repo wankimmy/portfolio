@@ -137,10 +137,10 @@ test.describe('navigation', () => {
     })
 
     test(`${vp.width}px: the tab order starts skip link, seal, sound, dark mode, Start a project`, async ({ browser }) => {
-      // The page's own order, from the start of the document. On a desktop with motion the intro opens on every
-      // load and hands focus to the main landmark when it closes (the next test); so the desktop run of this one
-      // is the load that has no intro (reduced motion). A phone has none.
-      const context = await browser.newContext({ viewport: vp, ...(vp.width > 1000 ? { reducedMotion: 'reduce' as const } : { isMobile: true, hasTouch: true }) })
+      // The page's own order, from the start of the document. With motion the intro opens on every load, on a
+      // desktop and (since 2026-12-07) on a phone too, and hands focus to the skip link when it closes (the next
+      // tests); so this runs the load that has no intro (reduced motion).
+      const context = await browser.newContext({ viewport: vp, reducedMotion: 'reduce', ...(vp.width > 1000 ? {} : { isMobile: true, hasTouch: true }) })
       const page = await context.newPage()
       await page.goto('/')
       await expect(page.locator('html')).toHaveAttribute('data-intro', 'none')

@@ -15,8 +15,8 @@
  * Fix round 2 (2026-12-07): with no box in view on a still page he sits on a rest, a free spot in view that
  * covers no text ([data-rest-ledge], an invisible box the director puts there); the canvas then goes calm.
  */
-import { expect, type Page } from '@playwright/test'
-import { axExposed, countBoneTextures, countGpuFrees, disableWebGL, readAudio, readBones, readFreed, readSound, slowFrames, spyAudio, test, throttleFrames, WITH_INTRO } from './helpers.ts'
+import { expect, type Browser, type BrowserType, type Page } from '@playwright/test'
+import { axExposed, countBoneTextures, countGpuFrees, disableWebGL, readAudio, readBones, readFreed, readGhosts, readSound, slowFrames, spyAudio, test, throttleFrames, watchGhosts, WITH_INTRO } from './helpers.ts'
 
 interface Box {
   x: number
@@ -173,6 +173,10 @@ const firstTouch = async (page: Page): Promise<void> => {
   }).toPass({ timeout: 15_000 })
 }
 
+/** The intro layer's logos and stars that can be seen (owner, 2026-12-07: none before the click, then they burst out). */
+const seenWords = (page: Page): Promise<number> =>
+  page.evaluate(() => [...document.querySelectorAll('.magic-intro-bg [data-hero-word]')].filter((el) => getComputedStyle(el).display !== 'none' && Number(getComputedStyle(el).opacity) > 0.01).length)
+
 const intersects = (a: Box, b: { x: number; y: number; width: number; height: number }): boolean =>
   a.w > 0 && a.x < b.x + b.width && a.x + a.w > b.x && a.y < b.y + b.height && a.y + a.h > b.y
 
@@ -190,6 +194,9 @@ test.describe('first visit: the intro', () => {
     await expect(skip).toBeVisible()
     await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 15_000 })
     expect(await phase(page)).toBe('intro')
+    // only the wizard, the label and Skip before the click (owner, 2026-12-07): no logo or star of the hero's stack
+    expect(await page.locator('.magic-intro-bg [data-hero-word]').count(), 'the copy is there, waiting').toBeGreaterThan(0)
+    expect(await seenWords(page), 'none of it seen').toBe(0)
     // idle life: within a few seconds the wizard does something besides standing (reading, a tilt, a look)
     const clips = new Set<string>()
     await expect
@@ -236,8 +243,16 @@ test.describe('first visit: the intro', () => {
   test('clicking the wizard plays the summoning, which ends with the dragon landed in the hero', async ({ page }) => {
     await page.goto(URL_DEBUG)
     await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 15_000 })
+    expect(await seenWords(page)).toBe(0)
     await page.locator('[data-magic-wizard]').click()
     await expect.poll(() => phase(page)).toBe('summoning')
+    // on the cast the logos burst out of the staff's orb (each one's way from it is written as the cast begins)
+    await expect(page.locator('.magic-intro-bg.is-cast')).toHaveCount(1, { timeout: 8000 })
+    const ways = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.magic-intro-bg [data-hero-word]')].filter((el) => getComputedStyle(el).display !== 'none').map((el) => el.style.getPropertyValue('--ox')))
+    expect(ways.length).toBeGreaterThan(8)
+    expect(ways.every((w) => /^-?\d+px$/.test(w)), 'every logo flies from the orb').toBe(true)
+    expect(await page.evaluate(() => (window as unknown as { __magic: MagicHook & { wizard: { orb: unknown } } }).__magic.wizard.orb)).not.toBeNull()
+    await expect.poll(() => seenWords(page)).toBeGreaterThan(8)
     // the staff casts and the dragon rises, flying
     await expect.poll(async () => (await hook(page)).dragon.counts.TakeOff ?? 0, { timeout: 8000 }).toBeGreaterThan(0)
     await waitLive(page, 15_000)
@@ -312,8 +327,9 @@ test.describe('after the intro is skipped', () => {
     await waitLive(page)
     await settledAt(page, 'home')
     await shownAt(page)
-    // the static image gave way to the 3D dragon
-    expect(await page.locator('[data-stage="home"] > img').evaluate((el) => getComputedStyle(el).opacity)).toBe('0')
+    // the static image gave way to the 3D dragon (it fades out: read once the fade is over; a single read caught
+    // it at 0.01 on main as well, 2026-12-07)
+    await expect.poll(() => page.locator('[data-stage="home"] > img').evaluate((el) => getComputedStyle(el).opacity)).toBe('0')
 
     const replay = page.getByRole('button', { name: 'Replay the magic' })
     await replay.scrollIntoViewIfNeeded()
@@ -435,12 +451,13 @@ test.describe('the intro on every load (owner, 2026-12-07)', () => {
     expect(await page.evaluate(() => Math.round(window.scrollY)), 'still at the top once the intro is gone').toBe(0)
   })
 
-  for (const who of ['a phone at 390', 'reduced motion', 'no WebGL'] as const) {
+  // (until 2026-12-07 a phone was in this list too: phones had no intro. Now they follow the desktop rule, below)
+  for (const who of ['reduced motion', 'no WebGL', 'a phone at 390 with reduced motion'] as const) {
     test(`${who}: a refresh down the page shows no intro and the browser puts the scroll position back`, async ({ browser }) => {
       const ctx = await browser.newContext({
         storageState: WITH_INTRO,
-        ...(who === 'a phone at 390' ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }),
-        ...(who === 'reduced motion' ? { reducedMotion: 'reduce' as const } : {}),
+        ...(who.startsWith('a phone') ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }),
+        ...(who.includes('reduced motion') ? { reducedMotion: 'reduce' as const } : {}),
       })
       const page = await ctx.newPage()
       if (who === 'no WebGL') await disableWebGL(page)
@@ -504,21 +521,44 @@ test.describe('the intro on every load (owner, 2026-12-07)', () => {
     })
   }
 
-  test('a phone at 390 gets no automatic intro, on the first load and on the next', async ({ browser }) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: WITH_INTRO })
-    const page = await ctx.newPage()
-    for (const load of ['first', 'second']) {
-      if (load === 'first') await page.goto(URL_DEBUG)
-      else await page.reload()
-      await expect(page.locator('html'), load).toHaveAttribute('data-intro', 'none')
-      for (let i = 0; i < 5; i++) {
-        await expect(page.getByRole('dialog'), load).toHaveCount(0)
-        await page.waitForTimeout(300)
+  // owner, 2026-12-07: phones and tablets get the intro on every fresh load and refresh, the same rule as desktop
+  for (const device of [
+    { name: 'a phone at 390', viewport: { width: 390, height: 844 } },
+    { name: 'a touch tablet at 768', viewport: { width: 768, height: 1024 } },
+  ]) {
+    test(`${device.name}: the intro on the first load and on a refresh down the page (at the top); Back and /#about show none`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: device.viewport, isMobile: true, hasTouch: true, storageState: WITH_INTRO })
+      const page = await ctx.newPage()
+      await page.goto(URL_DEBUG)
+      await introOpen(page)
+      await page.getByRole('button', { name: 'Skip intro' }).tap()
+      await waitLive(page)
+      await page.evaluate(() => {
+        window.scrollTo({ top: 2400, behavior: 'instant' })
+      })
+      await scrollSettled(page)
+      expect(await page.evaluate(() => Math.round(window.scrollY))).toBeGreaterThan(1000)
+      await page.reload()
+      await introOpen(page)
+      await page.getByRole('button', { name: 'Skip intro' }).tap()
+      await waitLive(page)
+      expect(await page.evaluate(() => Math.round(window.scrollY)), 'still at the top once the intro is gone').toBe(0)
+      await expect.poll(() => page.evaluate(() => history.scrollRestoration)).toBe('auto')
+      // to a topic page and Back: no intro
+      await page.goto('/knowledge/laravel/')
+      await page.goBack()
+      await expect(page.locator('html')).toHaveAttribute('data-intro', 'none')
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      // a deep link: no intro
+      await page.goto('/?debug=magic#about')
+      await expect(page.locator('html')).toHaveAttribute('data-intro', 'none')
+      for (let i = 0; i < 4; i++) {
+        await expect(page.getByRole('dialog')).toHaveCount(0)
+        await page.waitForTimeout(250)
       }
-      expect(await phase(page), load).toBe('off')
-    }
-    await ctx.close()
-  })
+      await ctx.close()
+    })
+  }
 })
 
 test.describe('the persistent dragon on desktop', () => {
@@ -757,41 +797,104 @@ test.describe('phones', () => {
     }
   })
 
-  test('first visit: no automatic intro and nothing 3D downloads until the first touch; Replay plays the intro, which fits', async ({ browser }) => {
+  test('a fresh load: the wizard waits big in the middle with no logos, the label under him and Skip top right; the tap: the spell there, then the jump down to his hero place', async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: WITH_INTRO })
     const page = await ctx.newPage()
-    const heavy: string[] = []
-    page.on('request', (r) => {
-      if (/\.glb($|\?)|\/assets\/(registry|MagicScene)-/.test(r.url())) heavy.push(r.url())
-    })
     await page.goto(URL_DEBUG)
-    await page.waitForLoadState('load')
-    await page.waitForTimeout(3000)
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    expect(heavy, 'three.js and the models wait for the visitor').toEqual([])
-    expect(await phase(page)).toBe('off')
-    await expect(page.locator('[data-stage="home"] > img')).toBeVisible()
-    await page.touchscreen.tap(195, 600)
-    await waitLive(page)
-    expect(heavy.length).toBeGreaterThan(0)
-    await settledAt(page, 'home')
-    // at the top the hero stage is below the fold: whole or hidden, never cut; drawn once the stage is on screen
-    const top = await insideStage(page)
-    expect(top.ok, top.detail).toBe(true)
+    await expect(page.locator('html')).toHaveAttribute('data-intro', 'shown')
+    await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+    const button = page.locator('[data-magic-wizard]')
+    const wizard = await button.boundingBox()
+    const hint = await page.locator('#magic-intro-hint').boundingBox()
+    const skip = await page.getByRole('button', { name: 'Skip intro' }).boundingBox()
+    if (!wizard || !hint || !skip) throw new Error('no box')
+    expect(Math.abs(wizard.x + wizard.width / 2 - 195), 'centred across').toBeLessThanOrEqual(390 * 0.08)
+    expect(Math.abs(wizard.y + wizard.height / 2 - 422), 'centred down').toBeLessThanOrEqual(844 * 0.08)
+    const slot = await page.locator('[data-wizard-slot]').boundingBox()
+    if (!slot) throw new Error('no slot')
+    expect(wizard.height, 'bigger than in the hero').toBeGreaterThan(slot.height * 1.1)
+    expect(hint.y, 'the label under him').toBeGreaterThanOrEqual(wizard.y + wizard.height - 2)
+    expect(hint.x).toBeGreaterThanOrEqual(0)
+    expect(hint.x + hint.width).toBeLessThanOrEqual(390)
+    expect(skip.x, 'Skip on the right').toBeGreaterThan(195)
+    expect(skip.y, 'Skip at the top').toBeLessThan(80)
+    expect(await seenWords(page), 'no logos before the tap').toBe(0)
+    // the 3D wizard stands in that box
+    await expect.poll(async () => Math.round((await hook(page)).wizard.box.h)).toBe(Math.round(wizard.height))
+    // the tap (owner, 2026-12-07): first the spell where he waits, then he jumps (up first, then down) to the hero
+    // place, and the layer leaves as he lands
     await page.evaluate(() => {
-      const box = document.querySelector('[data-stage="home"]')?.getBoundingClientRect()
-      if (box) window.scrollBy(0, box.bottom - window.innerHeight + 24)
+      const w = window as unknown as { __tops: number[] }
+      w.__tops = []
+      const el = document.querySelector('[data-magic-wizard]')
+      let from = 0
+      const tick = (): void => {
+        if (!from && el?.closest('.is-jumping')) from = performance.now()
+        if (from && el?.isConnected) w.__tops.push(el.getBoundingClientRect().top)
+        if (!from || performance.now() - from < 1400) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
     })
-    await shownAt(page)
+    await button.tap()
+    await expect.poll(() => phase(page)).toBe('summoning')
+    await expect(page.locator('.magic-intro-bg.is-cast')).toHaveCount(1, { timeout: 10_000 })
+    expect(await page.locator('.magic-intro-ui.is-jumping').count(), 'the spell comes before the jump').toBe(0)
+    const still = await button.boundingBox()
+    expect(still && Math.abs(still.y - wizard.y), 'he casts where he waits').toBeLessThanOrEqual(2)
+    await expect(page.locator('.magic-intro-ui.is-jumping')).toHaveCount(1, { timeout: 10_000 })
+    await expect(page.locator('html')).toHaveClass(/magic-intro-leaving/, { timeout: 3000 })
+    await page.waitForTimeout(1500)
+    const tops = await page.evaluate(() => (window as unknown as { __tops: number[] }).__tops)
+    expect(Math.min(...tops), 'an arc: he rises before he comes down').toBeLessThan(wizard.y - 10)
+    const end = await button.boundingBox().catch(() => null)
+    const now = await page.locator('[data-wizard-slot]').boundingBox()
+    if (end && now) {
+      for (const k of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(end[k] - now[k]), `landed on the hero place, ${k}`).toBeLessThanOrEqual(4)
+    }
+    await waitLive(page, 20_000)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    const after = await page.locator('[data-wizard-slot]').boundingBox()
+    if (!after || !now) throw new Error('no slot')
+    expect(Math.abs(after.y - now.y), 'nothing moves when the layer leaves').toBeLessThanOrEqual(1)
+    const live = (await hook(page)).wizard.box
+    expect(Math.abs(live.y - after.y) + Math.abs(live.x - after.x), 'the live wizard stands in the hero slot').toBeLessThanOrEqual(4)
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(0)
+    await ctx.close()
+  })
+
+  // (until 2026-12-07 this was the phone's first visit, which had no intro and loaded nothing 3D before the first
+  // touch. A deep link's own jump to its section is a scroll, so the layer starts there with no touch.)
+  test('a deep link (/#about): no intro, the layer starts there; Replay plays the intro, which fits', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: WITH_INTRO })
+    const page = await ctx.newPage()
+    await page.goto(`${URL_DEBUG}#about`)
+    await page.waitForLoadState('load')
+    await expect(page.locator('html')).toHaveAttribute('data-intro', 'none')
+    for (let i = 0; i < 6; i++) {
+      await expect(page.getByRole('dialog')).toHaveCount(0)
+      await page.waitForTimeout(300)
+    }
+    // (a key, not firstTouch: that one scrolls back to the top)
+    await expect(async () => {
+      await page.keyboard.press('Shift')
+      expect(await phase(page)).not.toBe('off')
+    }).toPass({ timeout: 15_000 })
+    await waitLive(page)
+    // (the hero dragon below the fold, whole or hidden, is the test above)
+    await settledAt(page, 'about')
 
     const replay = page.getByRole('button', { name: 'Replay the magic' })
     await replay.scrollIntoViewIfNeeded()
     await replay.tap()
     await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 15_000 })
+    // the phone intro again: the wizard whole on screen, in the middle
+    await expect.poll(async () => (await hook(page)).wizard.box.h, { timeout: 10_000 }).toBeGreaterThan(0)
     const w = (await hook(page)).wizard.box
     expect(w.x).toBeGreaterThanOrEqual(0)
     expect(w.x + w.w).toBeLessThanOrEqual(390)
     expect(w.y).toBeGreaterThanOrEqual(0)
+    expect(w.y + w.h).toBeLessThanOrEqual(844)
+    expect(Math.abs(w.x + w.w / 2 - 195)).toBeLessThanOrEqual(390 * 0.08)
     await page.locator('[data-magic-wizard]').tap()
     await waitLive(page, 15_000)
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -2028,25 +2131,27 @@ test.describe('fix round 3', () => {
   test.describe('the intro', () => {
     test.use({ storageState: WITH_INTRO })
 
-    test('3. before the cast every logo gathered around the wizard keeps its colour: 0.85 opacity or more, no colour filter', async ({ page }) => {
+    // Owner, 2026-12-07 (later the same day): no logo before the click at all; they burst out of the orb on the
+    // cast. This was "before the cast every logo keeps its colour"; the floor now holds from the cast on.
+    test('3. before the cast no logo is seen; once they have flown out of the orb every one keeps its colour: 0.85 opacity or more, no colour filter', async ({ page }) => {
       await page.goto(URL_DEBUG)
       await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 15_000 })
       const marks = page.locator('.magic-stage-copy [data-hero-word][data-logo]')
       await expect(marks).toHaveCount(12)
-      // (their places are eased in: read them once nothing moves)
       await page.waitForTimeout(800)
-      const seen = await marks.evaluateAll((els) =>
-        els.map((el) => {
-          // what reaches the screen: every ancestor's opacity counts
-          let alpha = 1
-          for (let a: Element | null = el; a; a = a.parentElement) alpha *= Number(getComputedStyle(a).opacity)
+      expect(await seenWords(page), 'none before the click').toBe(0)
+      await page.locator('[data-magic-wizard]').click()
+      await expect(page.locator('.magic-intro-bg.is-cast')).toHaveCount(1, { timeout: 10_000 })
+      // read each one when its flight is over (the white layer itself fades as Frosty flies: its opacity is the
+      // layer leaving, not the logo, so only the logo's own counts here)
+      const seen = await marks.evaluateAll(async (els) => {
+        await Promise.all(els.flatMap((el) => el.getAnimations().map((x) => x.finished.catch(() => undefined))))
+        return els.map((el) => {
           const path = el.querySelector('path')
           const cs = getComputedStyle(path ?? el)
-          return { logo: el.getAttribute('data-logo') ?? '', alpha: alpha * Number(cs.fillOpacity), fill: cs.fill, filter: getComputedStyle(el).filter, width: el.getBoundingClientRect().width }
-        }),
-      )
-      const h = await hook(page)
-      expect(`${h.phase}|${String(await page.locator('.magic-intro-bg.is-cast').count())}`, 'still waiting: nothing is cast yet').toBe('intro|0')
+          return { logo: el.getAttribute('data-logo') ?? '', alpha: Number(getComputedStyle(el).opacity) * Number(cs.fillOpacity), fill: cs.fill, filter: getComputedStyle(el).filter, width: el.getBoundingClientRect().width }
+        })
+      })
       for (const m of seen) {
         expect(m.width, `${m.logo} is drawn`).toBeGreaterThan(10)
         expect(m.alpha, `${m.logo}: the owner's floor`).toBeGreaterThanOrEqual(0.85)
@@ -2957,5 +3062,178 @@ test.describe('round 6: a tap on his nose', () => {
     expect((await hook(page)).dragon.counts.Sneeze ?? 0).toBe(before.dragon.counts.Sneeze ?? 0)
     expect((await readSound(page)).played.sneeze).toBe(0)
     await ctx.close()
+  })
+})
+
+/** Nothing of the intro is left: no layer, no page classes, nothing inert, the page scrolls, focus is on the page. */
+const clean = async (page: Page): Promise<void> => {
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const left = await page.evaluate(() => ({
+    classes: document.documentElement.className,
+    inert: document.querySelectorAll('[inert]').length,
+    overflow: getComputedStyle(document.documentElement).overflowY,
+    focus: document.activeElement?.closest('[role="dialog"]') ? 'in the layer' : 'page',
+  }))
+  expect(left.classes, 'no intro classes left on <html>').not.toMatch(/magic-intro/)
+  expect(left.inert, 'nothing inert').toBe(0)
+  expect(left.overflow, 'no scroll lock').not.toBe('hidden')
+  expect(left.focus).toBe('page')
+}
+
+test.describe('fix round 1 (GPT-6.2 Sol review, 2026-12-08)', () => {
+  // fix round 2: the desktop checks run in an Edge that draws a real scrollbar, as headed Edge on Windows does
+  // (headless hides scrollbars, which hid the 7.5 px logo pop when the layer's overflow lock let go: the page was
+  // 1440 px wide under the layer and 1425 px after). Phones keep overlay scrollbars either way.
+  const withScrollbar = (browserType: BrowserType, headless: boolean | undefined): Promise<Browser> =>
+    browserType.launch({ channel: 'msedge', headless: headless ?? true, ignoreDefaultArgs: ['--hide-scrollbars'] })
+
+  for (const shape of [
+    { name: 'desktop 1440x900', viewport: { width: 1440, height: 900 }, phone: false },
+    { name: 'phone 390x844', viewport: { width: 390, height: 844 }, phone: true },
+  ]) {
+    test(`1. ${shape.name}: one copy of each logo at every frame of the cast, the leave and the close`, async ({ browser: shared, playwright, headless }) => {
+      const browser = shape.phone ? shared : await withScrollbar(playwright.chromium, headless)
+      const ctx = await browser.newContext({ viewport: shape.viewport, ...(shape.phone ? { isMobile: true, hasTouch: true } : {}), storageState: WITH_INTRO })
+      const page = await ctx.newPage()
+      await page.goto(URL_DEBUG)
+      await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+      await watchGhosts(page)
+      const button = page.locator('[data-magic-wizard]')
+      if (shape.phone) await button.tap()
+      else await button.click()
+      await waitLive(page, 25_000)
+      const g = await readGhosts(page)
+      if (!shape.phone) expect(await page.evaluate(() => window.innerWidth - document.documentElement.clientWidth), 'this Edge draws a classic scrollbar (else the pop check proves nothing)').toBeGreaterThan(0)
+      console.log(`${shape.name}: ${String(g.frames)} frames (${String(g.leaving)} leaving, ${String(g.closed)} closed), seen twice ${String(g.twice.length)}, gone ${String(g.gone.length)}, hero logos seen after ${String(g.heroSeen)}`)
+      expect(g.leaving, 'frames sampled while the layer was leaving').toBeGreaterThan(5)
+      expect(g.closed, 'frames sampled after it closed').toBeGreaterThan(5)
+      expect(g.twice, 'never the flying copy and the hero logo of the same skill at once').toEqual([])
+      expect(g.gone, 'once out, a logo never blinks away').toEqual([])
+      expect(g.heroSeen, "the hero's own logos are up once the layer has closed").toBeGreaterThan(shape.phone ? 2 : 8)
+      // fix round 2: the hero logo shows up exactly where its copy was last seen (no pop when the layer closes)
+      console.log(`${shape.name}: compared ${String(g.compared)} logo boxes, moved ${String(g.moved.length)}: ${g.moved.join(' | ')}`)
+      expect(g.compared, 'logo boxes compared at the swap').toBeGreaterThan(shape.phone ? 2 : 8)
+      expect(g.moved, "each logo's last copy box is its first hero box (within 1 px)").toEqual([])
+      await clean(page)
+      await ctx.close()
+      if (browser !== shared) await browser.close()
+    })
+  }
+
+  test('1b. desktop 1440x900, Replay: the hero logos do not move when the layer closes again', async ({ playwright, headless }) => {
+    const browser = await withScrollbar(playwright.chromium, headless)
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, storageState: WITH_INTRO })
+    const page = await ctx.newPage()
+    await page.goto(URL_DEBUG)
+    await page.getByRole('button', { name: 'Skip intro' }).click()
+    await waitLive(page)
+    expect(await page.evaluate(() => window.innerWidth - document.documentElement.clientWidth), 'this Edge draws a classic scrollbar (else the check proves nothing)').toBeGreaterThan(0)
+    const replay = page.getByRole('button', { name: 'Replay the magic' })
+    await replay.scrollIntoViewIfNeeded()
+    await replay.click()
+    await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+    await watchGhosts(page)
+    await page.locator('[data-magic-wizard]').click()
+    await waitLive(page, 25_000)
+    const g = await readGhosts(page)
+    console.log(`Replay: compared ${String(g.compared)} logo boxes, moved ${String(g.moved.length)}: ${g.moved.join(' | ')}`)
+    expect(g.compared, 'logo boxes compared at the swap').toBeGreaterThan(8)
+    expect(g.moved, "each logo's last copy box is its first hero box (within 1 px)").toEqual([])
+    expect(g.twice).toEqual([])
+    await clean(page)
+    await ctx.close()
+    await browser.close()
+  })
+
+  for (const view of [{ width: 390, height: 130 }, { width: 160, height: 400 }]) {
+    test(`2b. fix round 2: a phone screen too small for the wizard and his label (${String(view.width)}x${String(view.height)}): the intro is skipped, straight to the hero`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: view, isMobile: true, hasTouch: true, storageState: WITH_INTRO })
+      const page = await ctx.newPage()
+      await page.goto(URL_DEBUG)
+      await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 20_000 })
+      await clean(page)
+      expect(await page.evaluate(() => Math.round(window.scrollY)), 'at the top of the page, on the hero').toBe(0)
+      await ctx.close()
+    })
+  }
+
+  test('2. a phone turned sideways before the tap: the wizard and his label fit inside 16 px margins; the intro ends clean', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: WITH_INTRO })
+    const page = await ctx.newPage()
+    await page.goto(URL_DEBUG)
+    await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+    await page.setViewportSize({ width: 844, height: 390 })
+    const fits = async (): Promise<string> => {
+      const w = await page.locator('[data-magic-wizard]').boundingBox()
+      const h = await page.locator('#magic-intro-hint').boundingBox()
+      if (!w || !h) return 'no box'
+      const bad: string[] = []
+      if (w.y < 16 - 1) bad.push(`hat at ${String(Math.round(w.y))}`)
+      if (h.y + h.height > 390 - 16 + 1) bad.push(`label bottom at ${String(Math.round(h.y + h.height))}`)
+      if (h.y < w.y + w.height - 2) bad.push('label over him')
+      if (w.x < 0 || w.x + w.width > 844 || h.x < 16 - 1 || h.x + h.width > 844 - 16 + 1) bad.push('off the side')
+      if (Math.abs(w.x + w.width / 2 - 422) > 4) bad.push('not centred')
+      return bad.join(', ') || 'fits'
+    }
+    await expect.poll(fits, { timeout: 5000 }).toBe('fits')
+    // the 3D wizard follows his new box
+    const w = await page.locator('[data-magic-wizard]').boundingBox()
+    await expect.poll(async () => Math.round((await hook(page)).wizard.box.h)).toBe(Math.round(w?.height ?? 0))
+    await page.locator('[data-magic-wizard]').tap()
+    await waitLive(page, 25_000)
+    await clean(page)
+    await ctx.close()
+  })
+
+  test('2. a phone turned sideways in the middle of the jump: no stuck or misplaced wizard, the intro ends clean in the hero', async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: WITH_INTRO })
+    const page = await ctx.newPage()
+    await page.goto(URL_DEBUG)
+    await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+    await page.locator('[data-magic-wizard]').tap()
+    await expect(page.locator('.magic-intro-ui.is-jumping')).toHaveCount(1, { timeout: 10_000 })
+    await page.waitForTimeout(250)
+    await page.setViewportSize({ width: 844, height: 390 })
+    await waitLive(page, 25_000)
+    await clean(page)
+    // the live wizard stands on his hero place of the new layout (sideways it is below the fold: scrolled to it)
+    await page.evaluate(() => {
+      document.querySelector('[data-wizard-slot]')?.scrollIntoView({ block: 'center', behavior: 'instant' })
+    })
+    await page.waitForTimeout(800)
+    const slot = await page.locator('[data-wizard-slot]').boundingBox()
+    const live = (await hook(page)).wizard.box
+    if (!slot) throw new Error('no slot')
+    expect(Math.abs(live.x - slot.x) + Math.abs(live.y - slot.y) + Math.abs(live.w - slot.width), `the live wizard (${JSON.stringify(live)}) in the hero slot (${JSON.stringify(slot)})`).toBeLessThanOrEqual(6)
+    await ctx.close()
+  })
+})
+
+// A real back/forward cache restore: Playwright starts Chromium browsers with --disable-back-forward-cache, so this
+// test starts its own Edge without that flag. The restore is proven by `pageshow` with `persisted` (no new load).
+test.describe('fix round 1: a page put back from the back/forward cache', () => {
+  test('3. left in the middle of the summoning and put back: the intro is closed, nothing inert, no scroll lock, focus on the page', async ({ playwright, baseURL }) => {
+    const browser = await playwright.chromium.launch({ channel: 'msedge', ignoreDefaultArgs: ['--disable-back-forward-cache'] })
+    const ctx = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 } })
+    const page = await ctx.newPage()
+    await page.addInitScript(() => {
+      window.addEventListener('pageshow', (e) => {
+        const w = window as unknown as { __shows: boolean[] }
+        w.__shows = [...(w.__shows ?? []), e.persisted]
+      })
+    })
+    await page.goto(URL_DEBUG)
+    await expect(page.getByText('Click to begin the magic.')).toBeVisible({ timeout: 20_000 })
+    await page.locator('[data-magic-wizard]').click()
+    await expect(page.locator('.magic-intro-bg.is-cast')).toHaveCount(1, { timeout: 8000 })
+    await page.goto('/robots.txt')
+    // (a page put back from the cache fires no load event)
+    await page.goBack({ waitUntil: 'commit' })
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __shows?: boolean[] }).__shows ?? []), { timeout: 10_000, message: 'put back from the back/forward cache' }).toEqual([false, true])
+    await waitLive(page, 10_000)
+    await clean(page)
+    await page.mouse.wheel(0, 600)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100)
+    await browser.close()
   })
 })

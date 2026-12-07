@@ -1639,6 +1639,10 @@
  */
 html.magic-intro {
   overflow: hidden;
+  /* fix round 2 (2026-12-08): keep the scrollbar's place while it is hidden, so the page under the layer has the
+     width it has after (1425 px, not 1440, at 1440 with a classic scrollbar) and the hero logos do not jump 7.5 px
+     when the layer closes. Overlay scrollbars (phones) take no place either way. */
+  scrollbar-gutter: stable;
 }
 html.magic-intro .persistent-canvas {
   z-index: 61;
@@ -1649,7 +1653,7 @@ html.magic-intro .persistent-canvas {
   z-index: 60;
   overflow: hidden;
   background: var(--color-white);
-  transition: opacity var(--duration-menu) var(--ease-out-expo);
+  transition: background-color var(--duration-menu) var(--ease-out-expo);
 }
 .magic-intro-ui {
   position: fixed;
@@ -1660,10 +1664,22 @@ html.magic-intro .persistent-canvas {
 .magic-intro-ui:focus {
   outline: none;
 }
-html.magic-intro-leaving .magic-intro-bg,
+/*
+ * Leaving: only the white goes (its background, not the layer's opacity), so the copy of the logos keeps flying
+ * and stays where it lands. The hero's own logos and stars are hidden for as long as the layer is up, and appear
+ * in the same boxes in the frame the layer closes (fix round 1, 2026-12-08: the layer faded mid-flight with the
+ * hero's own already shown, so every logo was seen twice). One copy of each at any moment.
+ */
+html.magic-intro-leaving .magic-intro-bg {
+  background-color: transparent;
+  pointer-events: none;
+}
 html.magic-intro-leaving .magic-intro-ui {
   opacity: 0;
   pointer-events: none;
+}
+html.magic-intro #home [data-hero-word] {
+  visibility: hidden;
 }
 /*
  * The intro stands on the hero's own boxes (src/magic/IntroOverlay.tsx places them): a copy of the hero stage with
@@ -1683,38 +1699,47 @@ html.magic-intro-leaving .magic-intro-ui {
   container-type: size;
 }
 /*
- * the words wait gathered around the wizard, a little smaller; on the cast they drift out to where the hero's
- * words stand and grow to full size. Never faint: the logos keep their full colour before the cast too (owner's
- * floor: 0.85 opacity), so the waiting state is said with size only.
+ * Before the click the white layer holds only the wizard, the label and Skip (owner, 2026-12-07): the logos and
+ * stars wait unseen. On the cast they burst out of the staff's orb with the summoning's stars and fly to where the
+ * hero's own stand, at full size and full colour (the owner's 0.85 floor holds from then on). --ox and --oy are
+ * each one's way from the orb, written by IntroOverlay.tsx as the cast begins.
  */
 .magic-stage-copy [data-hero-word] {
-  translate: calc(var(--gx) * 0.45cqw) calc(var(--gy) * 0.45cqh);
-  scale: 0.78;
-  transition:
-    translate var(--duration-intro) var(--ease-out-expo),
-    scale var(--duration-reveal) var(--ease-out-expo);
-}
-.magic-stage-copy [data-hero-word]:nth-child(3n + 2) {
-  transition-delay: 70ms;
-}
-.magic-stage-copy [data-hero-word]:nth-child(3n) {
-  transition-delay: 140ms;
+  opacity: 0;
 }
 .magic-intro-bg.is-cast [data-hero-word] {
-  translate: 0 0;
-  scale: 1;
+  opacity: 1;
+  /* (a gentler ease than expo: with expo they had all but landed before the eye found them) */
+  animation: magic-burst var(--duration-intro) cubic-bezier(0.3, 0.7, 0.25, 1) backwards;
 }
-/* the wizard's button: an invisible box over the wizard (the canvas draws him) */
-.magic-wizard {
+.magic-intro-bg.is-cast [data-hero-word]:nth-child(3n + 2) {
+  animation-delay: 70ms;
+}
+.magic-intro-bg.is-cast [data-hero-word]:nth-child(3n) {
+  animation-delay: 140ms;
+}
+@keyframes magic-burst {
+  from {
+    translate: var(--ox, 0px) var(--oy, 0px);
+    scale: 0.2;
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+}
+/* the wizard's button: an invisible box over the wizard (the canvas draws him). Scoped to the cast: <html> carries
+   a class of the same name (html.magic-wizard, MagicHost.tsx), which these rules must never style */
+.magic-cast .magic-wizard {
   display: block;
   border-radius: 2rem;
   background: transparent;
   cursor: pointer;
 }
-.magic-wizard:disabled {
+.magic-cast .magic-wizard:disabled {
   cursor: default;
 }
-.magic-wizard:focus-visible {
+.magic-cast .magic-wizard:focus-visible {
   outline: 2px solid var(--color-blue);
   outline-offset: 6px;
 }
@@ -1726,6 +1751,78 @@ html.magic-intro-leaving .magic-intro-ui {
   top: max(1.125rem, env(safe-area-inset-top));
   right: max(var(--pad), env(safe-area-inset-right));
   cursor: pointer;
+}
+/*
+ * Phones and small tablets (owner, 2026-12-07): the wizard waits big in the middle of the screen with the call to
+ * click under him; on the click he casts the spell there, then jumps down to his place in the phone hero (the
+ * cast copy stands on it) while the white layer leaves and the hero's name appears at the top. The offsets are measured
+ * (src/magic/choreography.ts, introJump) and written by IntroOverlay.tsx: --jx/--jy move his feet, --js sizes him,
+ * --jh is the arc's height. Only transform runs, on a transparent box: the canvas draws him in that box each
+ * frame, and the squash and stretch reach him through its width (src/magic/MagicRig.ts).
+ */
+@media (width < 64rem) {
+  .magic-cast .magic-wizard {
+    transform-origin: 50% 100%;
+    transform: translate(var(--jx, 0px), var(--jy, 0px)) scale(var(--js, 1));
+  }
+  .magic-cast .hero-hi {
+    left: var(--hint-x, 50%);
+    right: auto;
+    top: var(--hint-y, 100%);
+    translate: -50% 0;
+    white-space: nowrap;
+    transition: opacity var(--duration-hover) var(--ease-out-expo);
+  }
+  /* the call to click goes as he jumps: the hero's own label is underneath, for Frosty to land on */
+  [data-magic-intro='summoning'] .magic-cast .hero-hi {
+    opacity: 0;
+  }
+}
+@media (width < 64rem) and (prefers-reduced-motion: no-preference) {
+  .magic-intro-ui.is-jumping .magic-cast .magic-wizard {
+    animation: magic-jump var(--jump-ms, 900ms) both;
+  }
+}
+/* a crouch, the take-off (stretched), the arc with his size easing to the hero's, the landing (squashed), settle */
+@keyframes magic-jump {
+  0% {
+    transform: translate(var(--jx), var(--jy)) scale(var(--js));
+    animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
+  }
+  12% {
+    transform: translate(var(--jx), var(--jy)) scale(calc(var(--js) * 1.1), calc(var(--js) * 0.86));
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  20% {
+    transform: translate(calc(var(--jx) * 0.9), calc(var(--jy) * 0.9 - var(--jh) * 0.36))
+      scale(calc((var(--js) * 0.9 + 0.1) * 0.92), calc((var(--js) * 0.9 + 0.1) * 1.1));
+    animation-timing-function: linear;
+  }
+  34% {
+    transform: translate(calc(var(--jx) * 0.67), calc(var(--jy) * 0.67 - var(--jh) * 0.88))
+      scale(calc((var(--js) * 0.67 + 0.33) * 0.98), calc((var(--js) * 0.67 + 0.33) * 1.03));
+    animation-timing-function: linear;
+  }
+  46% {
+    transform: translate(calc(var(--jx) * 0.48), calc(var(--jy) * 0.48 - var(--jh))) scale(calc(var(--js) * 0.48 + 0.52));
+    animation-timing-function: linear;
+  }
+  60% {
+    transform: translate(calc(var(--jx) * 0.28), calc(var(--jy) * 0.28 - var(--jh) * 0.81))
+      scale(calc((var(--js) * 0.28 + 0.72) * 0.97), calc((var(--js) * 0.28 + 0.72) * 1.04));
+    animation-timing-function: linear;
+  }
+  74% {
+    transform: translate(0, 0) scale(1.14, 0.84);
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  86% {
+    transform: translate(0, 0) scale(0.97, 1.04);
+    animation-timing-function: ease-in-out;
+  }
+  100% {
+    transform: none;
+  }
 }
 /* as the white layer leaves, the hero sets: the name first, then the copy, the header last */
 @media (prefers-reduced-motion: no-preference) {

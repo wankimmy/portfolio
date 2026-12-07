@@ -147,3 +147,75 @@ export function maxStep(points: { x: number; y: number }[]): number {
   }
   return max
 }
+
+/**
+ * The phone intro (owner, 2026-12-07): the wizard waits big in the middle of the screen with the call to click
+ * under him, and on the click he jumps down to his place in the phone hero while the hero's name appears at the
+ * top (he casts the spell first, where he waits). His button is laid out on that hero place; `introJump` gives the offset and the size that stand him in
+ * the middle (CSS: translate and scale from his feet, the bottom centre of the box), how high the jump's arc
+ * goes, and where the label waits (its top centre, in px from the cast box's top left).
+ * The jump itself is a CSS keyframe animation (.magic-wizard in src/styles.css) of JUMP_MS, after the staff's
+ * cast; Frosty rises once he has landed (src/magic/MagicRig.ts).
+ */
+export const JUMP_MS = 900
+/** when in the jump he lands (the keyframe where his feet reach the hero place): the white layer starts to leave */
+export const JUMP_LAND_MS = Math.round(JUMP_MS * 0.74)
+
+export interface Box2 {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export interface IntroJump {
+  /** offset of his feet from the hero place (px) and his size there (1: the hero size) */
+  x: number
+  y: number
+  scale: number
+  /** how far the arc rises above the straight line between the two places (px) */
+  peak: number
+  /** the label's top centre, from the cast box's top left (px) */
+  hintX: number
+  hintY: number
+}
+
+/** The gap between his feet and the label, and the label's height (px; the sticker is 2.375rem tall, a little more
+ * on screen as it is tilted: the caller passes the measured height when it has one). */
+const HINT_GAP = 14
+const HINT_H = 38
+
+/** The margin the wizard and his label keep from every edge of the screen (px). */
+const EDGE = 16
+
+/** Below this size (of his hero size) or a button under 44 px (the smallest touch target) the group does not fit
+ * at a usable size: introJump gives null and the intro is skipped, straight to the hero (fix round 2, 2026-12-08). */
+export const MIN_JUMP_SCALE = 0.5
+const MIN_TARGET = 44
+
+/** Where the wizard waits on a phone, or null when he and his label cannot fit this screen at a usable size. */
+export function introJump(view: { width: number; height: number }, slot: Box2, cast: Box2, hintH = HINT_H): IntroJump | null {
+  const sh = Math.max(1, slot.height)
+  const sw = Math.max(1, slot.width)
+  // bigger than in the hero where there is room (up to 1.35, about half the screen's height)...
+  const wanted = Math.max(1, Math.min(1.35, (view.height * 0.5) / sh))
+  // ...but the group (him, the gap, the label) always fits inside the margins: on a phone held sideways (844 x 360)
+  // that is smaller than his hero size (fix round 1, 2026-12-08: the floor of 1 put the label off the screen)
+  const room = Math.min((view.height - 2 * EDGE - HINT_GAP - hintH) / sh, (view.width - 2 * EDGE) / sw)
+  const scale = Math.min(wanted, room)
+  if (scale < MIN_JUMP_SCALE || Math.min(slot.width, slot.height) * scale < MIN_TARGET) return null
+  const h = slot.height * scale
+  // the wizard and the label under him, as one group in the middle of the screen
+  const top = Math.max(EDGE, (view.height - (h + HINT_GAP + hintH)) / 2)
+  const feet = top + h
+  const x = view.width / 2 - (slot.left + slot.width / 2)
+  const y = feet - (slot.top + slot.height)
+  return {
+    x,
+    y,
+    scale,
+    peak: Math.round(view.height * 0.12),
+    hintX: view.width / 2 - cast.left,
+    hintY: feet + HINT_GAP - cast.top,
+  }
+}
