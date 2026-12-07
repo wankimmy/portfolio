@@ -3,7 +3,7 @@
  * the first-visit flag. The browser behaviour is in e2e/magic.spec.ts.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { anchorIn, behaviourFor, maxStep, MODEL_HEIGHT, pickActive, planTravel, ROOT_SPEED, STAGE_BEHAVIOUR } from '../src/magic/choreography.ts'
+import { anchorIn, behaviourFor, introJump, JUMP_LAND_MS, JUMP_MS, maxStep, MODEL_HEIGHT, pickActive, planTravel, ROOT_SPEED, STAGE_BEHAVIOUR } from '../src/magic/choreography.ts'
 import { DRAGON_IDLES, IdleBehaviourScheduler } from '../src/magic/IdleBehaviourScheduler.ts'
 import { CharacterStateMachine, Priority } from '../src/magic/StateMachine.ts'
 import { sections } from '../src/content/sections.ts'
@@ -205,5 +205,42 @@ describe('the old first-visit flag (owner, 2026-12-07: the intro shows on every 
     expect(() => {
       prefs.forgetIntroFlag()
     }).not.toThrow()
+  })
+})
+
+describe('the phone intro jump (owner, 2026-12-07)', () => {
+  // the hero place of the wizard and his cast box at 390 x 844 (measured in Edge)
+  const slot = { left: 16, top: 432, width: 170, height: 312 }
+  const cast = { left: 16, top: 432, width: 358, height: 312 }
+
+  it('stands him in the middle, bigger than in the hero, with the label under him, all on screen', () => {
+    const view = { width: 390, height: 844 }
+    const j = introJump(view, slot, cast)
+    expect(j.scale).toBeGreaterThan(1)
+    expect(j.scale).toBeLessThanOrEqual(1.35)
+    const h = slot.height * j.scale
+    const feet = slot.top + slot.height + j.y
+    const centre = { x: slot.left + slot.width / 2 + j.x, y: feet - h / 2 }
+    expect(Math.abs(centre.x - view.width / 2)).toBeLessThan(1)
+    expect(Math.abs(centre.y - view.height / 2) / view.height).toBeLessThanOrEqual(0.08)
+    expect(feet - h).toBeGreaterThanOrEqual(16)
+    // the label's top centre: under his feet, across the middle
+    expect(cast.top + j.hintY).toBeGreaterThan(feet)
+    expect(cast.left + j.hintX).toBe(view.width / 2)
+    expect(cast.top + j.hintY + 38).toBeLessThanOrEqual(view.height)
+    expect(j.peak).toBeGreaterThan(0)
+  })
+
+  it('never shrinks him below the hero size, and keeps him inside a narrow or short screen', () => {
+    for (const view of [{ width: 320, height: 568 }, { width: 360, height: 640 }, { width: 430, height: 932 }]) {
+      const j = introJump(view, slot, cast)
+      expect(j.scale).toBeGreaterThanOrEqual(1)
+      expect(slot.width * j.scale).toBeLessThanOrEqual(Math.max(slot.width, view.width - 32) + 0.001)
+    }
+  })
+
+  it('lands inside the jump, before it ends', () => {
+    expect(JUMP_LAND_MS).toBeGreaterThan(JUMP_MS / 2)
+    expect(JUMP_LAND_MS).toBeLessThan(JUMP_MS)
   })
 })

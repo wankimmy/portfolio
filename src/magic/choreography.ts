@@ -147,3 +147,58 @@ export function maxStep(points: { x: number; y: number }[]): number {
   }
   return max
 }
+
+/**
+ * The phone intro (owner, 2026-12-07): the wizard waits big in the middle of the screen with the call to click
+ * under him, and on the click he jumps down to his place in the phone hero while the hero's name appears at the
+ * top (he casts the spell first, where he waits). His button is laid out on that hero place; `introJump` gives the offset and the size that stand him in
+ * the middle (CSS: translate and scale from his feet, the bottom centre of the box), how high the jump's arc
+ * goes, and where the label waits (its top centre, in px from the cast box's top left).
+ * The jump itself is a CSS keyframe animation (.magic-wizard in src/styles.css) of JUMP_MS, after the staff's
+ * cast; Frosty rises once he has landed (src/magic/MagicRig.ts).
+ */
+export const JUMP_MS = 900
+/** when in the jump he lands (the keyframe where his feet reach the hero place): the white layer starts to leave */
+export const JUMP_LAND_MS = Math.round(JUMP_MS * 0.74)
+
+export interface Box2 {
+  left: number
+  top: number
+  width: number
+  height: number
+}
+
+export interface IntroJump {
+  /** offset of his feet from the hero place (px) and his size there (1: the hero size) */
+  x: number
+  y: number
+  scale: number
+  /** how far the arc rises above the straight line between the two places (px) */
+  peak: number
+  /** the label's top centre, from the cast box's top left (px) */
+  hintX: number
+  hintY: number
+}
+
+/** The gap between his feet and the label, and the label's height (px; the sticker is 2.375rem tall). */
+const HINT_GAP = 14
+const HINT_H = 38
+
+export function introJump(view: { width: number; height: number }, slot: Box2, cast: Box2): IntroJump {
+  const fit = Math.min(1.35, (view.height * 0.5) / Math.max(1, slot.height), (view.width - 32) / Math.max(1, slot.width))
+  const scale = Math.max(1, fit)
+  const h = slot.height * scale
+  // the wizard and the label under him, as one group in the middle of the screen
+  const top = Math.max(16, (view.height - (h + HINT_GAP + HINT_H)) / 2)
+  const feet = top + h
+  const x = view.width / 2 - (slot.left + slot.width / 2)
+  const y = feet - (slot.top + slot.height)
+  return {
+    x,
+    y,
+    scale,
+    peak: Math.round(view.height * 0.12),
+    hintX: view.width / 2 - cast.left,
+    hintY: feet + HINT_GAP - cast.top,
+  }
+}

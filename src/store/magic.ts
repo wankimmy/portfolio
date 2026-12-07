@@ -29,6 +29,8 @@ interface MagicState {
   introLeaving: boolean
   /** the wizard has cast (the summoning): the intro layer lets the skill words drift out to their places */
   introCast: boolean
+  /** phones: the spell is cast, and the wizard jumps from the middle of the screen down to his hero place */
+  introJump: boolean
   /** the 3D wizard stands in the hero (or on the intro layer): his still render is hidden */
   wizard: boolean
   setPhase: (phase: MagicPhase) => void
@@ -36,6 +38,7 @@ interface MagicState {
   setIntro: (open: boolean, loading?: boolean) => void
   setIntroLeaving: (leaving: boolean) => void
   setIntroCast: (cast: boolean) => void
+  setIntroJump: (jump: boolean) => void
   setWizard: (shown: boolean) => void
 }
 
@@ -45,18 +48,22 @@ export const useMagic = create<MagicState>()((set) => ({
   introLoading: false,
   introLeaving: false,
   introCast: false,
+  introJump: false,
   wizard: false,
   setPhase: (phase) => {
     set({ phase })
   },
   setIntro: (introOpen, introLoading = false) => {
-    set({ introOpen, introLoading, introLeaving: false, introCast: false })
+    set({ introOpen, introLoading, introLeaving: false, introCast: false, introJump: false })
   },
   setIntroLeaving: (introLeaving) => {
     set({ introLeaving })
   },
   setIntroCast: (introCast) => {
     set({ introCast })
+  },
+  setIntroJump: (introJump) => {
+    set({ introJump })
   },
   setWizard: (wizard) => {
     set({ wizard })
@@ -99,7 +106,8 @@ export const live = {
     counts: {} as Record<string, number>,
   },
   /** instances: wizard characters alive (created minus released; tests check a load never leaves two) */
-  wizard: { clip: '', visible: false, box: { x: 0, y: 0, w: 0, h: 0 }, instances: 0 },
+  /** orb: where his staff's orb was on screen when the cast began (the intro's logos burst out of it); null before */
+  wizard: { clip: '', visible: false, box: { x: 0, y: 0, w: 0, h: 0 }, instances: 0, orb: null as { x: number; y: number } | null },
   /** particles spawned since load (tests check emission follows the reduced-motion setting) */
   particles: 0,
   /** particles alive in the last frame (the budget in .bossku/DESIGN.md) */
