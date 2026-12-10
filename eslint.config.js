@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'dist-ssr', 'dist-perf', 'node_modules', 'tools', 'art', 'public', 'ai-assistant', 'agents', 'assets', 'mcp-configs', 'test-results', 'playwright-report', 'docs'],
+    ignores: ['dist', 'dist-ssr', 'dist-perf', 'node_modules', 'tools', 'art', 'public', 'ai-assistant', 'agents', 'assets', 'mcp-configs', 'test-results', 'playwright-report', 'docs', 'server/system-prompt.js'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
@@ -27,6 +27,11 @@ export default tseslint.config(
   },
   {
     files: ['eslint.config.js'],
+    ...tseslint.configs.disableTypeChecked,
+  },
+  {
+    // the njs chat guard is plain JavaScript (njs runs it unchanged); its types are in server/chat-guard.d.ts
+    files: ['server/**/*.js'],
     ...tseslint.configs.disableTypeChecked,
   },
 )

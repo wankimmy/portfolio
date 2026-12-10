@@ -3,10 +3,35 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { loadEnv, type Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
+import { createDevChatProxy } from './server/dev-chat-proxy.ts'
 import { projects } from './src/content/projects.ts'
 import graph from './src/knowledge/graph.json' with { type: 'json' }
 import type { KnowledgeGraph } from './src/knowledge/schema.ts'
 import { validateGraph } from './src/knowledge/validate.ts'
+import { buildSystemPrompt, HISTORY_REMINDER } from './src/lib/chatPrompt.ts'
+
+/**
+ * /api/ollama/chat for `vite` and `vite preview`: the same guard as nginx in production (server/chat-guard.js)
+ * adds the system prompt and the reminder and pins the model server-side, then the key is added here. Dev behaves
+ * like prod: the handler also answers anything under the prefix (/api/ollama/chat/x) with a 404, checks the
+ * Origin and limits each address (server/dev-chat-proxy.ts).
+ */
+function chatProxy(apiKey: string): Plugin {
+  const handler = createDevChatProxy({ apiKey, systemPrompt: buildSystemPrompt, historyReminder: HISTORY_REMINDER })
+  return {
+    name: 'chat-proxy',
+    configureServer(server) {
+      server.middlewares.use('/api/ollama/chat', (req, res) => {
+        void handler(req, res)
+      })
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/ollama/chat', (req, res) => {
+        void handler(req, res)
+      })
+    },
+  }
+}
 
 /** Fails the build when graph.json is invalid (unknown refs, duplicates, self-loops, orphans, bad categories). */
 function validateKnowledgeGraph(): Plugin {
@@ -21,13 +46,13 @@ function validateKnowledgeGraph(): Plugin {
 
 export default defineConfig(({ mode, isSsrBuild }) => {
   // OLLAMA_API_KEY is deliberately NOT prefixed with VITE_ so it never ships in the client bundle.
-  // The dev server injects it into proxied requests; nginx does the same in production.
+  // The dev chat proxy (chatProxy above) adds it server-side; nginx does the same in production.
   const env = loadEnv(mode, process.cwd(), '')
   const ollamaKey = env.OLLAMA_API_KEY || process.env.OLLAMA_API_KEY || ''
   const usePolling = process.env.CHOKIDAR_USEPOLLING === 'true' || env.CHOKIDAR_USEPOLLING === 'true'
 
   return {
-    plugins: [react(), tailwindcss(), validateKnowledgeGraph()],
+    plugins: [react(), tailwindcss(), validateKnowledgeGraph(), chatProxy(ollamaKey)],
     // Several real pages (/, /knowledge/<id>/, 404): unknown paths must 404, not fall back to index.html.
     appType: 'mpa',
     base: '/',
@@ -49,14 +74,6 @@ export default defineConfig(({ mode, isSsrBuild }) => {
     },
     server: {
       watch: usePolling ? { usePolling: true } : undefined,
-      proxy: {
-        '/api/ollama': {
-          target: 'https://ollama.com',
-          changeOrigin: true,
-          rewrite: (path) => path.replace(/^\/api\/ollama/, '/api'),
-          headers: ollamaKey ? { Authorization: `Bearer ${ollamaKey}` } : {},
-        },
-      },
     },
     preview: { port: 4173, strictPort: true },
     test: {

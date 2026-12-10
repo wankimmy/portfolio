@@ -12,13 +12,14 @@ const GREETING: Message = {
   id: 'greeting',
   role: 'assistant',
   content:
-    "Hi, I'm Safwan AI. Ask me about Safwan's experience, stack, services, pricing, AI ideas, or whether your project idea can build or not lah.",
+    "Hi, I'm Safwan AI. Ask me about Safwan's work, his services and pricing, or whether he can take on your project lah.",
 }
 
 /** Shown when the proxy or model fails. The WhatsApp link below the bubble is the real fallback action. */
 const FALLBACK_REPLY = "Sorry, the assistant is unavailable right now. You can WhatsApp Safwan directly at wa.me/60177786836."
 
-const SUGGESTIONS = ['What is Safwan good at?', 'Can advise my AI idea?', 'How much for web app?']
+/** About Safwan and hiring him only: the bot gives no tech help (owner, 2026-12-10). */
+const SUGGESTIONS = ['What does Safwan do?', 'How much for a website?', 'Is he open for new projects?']
 
 /** Everything inside the dialog that can take focus, in DOM order, for the Tab cycle. */
 const FOCUSABLE = 'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])'
@@ -197,7 +198,7 @@ export function ChatWidget() {
           </span>
           <div className="min-w-0 flex-1">
             <p className="font-semibold text-ink">Safwan AI</p>
-            <p className="truncate text-xs text-soft">AI tech advisor · powered by MiMo</p>
+            <p className="truncate text-xs text-soft">Safwan's AI assistant</p>
           </div>
           <button type="button" aria-label="Close chat" onClick={close} className="grid size-11 place-items-center rounded-full text-soft hover:bg-mist hover:text-ink">
             <Icon name="close" />
@@ -267,7 +268,7 @@ export function ChatWidget() {
               setDraft(e.target.value)
             }}
             onKeyDown={onKeyDown}
-            placeholder="Ask about skills, AI, pricing, project idea..."
+            placeholder="Ask about Safwan, his work or pricing…"
             className="max-h-32 min-h-[3.75rem] flex-1 resize-none sm:min-h-11 rounded-2xl bg-mist px-3.5 py-2.5 text-sm text-ink placeholder:text-soft focus:outline-2 focus:outline-blue"
           />
           <button
