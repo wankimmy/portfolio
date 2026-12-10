@@ -16,6 +16,8 @@ export const profile = {
   years: 9,
   location: 'Selangor, Malaysia',
   languages: ['Mandarin', 'English', 'Bahasa Melayu'],
+  /** Languages he is learning, not speaking yet (owner, 2026-12-10): shown after the spoken ones, never counted with them. */
+  learning: [{ name: 'Japanese', hello: 'こんにちは', lang: 'ja', where: 'Duolingo', logo: 'duolingo' }],
   education: [
     { what: 'Bachelor in Computer Engineering', where: 'Management and Science University', when: '2019 - 2024' },
     { what: 'Diploma in Computer Engineering', where: 'University of Kuala Lumpur MIIT', when: '2014 - 2017' },
@@ -25,7 +27,7 @@ export const profile = {
 export const hero = {
   eyebrow: `${profile.role} · ${profile.location}`,
   headline: profile.roleLong,
-  intro: 'Nine years across fintech, ERP, e-commerce and property.',
+  intro: 'Nine years across fintech, ERP, e-commerce and AI.',
   availability: 'Available for client work.',
   primaryCta: 'Start a project',
   secondaryCta: { label: 'View projects', href: '#projects' },
@@ -41,12 +43,13 @@ export const about = {
   heading: 'I like building products that are useful for the community.',
   lead: 'I do not just write code. I think about the full product: the design, the flow, the system behind it, how people use it and how you want to sell it.',
   body: 'Over the years, I have worked as a software engineer and a manager. I still like solving real problems and keeping things done.',
-  motto: 'Cheap cheap no good, good good no cheap.',
+  /** One sentence in two lines (owner, 2026-12-10): About sets a line break between the parts, the text stays one sentence. */
+  motto: ['Cheap cheap no good,', 'good good no cheap.'],
   principles: [
     { name: 'Keep it simple', copy: 'Simple is better than complex.' },
     { name: 'Keep it nice', copy: 'Beautiful design and smooth user experience.' },
     { name: 'Keep it useful', copy: 'Every feature should help the user, not add noise.' },
   ],
-  /** The current employer is never named (owner rule). */
-  currentRole: 'Software Tech Lead · Confidential (property company)',
+  /** The current employer is never named and its sector is never mentioned (owner rule, 2026-12-10). */
+  currentRole: 'Software Tech Lead · Confidential',
 } as const

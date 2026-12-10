@@ -1,4 +1,8 @@
-/** Plans and prices, verbatim from the previous site (src/content.js). Prices are MYR starting estimates. */
+/**
+ * Plans and prices. Prices are MYR starting estimates. Owner, 2026-12-10: every line in plain words a client who
+ * is not technical understands (no Laravel, Vue, Docker, SaaS, API or MVP), and the Care Plan is RM 500 a month.
+ * The facts are the previous site's (src/content.js); only the wording changed.
+ */
 import { whatsappLink } from './contact.ts'
 
 export interface Plan {
@@ -27,11 +31,11 @@ export const plans: readonly Plan[] = [
     price: 1500,
     cta: 'Start a website',
     features: [
-      'Up to 5 custom-designed pages',
-      'Mobile-friendly and fast loading',
-      'Basic SEO and analytics setup',
-      'WhatsApp and contact integration',
-      'Delivered in 1 to 2 weeks',
+      'Up to 5 pages, designed for your brand',
+      'Looks great on phones and loads fast',
+      'Set up for Google search, with visitor stats',
+      'WhatsApp and contact form built in',
+      'Ready in 1 to 2 weeks',
       '1 month of free support',
     ],
   },
@@ -43,26 +47,26 @@ export const plans: readonly Plan[] = [
     popular: true,
     cta: 'Build my app',
     features: [
-      'Custom Laravel and Vue build',
-      'Payment gateway (FPX, cards, e-wallets)',
-      'Admin dashboard and reporting',
-      'Hosting and deployment included',
-      'Delivered in 4 to 6 weeks',
+      'Built around how your business works',
+      'Take card, FPX and e-wallet payments',
+      'Your own admin panel with reports',
+      'Hosting and launch handled for you',
+      'Ready in 4 to 6 weeks',
       '2 months of free support',
     ],
   },
   {
     id: 'custom-system-mvp',
-    name: 'Custom System / MVP',
+    name: 'Custom System',
     tagline: 'Turn your startup idea into a working product.',
     price: 8000,
     cta: 'Discuss my idea',
     features: [
-      'Full SaaS MVP with user accounts',
-      'AI features and API integrations',
-      'Docker-based cloud deployment',
-      'Security review included',
-      'Roadmap and architecture advice',
+      'A working first version with user sign-in',
+      'AI features that work with your tools',
+      'Launched on a cloud server for you',
+      'Security check before launch',
+      'Advice on what to build next, and how',
       '3 months of free support',
     ],
   },
@@ -72,7 +76,7 @@ export const carePlan = {
   id: 'care-plan',
   name: 'Care Plan',
   copy: 'Already have a site? I keep it healthy: hosting, updates, backups, and small tweaks handled for you.',
-  price: 200,
+  price: 500,
   cta: 'Ask about care',
 } as const
 

@@ -346,7 +346,7 @@ test.describe('links', () => {
   const wa = 'https://wa.me/60177786836?text='
   const waMessages = [
     'Hi Safwan, I have a project in mind!',
-    ...['Starter Website', 'Business Web App', 'Custom System / MVP'].map(
+    ...['Starter Website', 'Business Web App', 'Custom System'].map(
       (p) => `Hi Safwan, I'm interested in the ${p} package from your portfolio.`,
     ),
     "Hi Safwan, I'm interested in the Care Plan from your portfolio.",
@@ -464,16 +464,23 @@ test.describe('owner round, 2026-12-07', () => {
     expect(await names.evaluate((el) => el.closest('[aria-hidden="true"], [inert]') === null && el.checkVisibility()), 'in the accessibility tree').toBe(true)
   })
 
-  test('Languages: chapter II, after About, shows the three languages from profile.ts with their greetings and lang codes', async ({ page }) => {
+  test('Languages: chapter II, after About, shows the three languages from profile.ts with their greetings and lang codes, then Japanese on Duolingo', async ({ page }) => {
     await page.goto('/')
     const order = await page.locator('main > section').evaluateAll((els) => els.map((el) => el.id))
     expect(order.slice(0, 4)).toEqual(['home', 'about', 'languages', 'experience'])
     const section = page.locator('#languages')
     await expect(section.locator('[data-chapter]')).toHaveText(/II\s*The Three Tongues\s*Languages/)
     await expect(section.getByRole('heading', { level: 2 })).toHaveText('I speak three languages.')
-    await expect(section.getByRole('heading', { level: 3 })).toHaveText([...profile.languages])
+    // the three he speaks, then the one he is learning (owner, 2026-12-10), never counted in the heading
+    await expect(section.getByRole('heading', { level: 3 })).toHaveText([...profile.languages, ...profile.learning.map((l) => l.name)])
     const hello = await section.locator('.tongue-hello').evaluateAll((els) => els.map((el) => `${el.getAttribute('lang') ?? ''}:${el.textContent}`))
-    expect(hello).toEqual(['zh-Hans:你好', 'en:Hello', 'ms:Apa khabar'])
+    expect(hello).toEqual(['zh-Hans:你好', 'en:Hello', 'ms:Apa khabar', 'ja:こんにちは'])
+    const learning = section.locator('[data-tongue-learning]')
+    await expect(learning).toHaveCount(1)
+    await expect(learning).toContainText('Learning on Duolingo')
+    // the Duolingo mark in its Simple Icons colour, decoration only
+    await expect(learning.locator('svg.logo')).toHaveAttribute('aria-hidden', 'true')
+    await expect(learning.locator('svg.logo path')).toHaveAttribute('fill', '#58CC02')
     // the Chinese greeting is drawn by a face that has the glyphs: both characters take real width
     const zh = await section.locator('.tongue-hello[lang="zh-Hans"]').evaluate((el) => {
       const range = document.createRange()

@@ -87,12 +87,14 @@ describe('every audited fact is on the page, verbatim', () => {
     for (const fact of [job.period, job.title, job.company, job.summary, ...job.duties]) expectOnPage(fact)
   })
 
-  it('names the current employer only as Confidential (property company)', () => {
+  it('names the current employer only as Confidential, and never its sector (owner, 2026-12-10)', () => {
     const current = experience.filter((j) => j.current)
     expect(current).toHaveLength(1)
     expect(current[0]?.company).toBe('Confidential')
-    expect(current[0]?.note).toBe('Property company')
+    expect(current[0]?.note).toBeUndefined()
     expectOnPage('Confidential')
+    expect(homeText, 'the sector of the current employer').not.toMatch(/property/i)
+    expect(homeAttrText).not.toMatch(/property/i)
     // the current role is open by default, so every duty is readable without a click
     expect(homeHtml).toMatch(/<details[^>]*open=""[^>]*>[\s\S]*?Software Tech Lead/)
   })
@@ -154,7 +156,7 @@ describe('every audited fact is on the page, verbatim', () => {
       const features = ticks(cells[5] ?? '')
       if (name === 'Care Plan') {
         expect(carePlan).toMatchObject({ copy: tagline, price, cta })
-        for (const fact of [carePlan.copy, carePlan.cta, 'RM 200']) expectOnPage(fact)
+        for (const fact of [carePlan.copy, carePlan.cta, 'RM 500']) expectOnPage(fact)
         continue
       }
       const plan = plans.find((p) => p.name === name)

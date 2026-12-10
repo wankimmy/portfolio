@@ -1123,7 +1123,7 @@
       "label": "OWASP / AppSec",
       "type": "concept",
       "category": "devops",
-      "summary": "Certified in OWASP Security Foundation (2022) and Web Application Hacking and Defense (2024). Security review is part of the consulting service and the Custom System / MVP plan.",
+      "summary": "Certified in OWASP Security Foundation (2022) and Web Application Hacking and Defense (2024). Security review is part of the consulting service and the Custom System plan.",
       "contentPath": "/knowledge/security/",
       "relatedProjectIds": [],
       "sourceReferences": [
@@ -1256,7 +1256,7 @@
       "label": "SaaS product",
       "type": "concept",
       "category": "ventures",
-      "summary": "The Custom System / MVP plan builds a full SaaS MVP with user accounts.",
+      "summary": "The Custom System plan builds a working first version of a product, with user sign-in.",
       "contentPath": "/knowledge/saas/",
       "relatedProjectIds": [],
       "sourceReferences": [
@@ -1500,14 +1500,14 @@
       "source": "architecture",
       "target": "docker",
       "type": "related-to",
-      "description": "The Custom System / MVP plan includes both Docker-based cloud deployment and roadmap and architecture advice.",
+      "description": "The Custom System plan includes both a cloud server launch and advice on what to build next, and how.",
       "grounding": "content"
     },
     {
       "source": "vue",
       "target": "laravel",
       "type": "related-to",
-      "description": "Afed Digital work was built with PHP and Laravel, Vue.js and SQL, and the Business Web App plan is a custom Laravel and Vue build.",
+      "description": "Afed Digital work was built with PHP and Laravel, Vue.js and SQL, and the Business Web App plan is built around how the client's business works.",
       "grounding": "content"
     },
     {
@@ -1962,7 +1962,7 @@
       "source": "scoping",
       "target": "saas",
       "type": "related-to",
-      "description": "The Custom System / MVP plan builds a full SaaS MVP, and every project is scoped after a free chat.",
+      "description": "The Custom System plan builds a working first version of a product, and every project is scoped after a free chat.",
       "grounding": "content"
     },
     {
@@ -1976,7 +1976,7 @@
       "source": "saas",
       "target": "docker",
       "type": "related-to",
-      "description": "The Custom System / MVP plan builds a full SaaS MVP with Docker-based cloud deployment.",
+      "description": "The Custom System plan builds a working first version of a product and launches it on a cloud server.",
       "grounding": "content"
     }
   ]
