@@ -8,7 +8,8 @@ Owner decisions (2026-12-06, binding):
 - White ground, ink text, one blue. Sticker style. No academy name. About 70% professional, 30% magic.
 - Young Serif (display), Geist (body), Geist Mono (labels), self-hosted from `public/fonts` (OFL, see the README
   there). Poppins is gone.
-- Facts stay verbatim; the current employer is always "Confidential" (property company).
+- Facts stay verbatim; the current employer is always "Confidential", and its sector is never mentioned (owner,
+  2026-12-10).
 - Project images are real screenshots of the live sites, never generated art.
 - No pause button, so nothing moves for more than 5 seconds on its own (see Magic layer).
 - Desktop, every load and refresh: the intro with the wizard and the summoning (owner, 2026-12-07; it was the
@@ -67,7 +68,8 @@ the owner). The 3D layer reads every colour it uses from the tokens at run time 
 lives in the 3D code (the lights were tints in `LightingRig.ts` until 2026-12-07).
 Brand colours are the one other exception (owner, 2026-12-07): the hero stack logos and the brand marks on the
 Knowledge topic tiles are drawn in their own brand hex (`LOGO_HEX` in `src/content/logos.ts`, from the Simple
-Icons data); the footer contact stickers and everything else stay in the palette.
+Icons data); so is the Duolingo mark on the Languages learning card (owner, 2026-12-10); the footer contact
+stickers and everything else stay in the palette.
 
 `tone` is used in two places only: the second line of the hero title and the role line of the letter from 44rem
 (36px). On phones that line is 21px and uses `soft`.
@@ -178,6 +180,10 @@ Languages (owner, 2026-12-07) is its own section after About (`src/sections/Lang
 sheet per language in `profile.languages`, each with a greeting in that language (blue display line, `lang` set:
 zh-Hans, en, ms) and the language name as a sticker. No fluency levels, flags or certificates. The Chinese greeting
 uses the system's Chinese face (no font file). Frosty's perch is on the top edge of the first sheet.
+Then one wider sheet per language in `profile.learning` (owner, 2026-12-10: Japanese, learning on Duolingo): the
+greeting (`lang="ja"`, the system's Japanese face), the name as a sticker and "Learning on Duolingo" with the
+Duolingo mark (decoration, `aria-hidden`; the words carry the meaning). It spans the row under the three on wider
+screens and stacks like the others on phones. The heading still counts only `profile.languages`.
 
 There is no section menu (owner, 2026-12-07; until then a pill bar listed the nine sections by their plain
 words). Section ids and URLs did not change (`#star-map` is Knowledge; there never was a `#knowledge`). The tile
@@ -216,7 +222,8 @@ Owner, 2026-12-07: no section navigation at all. The desktop pill bar, the phone
   wizard stands left, the label sits right below his hat brim, and the facts follow in two columns.
 - **About** (`src/sections/About.tsx`): the admission letter. A white sheet with a letterhead (star, name,
   place), the current role with the "Confidential" sticker, the headline with three highlighted words, two
-  columns of copy, the signature and the seal. Under it: the motto as a large tilted sticker (Frosty's perch) and
+  columns of copy, the signature and the seal. Under it: the motto as a large tilted sticker on two lines
+  ("Cheap cheap no good," / "good good no cheap.", owner 2026-12-10; one sentence with a line break) (Frosty's perch) and
   the three rules as sticker names with their line; then languages and education as hairline rows.
 
 ## Magic layer (`src/magic/`)
@@ -255,12 +262,16 @@ Owner, 2026-12-07: no section navigation at all. The desktop pill bar, the phone
   the Knowledge graph when it fills the screen. Reduced motion and no WebGL: no flight, a still at each perch.
 - **Bursts, then a still.** A trigger (arrival, the pointer near a character, a click, scroll, the intro) gives
   at most 5 seconds of life; then the pose freezes and no more frames are drawn until the next trigger. Nothing
-  loops. Measured in stage 2a: steady state draws 0 frames. The waiting intro too: the wizard makes his first
+  loops, except the intro's wait while the 3D wizard loads (below), which ends with the load or after 7 s. Measured in stage 2a: steady state draws 0 frames. The waiting intro too: the wizard makes his first
   idle beat 0.8 s after he appears, a beat only starts while it still fits the burst, and 5 s after he appeared
   (or after the intro ended) no frame is asked for.
 - **Intro** (desktop, every load and refresh, `IntroOverlay.tsx`): a layer in the ground colour that stands on the hero's own boxes, so
   nothing jumps when it leaves. The wizard where he stands in the hero, the skill words gathered faintly around
-  him, the label reading "Click to begin the magic." and a "Skip intro" sticker. On the click the staff casts,
+  him, the label reading "Click to begin the magic." and a "Skip intro" sticker. While the 3D wizard loads (owner,
+  2026-12-10: never a frozen still) his still render waits in the same box: it breathes (feet fixed, under 1%, so
+  the hand-over does not jump), the staff's crystal glows, blue stars drift up from it and the label reads
+  "Preparing the magic" with three pulsing dots. CSS only, transform and opacity; no progress number, because the
+  loader reports none. Reduced motion: still, a calm glow and the label. On the click the staff casts,
   the words drift out to their hero places, Frosty rises in a burst of ice and flies down onto the label (now
   "Available for client work."), and the name and copy set. About 4 seconds. A modal dialog while open; Escape,
   Skip, scrolling or a click during the summoning end it. When it closes, focus goes to the first stop of the
@@ -901,7 +912,7 @@ old anchors working when it renames them.
 (Frosty rests on it). A 2px blue ink rule opens the sheet, then one hairline row per role, newest first, all
 seven roles from `src/content/experience.ts`. Row grid at 1440: 216px period sticker / title, company and summary
 / the points with blue star markers. The current role has a blue period sticker and the company as a
-"Confidential" sticker with "Property company" beside it. Phones: one column, same order.
+"Confidential" sticker alone (owner, 2026-12-10: no sector beside it). Phones: one column, same order.
 
 **IV The Star Chart (Knowledge):** heading "Explore My Knowledge Universe" and the real lead line, then one frame:
 a grey shell with a white pane. Top bar: the "Search topics" sticker input, seven filter stickers (All and the six

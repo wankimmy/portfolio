@@ -1,4 +1,5 @@
 import { ChapterLabel } from '../components/ChapterLabel.tsx'
+import { Logo } from '../components/Logo.tsx'
 import { PerchStill, Stage } from '../components/Stage.tsx'
 import { sticker, type StickerTilt } from '../components/Sticker.tsx'
 import { profile } from '../content/profile.ts'
@@ -16,7 +17,11 @@ const GREETINGS: Record<string, { hello: string; lang: string }> = {
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five']
 const TILTS: readonly StickerTilt[] = ['l2', 'r2', 'l2']
 
-/** The Three Tongues: the languages he speaks, one card each, in the Admission Letter's style. */
+/**
+ * The Three Tongues: the languages he speaks, one card each, in the Admission Letter's style. Then the ones he is
+ * learning (profile.learning, owner 2026-12-10): one wide card under the three, never counted in the heading, with
+ * where he learns as plain text beside the app's mark (the mark is decoration; the words carry the meaning).
+ */
 export function Languages() {
   const spoken = profile.languages
   return (
@@ -46,6 +51,18 @@ export function Languages() {
             </li>
           )
         })}
+        {profile.learning.map((l) => (
+          <li key={l.name} className="tongue tongue-learning" data-tongue-learning>
+            <p className="display tongue-hello" lang={l.lang}>
+              {l.hello}
+            </p>
+            <h3 className={sticker({ size: 'sm', tilt: 'r2' })}>{l.name}</h3>
+            <p className="tongue-where">
+              <Logo id={l.logo} brand />
+              Learning on {l.where}
+            </p>
+          </li>
+        ))}
       </ul>
     </section>
   )

@@ -131,7 +131,7 @@ node art/harness/render-lookat.mjs dragon
 
 ## Logos (hero stack, Knowledge topic tiles, footer contact buttons)
 
-`src/content/logos.ts` holds 41 brand marks as SVG path data, copied from the published files of
+`src/content/logos.ts` holds 42 brand marks as SVG path data, copied from the published files of
 [Simple Icons](https://simpleicons.org) (`https://cdn.jsdelivr.net/npm/simple-icons@<version>/icons/<slug>.svg`),
 fetched 2026-12-07. Simple Icons licenses its icon data under CC0 1.0 Universal. No package was added.
 
@@ -183,6 +183,7 @@ Each brand colour is the `hex` field of that icon in the same release's data fil
 | nextjs | `nextdotjs` | 15.22.0 | `#000000` | round 4 |
 | expo | `expo` | 15.22.0 | `#1C2024` | round 4 |
 | linux | `linux` | 15.22.0 | `#FCC624` | round 4 |
+| duolingo | `duolingo` | 15.22.0 | `#58CC02` | 2026-12-10 (Languages: learning Japanese; read from the 15.22.0 data file that day) |
 
 The marks are trademarks of their owners. They name the tools Safwan works with and his contact channels.
 In their brand colours: the twelve hero stack logos and the brand marks on the Knowledge topic tiles (owner,

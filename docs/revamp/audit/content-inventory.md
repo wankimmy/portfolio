@@ -95,7 +95,7 @@ Component: `src/components/AboutSection.vue:1-64`. `[both]`
 | H2 | `I like building products that are useful for the community.` | `AboutSection.vue:6` |
 | Lead paragraph | `I do not just write code. I think about the full product: the design, the flow, the system behind it, how people use it and how you want to sell it.` | `AboutSection.vue:11-14` |
 | Paragraph 2 | `Over the years, I have worked as a software engineer and a manager. I still like solving real problems and keeping things done.` | `AboutSection.vue:15-18` |
-| Motto | `Cheap cheap no good, good good no cheap.` (italic) | `AboutSection.vue:19` |
+| Motto | `Cheap cheap no good, good good no cheap.` (italic; owner 2026-12-10: shown on two lines, split after the comma) | `AboutSection.vue:19` |
 | Principle 1 | `Keep it simple` — `Simple is better than complex.` | `AboutSection.vue:22-25`, `content.js:39` |
 | Principle 2 | `Keep it nice` — `Beautiful design and smooth user experience.` | `content.js:40` |
 | Principle 3 | `Keep it useful` — `Every feature should help the user, not add noise.` | `content.js:41` |
@@ -106,7 +106,7 @@ Character sheet (`aria-label="Character sheet"`, `AboutSection.vue:29-61`):
 |---|---|---|
 | Avatar | `SH` (decorative) | `AboutSection.vue:31` |
 | Name | `Safwan Hakim` | `AboutSection.vue:33`, `content.js:15` |
-| Class line | `Software Tech Lead · Confidential (property)` | `AboutSection.vue:34`, `content.js:16,64-65` |
+| Class line | `Software Tech Lead · Confidential` (owner 2026-12-10: the sector is never mentioned; was `Confidential (property)`) | `AboutSection.vue:34`, `content.js:16,64-65` |
 | Level line | `Level 30 · Class: Builder` | `AboutSection.vue:35`, `content.js:18` |
 
 Self-rated stats (owner's own ratings, `[src]` comment at `content.js:28`), `content.js:29-36`:
@@ -170,8 +170,8 @@ Source: `content.js:46-57`. Comment at `content.js:44` states the list is the re
 | Label | `Quest log` | `ExperienceSection.vue:5` |
 | H2 | `Years of coding, stressing, and feeding my tummy.` | `ExperienceSection.vue:6` |
 
-### 5.1 `Sep 2026 - Present` — `Software Tech Lead` — `Confidential` — note `Property company`
-`content.js:61-75`. Summary: `I lead the engineering side of a property company: the team, the codebases and the way AI is used to build them.`
+### 5.1 `Sep 2026 - Present` — `Software Tech Lead` — `Confidential` (no note; owner 2026-12-10 removed the sector note)
+`content.js:61-75`. Summary: `I lead the engineering side of the company: the team, the codebases and the way AI is used to build them.`
 Duties:
 1. `Lead and mentor senior engineers, run code reviews and manage engineering work in Linear.`
 2. `Maintain and upgrade the company systems: faster apps, tighter security, legacy code brought up to date.`
@@ -179,7 +179,7 @@ Duties:
 4. `Build AI-powered internal tools, and set AI coding rules and reusable skills across the codebases with Claude Code.`
 5. `Set up CI/CD with automated tests, dependency scanning and deployment automation on every repository.`
 
-Owner rule at `content.js:5-6`: the employer is a property company and is **never named**. Live page shows only `Confidential` + `Property company`. `[both]`
+Owner rule at `content.js:5-6`: the employer is **never named**. Owner 2026-12-10: its sector is never mentioned either; the page shows only `Confidential`. `[both]`
 
 ### 5.2 `Mar 2026 - Sep 2026` — `Senior AI and ML Engineer` — `Afed Digital` — note `Joined as Senior Full Stack Developer`
 `content.js:76-88`. Summary: `ERP Finance and HRMS Payroll modules, then AI chatbots inside the same systems.`
@@ -329,10 +329,12 @@ Source lines: `content.js:225-260`. The "software house" is not named on the pag
 
 | Plan | Tagline | Price | CTA | Features |
 |---|---|---|---|---|
-| Starter Website | `For small businesses that need to look good online.` | from RM 1,500 | `Start a website` | `Up to 5 custom-designed pages`, `Mobile-friendly and fast loading`, `Basic SEO and analytics setup`, `WhatsApp and contact integration`, `Delivered in 1 to 2 weeks`, `1 month of free support` |
-| Business Web App (badge `Most popular`) | `Online stores, bookings, and custom dashboards.` | from RM 4,500 | `Build my app` | `Custom Laravel and Vue build`, `Payment gateway (FPX, cards, e-wallets)`, `Admin dashboard and reporting`, `Hosting and deployment included`, `Delivered in 4 to 6 weeks`, `2 months of free support` |
-| Custom System / MVP | `Turn your startup idea into a working product.` | from RM 8,000 | `Discuss my idea` | `Full SaaS MVP with user accounts`, `AI features and API integrations`, `Docker-based cloud deployment`, `Security review included`, `Roadmap and architecture advice`, `3 months of free support` |
-| Care Plan | `Already have a site? I keep it healthy: hosting, updates, backups, and small tweaks handled for you.` | RM 200 / month | `Ask about care` | (none) |
+| Starter Website | `For small businesses that need to look good online.` | from RM 1,500 | `Start a website` | `Up to 5 pages, designed for your brand`, `Looks great on phones and loads fast`, `Easy to find on Google, with visitor stats`, `WhatsApp and contact form built in`, `Ready in 1 to 2 weeks`, `1 month of free support` |
+| Business Web App (badge `Most popular`) | `Online stores, bookings, and custom dashboards.` | from RM 4,500 | `Build my app` | `Built around how your business works`, `Take card, FPX and e-wallet payments`, `Your own admin panel with sales reports`, `Hosting and launch handled for you`, `Ready in 4 to 6 weeks`, `2 months of free support` |
+| Custom System | `Turn your startup idea into a working product.` | from RM 8,000 | `Discuss my idea` | `A working first version with user sign-in`, `AI features that work with your tools`, `Set up on a secure, reliable cloud server`, `Security check before launch`, `A clear plan for what to build next`, `3 months of free support` |
+| Care Plan | `Already have a site? I keep it healthy: hosting, updates, backups, and small tweaks handled for you.` | RM 500 / month | `Ask about care` | (none) |
+
+Owner change 2026-12-10: every feature line is reworded in plain words for clients who are not technical (no Laravel, Vue, Docker, SaaS, API or MVP), the plan "Custom System / MVP" is now "Custom System", and the Care Plan is RM 500 / month (was RM 200). The rows above hold the new text; the old text is in git history.
 
 Source lines: `content.js:264-313`. Prices render with an animated counter but the true value is in the markup (`data-price`), `PricingSection.vue:20-45,84-105`.
 

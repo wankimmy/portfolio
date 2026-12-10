@@ -22,7 +22,10 @@
  * - The wizard is a real button: click, tap, Enter or Space starts the summoning. "Skip intro" is a visible,
  *   focusable button; Escape skips too. During the summoning a click anywhere jumps to the end; scrolling the
  *   wheel or a touch drag at any point skips (the visitor wants to read).
- * - While the wizard loads the button shows his still render; MagicHost auto-skips after a few seconds.
+ * - While the wizard loads the button shows his still render as a light 2D wait (owner, 2026-12-10: it must never
+ *   look frozen): he breathes, the staff's crystal glows and the site's stars drift up from it, and the label's
+ *   dots pulse. CSS only (the magic-wait rules in styles.css), transform and opacity, and none of it moves under
+ *   reduced motion. It goes with the still when the 3D wizard is drawn; MagicHost auto-skips after a few seconds.
  * - Focus moves into the layer when it opens and returns to the page when the fade starts or the layer closes:
  *   to what had it before ("Replay the magic"), else to the first stop of the page, the skip link (focusPage).
  */
@@ -33,6 +36,9 @@ import { HeroDecor } from '../sections/Hero.tsx'
 import { live, sendMagic, useMagic } from '../store/magic.ts'
 import { introJump, JUMP_MS, type IntroJump } from './choreography.ts'
 import { isCompact } from './prefs.ts'
+
+/** The stars that drift up from the staff's crystal while the wizard loads (each one's path is in styles.css). */
+const SPARKS = [1, 2, 3, 4, 5] as const
 
 /** Closes the layer from the DOM side too, so Skip works even before the 3D side listens. */
 export function skipIntro(): void {
@@ -354,11 +360,37 @@ export function IntroOverlay() {
               sendMagic('begin')
             }}
           >
-            {loading && <img src="/images/fallback/wizard-cutout.webp" alt="" width={508} height={931} className="cut" />}
+            {loading && (
+              <>
+                {/* the crystal's glow, behind the still; the stars in front of it. Decoration: the label says it */}
+                <span className="magic-wait-glow" aria-hidden="true" />
+                <img src="/images/fallback/wizard-cutout.webp" alt="" width={508} height={931} className="cut magic-wait-still" />
+                <span className="magic-wait-sparks" aria-hidden="true">
+                  {SPARKS.map((n) => (
+                    <i key={n} className="star" />
+                  ))}
+                </span>
+              </>
+            )}
           </button>
           {/* the label beside him: the call to click, then the hero's own label, which Frosty lands on */}
           <p id="magic-intro-hint" className={sticker({ tilt: 'r3', className: 'hero-hi' })} aria-live="polite">
-            {loading ? 'Preparing the magic…' : summoning ? hero.availability : 'Click to begin the magic.'}
+            {loading ? (
+              // one inline child (the sticker is a flex box with a gap); three dots that pulse in turn, the same width
+              // at every step, so the label never shifts
+              <span>
+                Preparing the magic
+                <span className="magic-dots" aria-hidden="true">
+                  <span>.</span>
+                  <span>.</span>
+                  <span>.</span>
+                </span>
+              </span>
+            ) : summoning ? (
+              hero.availability
+            ) : (
+              'Click to begin the magic.'
+            )}
           </p>
         </div>
       </div>

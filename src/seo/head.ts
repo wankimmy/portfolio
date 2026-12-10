@@ -13,9 +13,9 @@ import type { Route } from '../routes.ts'
 export const SITE_URL = 'https://safwanhakim.com'
 export const HOME_TITLE = 'Safwan Hakim | Software Tech Lead, Full-Stack and AI Engineer'
 export const HOME_DESCRIPTION =
-  'Safwan Hakim is a software tech lead and senior full-stack and AI engineer in Selangor, Malaysia. Nine years across fintech, ERP, e-commerce and property. Available for client work.'
+  'Safwan Hakim is a software tech lead and senior full-stack and AI engineer in Selangor, Malaysia. Nine years across fintech, ERP, e-commerce and AI. Available for client work.'
 export const OG_DESCRIPTION =
-  'Nine years across fintech, ERP, e-commerce and property. Web apps, payments, AI chatbots and DevOps for clients.'
+  'Nine years across fintech, ERP, e-commerce and AI. Web apps, payments, AI chatbots and DevOps for clients.'
 export const OG_IMAGE = `${SITE_URL}/images/og-cover.jpg`
 export const OG_IMAGE_ALT = 'Safwan Hakim, Software Tech Lead and Senior Full-Stack and AI Engineer, safwanhakim.com'
 

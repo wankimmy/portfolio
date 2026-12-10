@@ -1,6 +1,6 @@
 /**
  * Career history, newest first. Every field is verbatim from the previous site (src/content.js).
- * Owner rule: the current employer is a property company and shows only as "Confidential".
+ * Owner rule (2026-12-10): the current employer shows only as "Confidential"; its sector is never mentioned.
  * Jobs 5 and 6 share dates and overlap others; the source does not explain it, so it is kept as is.
  */
 
@@ -26,10 +26,9 @@ export const experience: readonly Job[] = [
     period: 'Sep 2026 - Present',
     title: 'Software Tech Lead',
     company: 'Confidential',
-    note: 'Property company',
     current: true,
     summary:
-      'I lead the engineering side of a property company: the team, the codebases and the way AI is used to build them.',
+      'I lead the engineering side of the company: the team, the codebases and the way AI is used to build them.',
     duties: [
       'Lead and mentor senior engineers, run code reviews and manage engineering work in Linear.',
       'Maintain and upgrade the company systems: faster apps, tighter security, legacy code brought up to date.',

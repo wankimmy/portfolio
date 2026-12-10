@@ -1474,6 +1474,25 @@
     height: 5.25rem;
     translate: -50% 0;
   }
+  /* the same for the Japanese greeting: the system's own Japanese face */
+  .tongue-hello:lang(ja) {
+    font-family: 'Hiragino Sans', 'Yu Gothic UI', 'Yu Gothic', 'Meiryo', 'Noto Sans CJK JP', 'Noto Sans JP', sans-serif;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  /* a language he is learning (owner, 2026-12-10): the same sheet, under the three he speaks; a row on wider screens */
+  .tongue-where {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9375rem;
+    color: var(--color-soft);
+  }
+  .tongue-where .logo {
+    width: 1.375rem;
+    height: 1.375rem;
+    flex: none;
+  }
   @media (width >= 44rem) {
     .tongues-title {
       font-size: 3.5rem;
@@ -1492,6 +1511,18 @@
     .tongue-perch {
       width: 8.5rem;
       height: 7rem;
+    }
+    .tongue-learning {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 1rem 2rem;
+      padding: 1.75rem 1.5rem;
+    }
+    .tongue-learning .tongue-hello {
+      font-size: 2.5rem;
     }
   }
   .glance > div {
@@ -1725,6 +1756,153 @@ html.magic-intro #home [data-hero-word] {
     opacity: 0;
   }
   12% {
+    opacity: 1;
+  }
+}
+/*
+ * The wait (owner, 2026-12-10): while the 3D wizard loads, his still render must never look frozen. He breathes
+ * (feet fixed, under 1% so the hand-over to the 3D wizard in the same box does not jump), the staff's crystal
+ * glows, the site's blue stars drift up from it, and the label's three dots pulse in turn. CSS only, transform
+ * and opacity only. The one looping motion on the site, and only for the wait itself: MagicHost lets the visitor
+ * in after INTRO_LOAD_MS (7 s) at the latest, and the rules go with the still. Reduced motion: none of it moves
+ * (a calm glow and the label, nothing else). The crystal's centre on the still: 10% across, 19.3% down.
+ */
+.magic-cast .magic-wizard .magic-wait-still {
+  position: relative;
+  transform-origin: 50% 98%;
+}
+.magic-wait-glow,
+.magic-wait-sparks {
+  position: absolute;
+  left: 10%;
+  top: 19.3%;
+  pointer-events: none;
+  transition: opacity var(--duration-hover) var(--ease-out-expo);
+}
+.magic-wait-glow {
+  width: 46%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.magic-wait-glow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--color-blue) 30%, var(--color-on-blue)),
+    color-mix(in srgb, var(--color-on-blue-2) 55%, transparent) 50%,
+    transparent
+  );
+  opacity: 0.7;
+}
+.magic-wait-sparks {
+  width: 0;
+  height: 0;
+}
+.magic-wait-sparks .star {
+  position: absolute;
+  left: -0.4375rem;
+  top: -0.4375rem;
+  width: 0.875rem;
+  height: 0.875rem;
+  opacity: 0;
+}
+/* the still and its glow and stars give way to the 3D wizard together */
+html.magic-wizard .magic-wait-glow,
+html.magic-wizard .magic-wait-sparks {
+  opacity: 0;
+}
+.magic-dots > span {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .magic-cast .magic-wizard .magic-wait-still {
+    animation: magic-breathe 2.6s ease-in-out infinite alternate;
+  }
+  .magic-wait-glow::before {
+    animation: magic-glow 1.3s ease-in-out infinite alternate;
+  }
+  .magic-wait-sparks .star {
+    animation: magic-spark 2.4s cubic-bezier(0.2, 0.6, 0.35, 1) infinite;
+  }
+  .magic-wait-sparks .star:nth-child(2) {
+    --sx: 1.75rem;
+    --sy: -4.5rem;
+    animation-delay: 0.48s;
+  }
+  .magic-wait-sparks .star:nth-child(3) {
+    --sx: -1.25rem;
+    --sy: -3.5rem;
+    animation-delay: 0.96s;
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+  .magic-wait-sparks .star:nth-child(4) {
+    --sx: 2.5rem;
+    --sy: -2.75rem;
+    animation-delay: 1.44s;
+  }
+  .magic-wait-sparks .star:nth-child(5) {
+    --sx: 0.5rem;
+    --sy: -5.5rem;
+    animation-delay: 1.92s;
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+  .magic-dots > span {
+    animation: magic-dot 1.2s ease-in-out infinite;
+  }
+  .magic-dots > span:nth-child(2) {
+    animation-delay: 0.2s;
+  }
+  .magic-dots > span:nth-child(3) {
+    animation-delay: 0.4s;
+  }
+}
+@keyframes magic-breathe {
+  from {
+    scale: 1;
+  }
+  to {
+    scale: 1.008 1.006;
+  }
+}
+@keyframes magic-glow {
+  from {
+    opacity: 0.35;
+    scale: 0.82;
+  }
+  to {
+    opacity: 0.95;
+    scale: 1.08;
+  }
+}
+@keyframes magic-spark {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+    scale: 0.3;
+    rotate: 0deg;
+  }
+  18% {
+    opacity: 1;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: var(--sx, -0.5rem) var(--sy, -4rem);
+    scale: 0.5;
+    rotate: 90deg;
+  }
+}
+@keyframes magic-dot {
+  0%,
+  100% {
+    opacity: 0.2;
+  }
+  40% {
     opacity: 1;
   }
 }

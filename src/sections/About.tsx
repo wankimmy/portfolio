@@ -74,7 +74,16 @@ export function About() {
           <Stage section="about" side="corner" perch className="motto-perch">
             <PerchStill />
           </Stage>
-          <p className={sticker({ tilt: 'l2' })}>{about.motto}</p>
+          {/* two lines, one sentence (owner, 2026-12-10): a real line break between the parts, so it reads and
+              copies as one. One inline child, because the sticker is a flex box and would set the parts side by side */}
+          <p className={sticker({ tilt: 'l2' })}>
+            <span>
+              {/* (the space keeps the text one sentence for copy, crawlers and textContent; it is not drawn at a line end) */}
+              {about.motto[0]}{' '}
+              <br />
+              {about.motto[1]}
+            </span>
+          </p>
         </div>
         <ul className="rules-list" aria-label="How I work">
           {about.principles.map((p) => (

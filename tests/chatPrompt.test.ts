@@ -22,7 +22,7 @@ describe('chat system prompt', () => {
     for (const p of projects) expect(facts).toContain(p.description)
     for (const p of plans) expect(facts).toContain(p.name)
     expect(facts).toContain('RM 1,500')
-    expect(facts).toContain('RM 200 a month')
+    expect(facts).toContain('RM 500 a month')
     for (const c of [WHATSAPP, EMAIL, LINKEDIN, GITHUB]) expect(facts).toContain(c)
   })
 
