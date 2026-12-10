@@ -1500,7 +1500,7 @@
       "source": "architecture",
       "target": "docker",
       "type": "related-to",
-      "description": "The Custom System plan includes both a secure cloud server setup and a clear plan for what to build next.",
+      "description": "The Custom System plan includes both a cloud server launch and advice on what to build next, and how.",
       "grounding": "content"
     },
     {
@@ -1976,7 +1976,7 @@
       "source": "saas",
       "target": "docker",
       "type": "related-to",
-      "description": "The Custom System plan builds a working first version of a product and sets it up on a secure cloud server.",
+      "description": "The Custom System plan builds a working first version of a product and launches it on a cloud server.",
       "grounding": "content"
     }
   ]

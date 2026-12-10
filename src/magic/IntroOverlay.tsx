@@ -39,6 +39,12 @@ import { isCompact } from './prefs.ts'
 
 /** The stars that drift up from the staff's crystal while the wizard loads (each one's path is in styles.css). */
 const SPARKS = [1, 2, 3, 4, 5] as const
+/**
+ * How long the wait stays after the wizard has loaded: the 3D wizard is drawn in the same step that ends the load
+ * (MagicRig.showIntro), so the still, its glow and its stars stay mounted this long and fade out on the
+ * html.magic-wizard opacity rules (--duration-hover, 200ms) instead of vanishing in one frame.
+ */
+const WAIT_FADE_MS = 260
 
 /** Closes the layer from the DOM side too, so Skip works even before the 3D side listens. */
 export function skipIntro(): void {
@@ -175,6 +181,23 @@ export function IntroOverlay() {
   /** the visitor's last input here was a key (not the mouse, the wheel or a touch): focusPage shows the skip link */
   const byKey = useRef(false)
   const [layout, setLayout] = useState<Layout | null>(null)
+  // the wait lingers for its fade once the load ends (set while rendering, React's way to follow a prop change)
+  const [wasLoading, setWasLoading] = useState(loading)
+  const [lingering, setLingering] = useState(false)
+  if (loading !== wasLoading) {
+    setWasLoading(loading)
+    setLingering(!loading)
+  }
+  useEffect(() => {
+    if (!lingering) return undefined
+    const timer = setTimeout(() => {
+      setLingering(false)
+    }, WAIT_FADE_MS)
+    return () => {
+      clearTimeout(timer)
+    }
+  }, [lingering])
+  const waiting = loading || lingering
 
   // stand on the hero's own boxes (again when the window changes, and once the fonts have settled the layout)
   useLayoutEffect(() => {
@@ -360,7 +383,7 @@ export function IntroOverlay() {
               sendMagic('begin')
             }}
           >
-            {loading && (
+            {waiting && (
               <>
                 {/* the crystal's glow, behind the still; the stars in front of it. Decoration: the label says it */}
                 <span className="magic-wait-glow" aria-hidden="true" />

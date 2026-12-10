@@ -271,7 +271,8 @@ Owner, 2026-12-07: no section navigation at all. The desktop pill bar, the phone
   2026-12-10: never a frozen still) his still render waits in the same box: it breathes (feet fixed, under 1%, so
   the hand-over does not jump), the staff's crystal glows, blue stars drift up from it and the label reads
   "Preparing the magic" with three pulsing dots. CSS only, transform and opacity; no progress number, because the
-  loader reports none. Reduced motion: still, a calm glow and the label. On the click the staff casts,
+  loader reports none. When the 3D wizard is drawn the still, glow and stars stay 260ms and fade out (200ms) over
+  him in the same box. Reduced motion: still, a calm glow and the label. On the click the staff casts,
   the words drift out to their hero places, Frosty rises in a burst of ice and flies down onto the label (now
   "Available for client work."), and the name and copy set. About 4 seconds. A modal dialog while open; Escape,
   Skip, scrolling or a click during the summoning end it. When it closes, focus goes to the first stop of the

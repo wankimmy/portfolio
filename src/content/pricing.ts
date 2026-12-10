@@ -33,7 +33,7 @@ export const plans: readonly Plan[] = [
     features: [
       'Up to 5 pages, designed for your brand',
       'Looks great on phones and loads fast',
-      'Easy to find on Google, with visitor stats',
+      'Set up for Google search, with visitor stats',
       'WhatsApp and contact form built in',
       'Ready in 1 to 2 weeks',
       '1 month of free support',
@@ -49,7 +49,7 @@ export const plans: readonly Plan[] = [
     features: [
       'Built around how your business works',
       'Take card, FPX and e-wallet payments',
-      'Your own admin panel with sales reports',
+      'Your own admin panel with reports',
       'Hosting and launch handled for you',
       'Ready in 4 to 6 weeks',
       '2 months of free support',
@@ -64,9 +64,9 @@ export const plans: readonly Plan[] = [
     features: [
       'A working first version with user sign-in',
       'AI features that work with your tools',
-      'Set up on a secure, reliable cloud server',
+      'Launched on a cloud server for you',
       'Security check before launch',
-      'A clear plan for what to build next',
+      'Advice on what to build next, and how',
       '3 months of free support',
     ],
   },
