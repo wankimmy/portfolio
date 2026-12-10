@@ -224,8 +224,8 @@ export function importNotes(options: {
     else notes.push(result)
   }
 
-  let droppedLinks = 0
-  let edges: KnowledgeEdge[] = []
+  let droppedLinks: number
+  let edges: KnowledgeEdge[]
   // a note whose links all fail to resolve would be an orphan: drop it and resolve again until stable
   for (;;) {
     const lookup = new Map<string, { id: string; label: string }>()
