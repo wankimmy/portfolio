@@ -17,7 +17,7 @@ export const profile = {
   location: 'Selangor, Malaysia',
   languages: ['Mandarin', 'English', 'Bahasa Melayu'],
   /** Languages he is learning, not speaking yet (owner, 2026-12-10): shown after the spoken ones, never counted with them. */
-  learning: [{ name: 'Japanese', hello: 'こんにちは', lang: 'ja', where: 'Duolingo', logo: 'duolingo' }],
+  learning: [{ name: 'Japanese', hello: 'こんにちは', lang: 'ja', where: 'Duolingo', art: 'duolingo-owl' }],
   education: [
     { what: 'Bachelor in Computer Engineering', where: 'Management and Science University', when: '2019 - 2024' },
     { what: 'Diploma in Computer Engineering', where: 'University of Kuala Lumpur MIIT', when: '2014 - 2017' },

@@ -1,5 +1,4 @@
 import { ChapterLabel } from '../components/ChapterLabel.tsx'
-import { Logo } from '../components/Logo.tsx'
 import { PerchStill, Stage } from '../components/Stage.tsx'
 import { sticker, type StickerTilt } from '../components/Sticker.tsx'
 import { profile } from '../content/profile.ts'
@@ -18,9 +17,10 @@ const COUNT = ['no', 'one', 'two', 'three', 'four', 'five']
 const TILTS: readonly StickerTilt[] = ['l2', 'r2', 'l2']
 
 /**
- * The Three Tongues: the languages he speaks, one card each, in the Admission Letter's style. Then the ones he is
- * learning (profile.learning, owner 2026-12-10): one wide card under the three, never counted in the heading, with
- * where he learns as plain text beside the app's mark (the mark is decoration; the words carry the meaning).
+ * The Three Tongues: the languages he speaks, one card each, in the Admission Letter's style. Under them, set apart
+ * with its own label, list and card (owner, 2026-12-11), the ones he is still learning (profile.learning): a dashed
+ * practice sheet with the app's owl as its picture, so it never reads as a fourth spoken language. No level, streak
+ * or percentage: none of that is in his content. The owl is decoration; the words carry the meaning.
  */
 export function Languages() {
   const spoken = profile.languages
@@ -51,19 +51,33 @@ export function Languages() {
             </li>
           )
         })}
-        {profile.learning.map((l) => (
-          <li key={l.name} className="tongue tongue-learning" data-tongue-learning>
-            <p className="display tongue-hello" lang={l.lang}>
-              {l.hello}
-            </p>
-            <h3 className={sticker({ size: 'sm', tilt: 'r2' })}>{l.name}</h3>
-            <p className="tongue-where">
-              <Logo id={l.logo} brand />
-              Learning on {l.where}
-            </p>
-          </li>
-        ))}
       </ul>
+      <div className="practice-block">
+        <p className="practice-kicker">Currently learning</p>
+        <ul className="practice-list">
+          {profile.learning.map((l) => (
+            <li key={l.name} className="practice" data-tongue-learning>
+              <img
+                className="practice-owl"
+                src={`/images/brand/${l.art}@1x.webp`}
+                srcSet={`/images/brand/${l.art}@1x.webp 1x, /images/brand/${l.art}@2x.webp 2x`}
+                width={144}
+                height={144}
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              <div className="practice-words">
+                <h3 className="display practice-name">{l.name}</h3>
+                <p className="display tongue-hello" lang={l.lang}>
+                  {l.hello}
+                </p>
+                <p className={sticker({ size: 'sm', tilt: 'r2' })}>Learning on {l.where}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }

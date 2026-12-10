@@ -183,7 +183,6 @@ Each brand colour is the `hex` field of that icon in the same release's data fil
 | nextjs | `nextdotjs` | 15.22.0 | `#000000` | round 4 |
 | expo | `expo` | 15.22.0 | `#1C2024` | round 4 |
 | linux | `linux` | 15.22.0 | `#FCC624` | round 4 |
-| duolingo | `duolingo` | 15.22.0 | `#58CC02` | 2026-12-10 (Languages: learning Japanese; read from the 15.22.0 data file that day) |
 
 The marks are trademarks of their owners. They name the tools Safwan works with and his contact channels.
 In their brand colours: the twelve hero stack logos and the brand marks on the Knowledge topic tiles (owner,
@@ -194,6 +193,17 @@ mark; "Yii2" uses the `yii` mark;
 Round 4 (owner, 2026-12-07: the Skills section became part of the Knowledge tiles): `nextjs`, `expo` and `linux`
 mark the skills "Next.js", "Expo" and "Linux", which have no topic page and are tiles that are not links
 (`src/content/skills.ts`, `SKILL_ONLY`). Same source, same release, fetched 2026-12-07.
+
+## Duolingo owl (Languages learning card)
+
+Source: an image the owner supplied on 2026-12-11 (512 x 512 PNG on an opaque white background, kept as supplied; CSS frames it as a sticker tile). It is Duolingo's mascot art and
+Duolingo's trademark, used as given at the owner's request: resized and encoded as webp, nothing redrawn or edited.
+Not covered by the Simple Icons CC0 note above (the card used that mark until 2026-12-11).
+
+| File (`public/images/brand/`) | Size |
+|---|---|
+| `duolingo-owl@1x.webp` | 144 x 144, 3006 bytes |
+| `duolingo-owl@2x.webp` | 288 x 288, 5786 bytes |
 
 ## Line icons (Knowledge topic tiles, concepts)
 
