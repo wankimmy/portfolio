@@ -72,6 +72,19 @@ test('the chat proxy keeps its Origin check and method limit', async ({ request 
   expect(get.status()).toBe(403)
 })
 
+test('the chat guard (njs) refuses a bad body before Ollama, and the upstream location is internal', async ({ request }) => {
+  const origin = { Origin: 'https://safwanhakim.com', 'Content-Type': 'application/json' }
+  for (const data of ['{"messages": [', '{}', '{"messages":[{"role":"user","content":42}]}']) {
+    const res = await request.post(`${base}/api/ollama/chat`, { headers: origin, data })
+    expect(res.status(), data).toBe(400)
+    expect(((await res.json()) as { error: string }).error, data).toBeTruthy()
+  }
+  const big = await request.post(`${base}/api/ollama/chat`, { headers: origin, data: 'x'.repeat(70 * 1024) })
+  expect(big.status()).toBe(413)
+  const direct = await request.post(`${base}/_ollama_upstream`, { headers: origin, data: '{"messages":[{"role":"user","content":"hi"}]}' })
+  expect(direct.status()).toBe(404)
+})
+
 test('the page renders with the CSP on (no blocked scripts or styles)', async ({ page }) => {
   const violations: string[] = []
   page.on('console', (msg) => {

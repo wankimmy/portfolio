@@ -1,16 +1,13 @@
 /**
  * Streaming chat against Ollama Cloud through the site proxy (/api/ollama/chat).
- * The API key never reaches the browser: the Vite dev proxy or nginx adds it server-side.
- * Ported from src/composables/useOllamaChat.js (v6), same endpoint, model, retry and NDJSON parsing.
+ * The browser sends only the recent turns. The server (nginx in production, the Vite dev server locally) adds the
+ * system prompt, pins the model and adds the API key, so none of them is in the bundle (server/chat-guard.js).
+ * Ported from src/composables/useOllamaChat.js (v6), same endpoint, retry and NDJSON parsing.
  */
-import { buildSystemPrompt } from './chatPrompt.ts'
 
 export const CHAT_ENDPOINT = '/api/ollama/chat'
-// Picked on 2026-11-12 from a test of eight Ollama Cloud models on visitor questions, then timed live:
-// grounded, plain text, and the first words in about a second.
-const DEFAULT_MODEL: string = import.meta.env.VITE_OLLAMA_MODEL || 'mimo-v2.6-flash'
 
-/** Keep request payloads small: only the most recent turns are sent. */
+/** Keep request payloads small: only the most recent turns are sent (the server keeps the same window). */
 export const MAX_HISTORY_MESSAGES = 12
 
 export interface ChatTurn {
@@ -23,26 +20,19 @@ interface StreamChunk {
   message?: { content?: string }
 }
 
-let systemPrompt: string | undefined
-
 /** Returns the full reply. Calls onToken for every streamed content chunk. */
 export async function streamChatReply(
   history: readonly ChatTurn[],
   onToken: (token: string) => void,
   signal?: AbortSignal,
 ): Promise<string> {
-  systemPrompt ??= buildSystemPrompt()
-  const messages = [
-    { role: 'system', content: systemPrompt },
-    ...history.slice(-MAX_HISTORY_MESSAGES).map(({ role, content }) => ({ role, content })),
-  ]
+  const messages = history.slice(-MAX_HISTORY_MESSAGES).map(({ role, content }) => ({ role, content }))
 
-  // think: false skips the model's hidden reasoning, so the first words arrive sooner
   const send = (): Promise<Response> =>
     fetch(CHAT_ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: DEFAULT_MODEL, messages, stream: true, think: false }),
+      body: JSON.stringify({ messages }),
       signal: signal ?? null,
     })
 

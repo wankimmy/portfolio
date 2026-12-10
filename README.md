@@ -50,17 +50,27 @@ SHOTS=1 npx playwright test e2e/screenshots.spec.ts e2e/motion-shots.spec.ts
 | `scripts/prerender.ts` | writes the static pages after the two Vite builds |
 | `scripts/import-obsidian.ts` | merges `public: true` Obsidian notes into the graph (`docs/revamp/knowledge-publishing.md`) |
 | `nginx.conf` | static site, real 404, security headers, the chat proxy |
+| `server/` | the chat guard (njs in nginx, and the Vite dev proxy) |
 
 ## AI chat
 
-The chat widget streams replies from [Ollama Cloud](https://ollama.com) (default model `mimo-v2.6-flash`, override
-with `VITE_OLLAMA_MODEL` at build time). The browser only calls `/api/ollama/chat`; the API key stays server side:
+The chat widget streams replies from [Ollama Cloud](https://ollama.com) (model `mimo-v2.6-flash`). The browser
+only calls `/api/ollama/chat` and sends only the recent turns (`{messages}`). The system prompt, the model and the
+API key are all added server side, so a direct call cannot bring its own prompt, model or options:
 
-- Dev: the Vite dev proxy adds the key from `.env` (`OLLAMA_API_KEY=...`, copy `.env.example`).
-- Prod: nginx adds it via envsubst (`nginx.conf`), with a per-visitor and a site-wide rate limit and an Origin check.
+- `server/chat-guard.js` is the one guard for both servers: it drops client system messages and every field but
+  role and content, keeps the last 12 user/assistant turns (each cut to 2,000 characters), puts the server's system
+  prompt first and pins the model. A bad body gets a 400 and never reaches Ollama.
+- Prod: nginx runs the guard with njs (`nginx.conf`, `deploy/nginx-main.conf`), then an internal location adds the
+  key via envsubst and streams the reply back. The per-visitor and site-wide rate limits, the Origin check, the
+  64k body cap and POST-only stay in front of it.
+- Dev: `vite` and `vite preview` run the same guard (`server/dev-chat-proxy.ts`) and add the key from `.env`
+  (`OLLAMA_API_KEY=...`, copy `.env.example`).
 
 Without a key the widget shows a WhatsApp fallback. The assistant's facts are built from `src/content`
-(`src/lib/chatPrompt.ts`), so it cannot say anything the site does not.
+(`src/lib/chatPrompt.ts`), so it cannot say anything the site does not. `npm run build` writes that prompt to
+`server/system-prompt.js` for nginx (`scripts/build-chat-prompt.ts`); it is generated, never committed. The bot
+answers only about Safwan, his work, services, prices and hiring, and declines code and tech tutorials.
 
 ## Deploy to the VPS
 

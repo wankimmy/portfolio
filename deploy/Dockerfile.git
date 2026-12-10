@@ -8,6 +8,8 @@ RUN npm ci --ignore-scripts
 COPY index.html vite.config.ts tsconfig.json eslint.config.js ./
 COPY src ./src
 COPY scripts ./scripts
+# the chat guard: tested here, and npm run build writes server/system-prompt.js beside it for nginx
+COPY server ./server
 COPY tests ./tests
 # tests/magic-logic.test.ts checks the dragon choreography against the animation manifest (clip names, root speeds).
 COPY art/manifest/animations.json ./art/manifest/animations.json
@@ -15,11 +17,14 @@ COPY art/manifest/animations.json ./art/manifest/animations.json
 COPY art/manifest/provenance.md ./art/manifest/provenance.md
 # tests/content.test.tsx checks the facts against the Phase 1 audit, so the gate needs it in the image.
 COPY docs/revamp/audit/content-inventory.md ./docs/revamp/audit/content-inventory.md
+# tests/chatGuard.test.ts checks the chat guard's nginx wiring and that every image ships the guard files.
+COPY nginx.conf Dockerfile ./
+COPY deploy ./deploy
 COPY public ./public
-ARG VITE_OLLAMA_MODEL=mimo-v2.6-flash
 # The build stage is the CI gate: lint, typecheck and the unit tests run here, so a type error or a failing
 # test fails `docker build` before anything ships. Then vite build (client) + vite build --ssr +
-# scripts/prerender.ts (static pages, sitemap, graph validation).
+# scripts/prerender.ts (static pages, sitemap, graph validation) + scripts/build-chat-prompt.ts (the chat
+# system prompt for nginx). The chat model is pinned server-side in server/chat-guard.js.
 RUN npm run lint && npm run typecheck && npx vitest run && npm run build
 
 FROM nginx:stable-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3
@@ -27,6 +32,9 @@ FROM nginx:stable-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f666
 RUN apk upgrade --no-cache
 ENV OLLAMA_API_KEY=""
 COPY --from=build /app/dist /usr/share/nginx/html
+# njs chat guard (nginx.conf): the stock main config plus load_module, the guard and the generated prompt
+COPY deploy/nginx-main.conf /etc/nginx/nginx.conf
+COPY --from=build /app/server/chat-guard.js /app/server/chat-njs.js /app/server/system-prompt.js /etc/nginx/njs/
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 EXPOSE 80

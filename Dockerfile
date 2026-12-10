@@ -27,6 +27,10 @@ ENV OLLAMA_API_KEY=""
 # Copy built files from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
 
+# njs chat guard (nginx.conf): the stock main config plus load_module, the guard and the generated prompt
+COPY deploy/nginx-main.conf /etc/nginx/nginx.conf
+COPY --from=builder /app/server/chat-guard.js /app/server/chat-njs.js /app/server/system-prompt.js /etc/nginx/njs/
+
 # Copy nginx configuration as a template: the image's entrypoint runs envsubst on it,
 # injecting OLLAMA_API_KEY (pass with: docker run -e OLLAMA_API_KEY=... )
 COPY nginx.conf /etc/nginx/templates/default.conf.template
