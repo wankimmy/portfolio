@@ -8,14 +8,16 @@ import { projects } from './src/content/projects.ts'
 import graph from './src/knowledge/graph.json' with { type: 'json' }
 import type { KnowledgeGraph } from './src/knowledge/schema.ts'
 import { validateGraph } from './src/knowledge/validate.ts'
-import { buildSystemPrompt } from './src/lib/chatPrompt.ts'
+import { buildSystemPrompt, HISTORY_REMINDER } from './src/lib/chatPrompt.ts'
 
 /**
  * /api/ollama/chat for `vite` and `vite preview`: the same guard as nginx in production (server/chat-guard.js)
- * adds the system prompt and pins the model server-side, then the key is added here. Dev behaves like prod.
+ * adds the system prompt and the reminder and pins the model server-side, then the key is added here. Dev behaves
+ * like prod: the handler also answers anything under the prefix (/api/ollama/chat/x) with a 404, checks the
+ * Origin and limits each address (server/dev-chat-proxy.ts).
  */
 function chatProxy(apiKey: string): Plugin {
-  const handler = createDevChatProxy({ apiKey, systemPrompt: buildSystemPrompt })
+  const handler = createDevChatProxy({ apiKey, systemPrompt: buildSystemPrompt, historyReminder: HISTORY_REMINDER })
   return {
     name: 'chat-proxy',
     configureServer(server) {

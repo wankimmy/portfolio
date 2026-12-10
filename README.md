@@ -58,17 +58,22 @@ The chat widget streams replies from [Ollama Cloud](https://ollama.com) (model `
 only calls `/api/ollama/chat` and sends only the recent turns (`{messages}`). The system prompt, the model and the
 API key are all added server side, so a direct call cannot bring its own prompt, model or options:
 
-- `server/chat-guard.js` is the one guard for both servers: it drops client system messages and every field but
-  role and content, keeps the last 12 user/assistant turns (each cut to 2,000 characters), puts the server's system
-  prompt first and pins the model. A bad body gets a 400 and never reaches Ollama.
+- `server/chat-guard.js` is the one guard for both servers: every message must be a `user` or `assistant` turn
+  (any other role, or a last turn that is not a non-blank user message, is a 400), only role and content are kept,
+  the last 12 turns stay (each cut to 2,000 code points), the server's system prompt goes first and a short server
+  reminder goes right before the visitor's last turn. The model and the output cap (`num_predict` 500) are pinned.
+  A bad body gets a 400 and never reaches Ollama.
 - Prod: nginx runs the guard with njs (`nginx.conf`, `deploy/nginx-main.conf`), then an internal location adds the
-  key via envsubst and streams the reply back. The per-visitor and site-wide rate limits, the Origin check, the
-  64k body cap and POST-only stay in front of it.
+  key via envsubst and streams the reply back. It passes none of the visitor's headers on and verifies
+  ollama.com's certificate (a failed check is a 502). The per-visitor and site-wide rate limits, the Origin check,
+  the 64k body cap and POST-only stay in front of it.
 - Dev: `vite` and `vite preview` run the same guard (`server/dev-chat-proxy.ts`) and add the key from `.env`
-  (`OLLAMA_API_KEY=...`, copy `.env.example`).
+  (`OLLAMA_API_KEY=...`, copy `.env.example`). Like nginx, they answer only the exact path, need a local or site
+  Origin (`localhost`/`127.0.0.1` on 5173 or 4173), limit each address to 15 calls a minute and cap the body at
+  64k. `docker compose` publishes the dev server on 127.0.0.1 only.
 
 Without a key the widget shows a WhatsApp fallback. The assistant's facts are built from `src/content`
-(`src/lib/chatPrompt.ts`), so it cannot say anything the site does not. `npm run build` writes that prompt to
+(`src/lib/chatPrompt.ts`), so it cannot say anything the site does not. `npm run build` writes that prompt and the reminder to
 `server/system-prompt.js` for nginx (`scripts/build-chat-prompt.ts`); it is generated, never committed. The bot
 answers only about Safwan, his work, services, prices and hiring, and declines code and tech tutorials.
 

@@ -15,9 +15,10 @@ declare const chatGuard: {
   readonly CHAT_MODEL: string
   readonly MAX_TURNS: number
   readonly MAX_CHARS: number
+  readonly MAX_OUTPUT_TOKENS: number
   readonly UPSTREAM_LOCATION: string
-  readonly guardChatRequest: (raw: unknown, systemPrompt: string) => GuardResult
-  readonly handle: (r: NjsRequest, systemPrompt: string) => void
+  readonly guardChatRequest: (raw: unknown, systemPrompt: string, reminder: string) => GuardResult
+  readonly handle: (r: NjsRequest, systemPrompt: string, reminder: string) => void
 }
 
 export default chatGuard

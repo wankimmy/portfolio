@@ -10,7 +10,8 @@ services:
       dockerfile: Dockerfile.dev
     container_name: portfolio-app
     ports:
-      - "5173:5173"
+      # loopback only: the dev server holds the chat key, so it is not reachable from the LAN
+      - "127.0.0.1:5173:5173"
     volumes:
       - ./src:/app/src
       - ./server:/app/server
