@@ -60,6 +60,7 @@ All defaults are cleared (`--color-*: initial`); only these exist. Ratios are fr
 | `dot` | #C9CEDA | dot grid, decoration only | |
 
 | `light`, `light-rim` | #FFFFFF, #FFFFFF | the studio lights of the 3D layer (sky and key; the light from behind). Never painted on the page | |
+| `leaf`, `leaf-tint` | #58CC02, #F1FAE9 | only the "Currently learning" card: the Duolingo owl's green as a dashed outline (decoration) and a pale wash of it | ink and soft pass AA on `leaf-tint` |
 
 Outside the colour tokens, by design: the six graph category colours (`--cat-*` in `src/styles.css`, the same
 values in `src/graph/palette.ts`: #2f86c8, #2b4a80, #5b6fae, #8f6236, #64748b, #b07f2a: data colours, kept by
@@ -68,7 +69,7 @@ the owner). The 3D layer reads every colour it uses from the tokens at run time 
 lives in the 3D code (the lights were tints in `LightingRig.ts` until 2026-12-07).
 Brand colours are the one other exception (owner, 2026-12-07): the hero stack logos and the brand marks on the
 Knowledge topic tiles are drawn in their own brand hex (`LOGO_HEX` in `src/content/logos.ts`, from the Simple
-Icons data); so is the Duolingo mark on the Languages learning card (owner, 2026-12-10); the footer contact
+Icons data); the footer contact
 stickers and everything else stay in the palette.
 
 `tone` is used in two places only: the second line of the hero title and the role line of the letter from 44rem
@@ -110,6 +111,7 @@ own. The names keep their meaning, not their colour: `white` is the ground and `
 | `dot` | #C9CEDA | #2C303A | decoration only |
 | `light`, `light-rim` | #FFFFFF, #FFFFFF | #C9D0E6, #8FA5F2 | the 3D lights: a cooler, lower light and a blue light from behind, so the white clay does not glare |
 | `on-blue`, `on-blue-2` | #E4E9FF, #C9D2F7 | unchanged | |
+| `leaf-tint` | #F1FAE9 | #1A2414 | ink and soft pass AA on it (`leaf` is unchanged) |
 
 Every pair of text and ground passes WCAG AA (4.5) in dark; `e2e/dark.spec.ts` reads every text node of the home
 page, the open chat, the graph panel, a topic page and the 404 at 1440 and 390 and fails on any pair under AA,

@@ -478,9 +478,18 @@ test.describe('owner round, 2026-12-07', () => {
     const learning = section.locator('[data-tongue-learning]')
     await expect(learning).toHaveCount(1)
     await expect(learning).toContainText('Learning on Duolingo')
-    // the Duolingo mark in its Simple Icons colour, decoration only
-    await expect(learning.locator('svg.logo')).toHaveAttribute('aria-hidden', 'true')
-    await expect(learning.locator('svg.logo path')).toHaveAttribute('fill', '#58CC02')
+    // set apart from the spoken list, under its own label (owner, 2026-12-11)
+    await expect(section.locator('.practice-kicker')).toHaveText('Currently learning')
+    await expect(section.locator('.tongues-list > li')).toHaveCount(profile.languages.length)
+    // the owner's Duolingo owl (2026-12-11), decoration only: it loads, and is drawn square at its own size
+    const owl = learning.locator('img')
+    await expect(owl).toHaveAttribute('alt', '')
+    await expect(owl).toHaveAttribute('srcset', '/images/brand/duolingo-owl@1x.webp 1x, /images/brand/duolingo-owl@2x.webp 2x')
+    await owl.scrollIntoViewIfNeeded()
+    await expect.poll(() => owl.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0)
+    const box = await owl.boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(40)
+    expect(box?.height).toBeCloseTo(box?.width ?? 0, 1)
     // the Chinese greeting is drawn by a face that has the glyphs: both characters take real width
     const zh = await section.locator('.tongue-hello[lang="zh-Hans"]').evaluate((el) => {
       const range = document.createRange()

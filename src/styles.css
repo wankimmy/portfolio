@@ -79,6 +79,9 @@
   /* the 3D characters' studio light and the light from behind them (src/magic/palette.ts) */
   --color-light: #ffffff;
   --color-light-rim: #ffffff;
+  /* the language he is learning, and nothing else: the owl's green (dashed outline, decoration) and a pale wash of it */
+  --color-leaf: #58cc02;
+  --color-leaf-tint: #f1fae9;
 
   --breakpoint-*: initial;
   --breakpoint-sm: 40rem;
@@ -156,6 +159,7 @@
   /* a cooler, lower light: white clay under a full studio light would glare on the dark page */
   --color-light: #c9d0e6;
   --color-light-rim: #8fa5f2;
+  --color-leaf-tint: #1a2414;
   /* the topic groups' colours, lifted for the dark ground (src/graph/palette.ts CATEGORY_COLOR_DARK: the same values) */
   --cat-frontend: #4f9fdc;
   --cat-backend: #6688d8;
@@ -1480,18 +1484,54 @@
     font-weight: 600;
     letter-spacing: 0;
   }
-  /* a language he is learning (owner, 2026-12-10): the same sheet, under the three he speaks; a row on wider screens */
-  .tongue-where {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: 0.9375rem;
+  /* a language he is learning (owner, 2026-12-11): its own label and a dashed practice sheet in the owl's green,
+     under the three he speaks. No motion. */
+  .practice-block {
+    margin-top: 3rem;
+  }
+  .practice-kicker {
+    margin-bottom: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    text-align: center;
     color: var(--color-soft);
   }
-  .tongue-where .logo {
-    width: 1.375rem;
-    height: 1.375rem;
-    flex: none;
+  .practice {
+    display: grid;
+    justify-items: center;
+    gap: 1.5rem;
+    max-width: 36rem;
+    margin-inline: auto;
+    padding: 1.75rem 1.125rem;
+    background: var(--color-leaf-tint);
+    border: 2px dashed var(--color-leaf);
+    border-radius: 1.5rem;
+    text-align: center;
+  }
+  /* the owl comes on its own white ground (kept as supplied), so it is framed as a die-cut sticker */
+  .practice-owl {
+    width: 7rem;
+    height: 7rem;
+    border: 2px solid var(--color-ink);
+    border-radius: 1.5rem;
+    box-shadow: 3px 3px 0 var(--color-ink);
+    rotate: -3deg;
+  }
+  .practice-words {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+  }
+  .practice-name {
+    font-size: 1.4375rem;
+  }
+  /* the greeting as handwriting practice: lighter than the spoken ones, on a ruled line */
+  .practice .tongue-hello {
+    padding: 0 0.5rem 0.25rem;
+    font-size: 2.25rem;
+    font-weight: 300;
+    color: var(--color-soft);
+    border-bottom: 2px dashed var(--color-leaf);
   }
   @media (width >= 44rem) {
     .tongues-title {
@@ -1512,17 +1552,20 @@
       width: 8.5rem;
       height: 7rem;
     }
-    .tongue-learning {
-      grid-column: 1 / -1;
-      display: flex;
-      flex-wrap: wrap;
+    .practice {
+      grid-template-columns: auto auto;
       justify-content: center;
       align-items: center;
-      gap: 1rem 2rem;
-      padding: 1.75rem 1.5rem;
+      gap: 2.5rem;
+      padding: 2rem;
+      text-align: left;
     }
-    .tongue-learning .tongue-hello {
-      font-size: 2.5rem;
+    .practice-owl {
+      width: 9rem;
+      height: 9rem;
+    }
+    .practice-words {
+      justify-items: start;
     }
   }
   .glance > div {
