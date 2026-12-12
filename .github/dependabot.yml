@@ -13,3 +13,25 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # eslint and @eslint/js must move together
+    groups:
+      eslint:
+        patterns:
+          - eslint
+          - "@eslint/js"
+    ignore:
+      # eslint-plugin-jsx-a11y 6.10.2 peers on eslint ^3..^9, so npm ci fails on 10.
+      # remove when eslint-plugin-jsx-a11y supports eslint 10
+      - dependency-name: eslint
+        update-types:
+          - version-update:semver-major
+      # same blocker: @eslint/js moves with eslint
+      # remove when eslint-plugin-jsx-a11y supports eslint 10
+      - dependency-name: "@eslint/js"
+        update-types:
+          - version-update:semver-major
+      # typescript-eslint 8.75.0 peers on typescript >=4.8.4 <6.1.0, so npm ci fails on 7.
+      # remove when typescript-eslint supports TypeScript 7
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
