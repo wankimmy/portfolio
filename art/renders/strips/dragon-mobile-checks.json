@@ -1,118 +1,118 @@
 {
  "floor": {
   "Blink": {
-   "lowestMm": -0.07,
-   "highestLowestMm": -0.07,
+   "lowestMm": -0.04,
+   "highestLowestMm": -0.04,
    "ok": true
   },
   "LookAround": {
-   "lowestMm": -0.19,
-   "highestLowestMm": 0.28,
+   "lowestMm": -0.16,
+   "highestLowestMm": 0.31,
    "ok": true
   },
   "Run": {
-   "lowestMm": -0.07,
-   "highestLowestMm": -0.03,
+   "lowestMm": -0.04,
+   "highestLowestMm": -0.04,
    "ok": true
   },
   "SitIdle": {
-   "lowestMm": -0.07,
-   "highestLowestMm": -0.07,
+   "lowestMm": -0.04,
+   "highestLowestMm": -0.04,
    "ok": true
   },
   "Yawn": {
-   "lowestMm": -0.39,
-   "highestLowestMm": 0.44,
+   "lowestMm": -0.36,
+   "highestLowestMm": 0.47,
    "ok": true
   },
   "Stretch": {
-   "lowestMm": -2.3,
-   "highestLowestMm": 0.04,
-   "ok": true
-  },
-  "SleepEnter": {
-   "lowestMm": -0.15,
-   "highestLowestMm": 0.02,
-   "ok": true
-  },
-  "SleepIdle": {
-   "lowestMm": -0.07,
-   "highestLowestMm": -0.07,
-   "ok": true
-  },
-  "WakeUp": {
-   "lowestMm": -0.15,
-   "highestLowestMm": 0.03,
-   "ok": true
-  },
-  "IceBreath": {
-   "lowestMm": -0.17,
-   "highestLowestMm": -0.01,
-   "ok": true
-  },
-  "Sneeze": {
-   "lowestMm": -0.33,
-   "highestLowestMm": 0.13,
-   "ok": true
-  },
-  "Celebrate": {
-   "lowestMm": -0.13,
-   "highestLowestMm": -0.01,
-   "ok": true
-  },
-  "HeadTilt": {
-   "lowestMm": -0.07,
-   "highestLowestMm": -0.07,
-   "ok": true
-  },
-  "Peek": {
-   "lowestMm": -0.15,
-   "highestLowestMm": 0.02,
-   "ok": true
-  },
-  "Wave": {
-   "lowestMm": -0.14,
-   "highestLowestMm": 0,
-   "ok": true
-  },
-  "ReadBook": {
-   "lowestMm": -0.07,
-   "highestLowestMm": -0.07,
-   "ok": true
-  },
-  "Idle": {
-   "lowestMm": -0.31,
-   "highestLowestMm": 0.19,
-   "ok": true
-  },
-  "LookAtTarget": {
-   "lowestMm": -0.07,
-   "highestLowestMm": -0.07,
-   "ok": true
-  },
-  "Walk": {
-   "lowestMm": -0.13,
+   "lowestMm": -1.26,
    "highestLowestMm": 0.06,
    "ok": true
   },
-  "TakeOff": {
-   "lowestMm": -0.16,
+  "SleepEnter": {
+   "lowestMm": -0.12,
+   "highestLowestMm": 0.05,
+   "ok": true
+  },
+  "SleepIdle": {
+   "lowestMm": -0.04,
+   "highestLowestMm": -0.04,
+   "ok": true
+  },
+  "WakeUp": {
+   "lowestMm": -0.13,
+   "highestLowestMm": 0.05,
+   "ok": true
+  },
+  "IceBreath": {
+   "lowestMm": -0.14,
    "highestLowestMm": 0.02,
+   "ok": true
+  },
+  "Sneeze": {
+   "lowestMm": -0.3,
+   "highestLowestMm": 0.16,
+   "ok": true
+  },
+  "Celebrate": {
+   "lowestMm": -0.1,
+   "highestLowestMm": 0.02,
+   "ok": true
+  },
+  "HeadTilt": {
+   "lowestMm": -0.04,
+   "highestLowestMm": -0.04,
+   "ok": true
+  },
+  "Peek": {
+   "lowestMm": -0.12,
+   "highestLowestMm": 0.05,
+   "ok": true
+  },
+  "Wave": {
+   "lowestMm": -0.11,
+   "highestLowestMm": 0.03,
+   "ok": true
+  },
+  "ReadBook": {
+   "lowestMm": -0.04,
+   "highestLowestMm": -0.04,
+   "ok": true
+  },
+  "Idle": {
+   "lowestMm": -0.28,
+   "highestLowestMm": 0.22,
+   "ok": true
+  },
+  "LookAtTarget": {
+   "lowestMm": -0.04,
+   "highestLowestMm": -0.04,
+   "ok": true
+  },
+  "Walk": {
+   "lowestMm": -0.1,
+   "highestLowestMm": 0.04,
+   "ok": true
+  },
+  "TakeOff": {
+   "lowestMm": -0.13,
+   "highestLowestMm": 0.05,
    "ok": true
   },
   "Land": {
-   "lowestMm": -0.07,
-   "highestLowestMm": -0.07,
+   "lowestMm": -0.04,
+   "highestLowestMm": -0.04,
    "ok": true
   },
   "StandToSit": {
-   "lowestMm": -0.95,
-   "highestLowestMm": 0.02,
+   "lowestMm": -2.56,
+   "highestLowestMm": 0.05,
    "ok": true
   },
   "SitToStand": {
-   "lowestMm": -0.15,
-   "highestLowestMm": 0.07,
+   "lowestMm": -0.2,
+   "highestLowestMm": 0.1,
    "ok": true
   }
  },
@@ -320,7 +320,7 @@
   },
   "LookAround": {
    "maxStepDegPerFrame": 7.55,
-   "bone": "eye_L",
+   "bone": "eye_R",
    "t": 1.6
   },
   "Run": {

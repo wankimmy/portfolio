@@ -29,15 +29,15 @@ def srgb_to_lin(hexstr):
 
 
 # Palette (STYLE_GUIDE, owner 2026-12-06: like art/ref/dragon-style-reference.png).
-CLAY = srgb_to_lin("#F4F1EC")       # warm white body
-TAN = srgb_to_lin("#D9B98C")        # belly plate, horn tips, toe tips, tail fin
-MEMBRANE = srgb_to_lin("#EBD3AE")   # wing membranes (light tan)
+CLAY = srgb_to_lin("#F8FAFE")       # snow white body (owner 2026-12-28: all white, no freckles)
+TAN = srgb_to_lin("#EDF2FB")        # belly plate, horn and toe tips: a white one breath cooler
+MEMBRANE = srgb_to_lin("#EAF0FB")   # wing membranes
 FRECKLE = srgb_to_lin("#D9954A")    # gold-orange dots (the bake varies them toward FRECKLE_DARK)
 FRECKLE_DARK = srgb_to_lin("#C98543")
-MOUTH = srgb_to_lin("#6B4636")      # smile line
+MOUTH = srgb_to_lin("#5A6480")      # smile line
 TONGUE = srgb_to_lin("#E39191")
-RIB = srgb_to_lin("#D8B98C")          # wing finger ribs
-FIN = srgb_to_lin("#D69A5C")          # tail fin, a warmer tan
+RIB = srgb_to_lin("#FBFCFF")          # wing finger ribs
+FIN = srgb_to_lin("#EAF0FB")          # tail fin
 
 # ----------------------------------------------------------------------------- landmarks
 HL = 0.025             # v2.1: the head sits this much higher than v2 (a slimmer, longer neck)
@@ -469,14 +469,14 @@ def build_tail_fin(lod):
     up = Vector((0, 0, 1))
     side = d.cross(up).normalized()
     lobes = []
-    for sgn, deg, ln in ((1, 74.0, 0.026), (0, 40.0, 0.030), (-1, 8.0, 0.025)):   # fan of three, all off the floor
+    for sgn, deg, ln in ((1, 76.0, 0.033), (0, 42.0, 0.039), (-1, 10.0, 0.031)):   # fan of three, all off the floor
         bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=12 if lod == "desktop" else 8,
-                                  v_segments=7 if lod == "desktop" else 5, radius=1.0)
+        bmesh.ops.create_uvsphere(bm, u_segments=20 if lod == "desktop" else 10,
+                                  v_segments=12 if lod == "desktop" else 6, radius=1.0)
         for v in bm.verts:   # rounded leaf along +x, flat in z
             x = v.co.x
-            k = 0.45 + 0.55 * (1 - (x + 1) / 2) ** 0.25
-            v.co = Vector((ln * (x + 1), v.co.y * 0.021 * k, v.co.z * 0.0050))
+            k = 0.45 + 0.55 * max(0.0, 1 - (x + 1) / 2) ** 0.25
+            v.co = Vector((ln * (x + 1), v.co.y * 0.026 * k, v.co.z * 0.0050))
         ob = bm_to_object(bm, f"fin_{sgn}")
         ang = math.radians(deg)
         # leaf frame: x along the splayed lobe direction, z = leaf normal (faces front / back)
@@ -633,7 +633,7 @@ def build_wing(side, lod):
     for q in vco:
         q = Vector(q)
         dmin = min(_seg_dist(q, a, b) for a, b in ribs2 + [(to2(S), to2(E)), (to2(E), to2(W))])
-        verts.append(bm.verts.new(to3(q, 0.010 * math.tanh(dmin / 0.03))))
+        verts.append(bm.verts.new(to3(q, 0.014 * math.tanh(dmin / 0.03))))
     for f in faces:
         if len(f) >= 3:
             try:
@@ -828,22 +828,22 @@ def carve_eye_openings(head, centres):
         ang = np.degrees(np.arccos(np.clip((rel @ f) / d, -1, 1)))
         dirs = rel / d[:, None]
         near = 1 - smoothstep(EYE_R + 0.010, EYE_R + 0.024, d)
-        w_in = (1 - smoothstep(th_v - 2.5, th_v + 1.0, ang)) * near
-        co = co + (c + dirs * (EYE_R - 0.003) - co) * w_in[:, None]
+        w_in = (1 - smoothstep(th_v - 1.5, th_v + 1.5, ang)) * near      # the edge hides under the lid ring
+        co = co + (c + dirs * (EYE_R - 0.006) - co) * w_in[:, None]
         rel = co - c
         d = np.linalg.norm(rel, axis=1) + 1e-9
         # Outside the opening the skin must cover the ball: a smooth max (no crease where the
         # ball passes under the muzzle) lifts any skin that is too close to the eyeball.
-        a0, soft = EYE_R + 0.0015, 0.0025
+        a0, soft = EYE_R + 0.0055, 0.0025
         d2 = a0 + soft * np.logaddexp(0.0, (d - a0) / soft)
-        cover = smoothstep(th_v + 0.5, th_v + 3.5, ang)
+        cover = smoothstep(th_v + 1.5, th_v + 4.0, ang)
         co = co + (c + rel / d[:, None] * d2[:, None] - co) * cover[:, None]
         # Inside the opening the skin never pokes through the eyeball (lid_ring hides the edge).
         rel = co - c
         d = np.linalg.norm(rel, axis=1) + 1e-9
         ang = np.degrees(np.arccos(np.clip((rel @ f) / d, -1, 1)))
-        inside = (ang < th_v - 0.5) & (d > EYE_R - 0.002) & (d < EYE_R + 0.006)
-        co[inside] = c + (rel / d[:, None])[inside] * (EYE_R - 0.002)
+        inside = (ang < th_v + 1.0) & (d > EYE_R - 0.005) & (d < EYE_R + 0.006)
+        co[inside] = c + (rel / d[:, None])[inside] * (EYE_R - 0.005)
     set_verts(me, co)
 
 
@@ -859,7 +859,7 @@ def lid_ring(side, c, lod):
         lat = r * math.cos(ph) + u * math.sin(ph)
         radial = (f * math.cos(th) + lat * math.sin(th)).normalized()
         merid = (-f * math.sin(th) + lat * math.cos(th)).normalized()
-        tube_r = 0.0044 + 0.0007 * math.sin(ph)
+        tube_r = 0.0058 + 0.0010 * math.sin(ph)
         centre = c + radial * (EYE_R + 0.0012)
         rings.append([bm.verts.new(centre + (radial * math.cos(2 * math.pi * j / nv)
                                              + merid * math.sin(2 * math.pi * j / nv)) * tube_r)
@@ -869,6 +869,20 @@ def lid_ring(side, c, lod):
         for j in range(nv):
             bm.faces.new((a[j], a[(j + 1) % nv], b[(j + 1) % nv], b[j]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)     # outward, or it bakes and shades dark
+    # A skin band behind the ring, just above the eyeball: where one big skin face spans the edge of
+    # the opening it dips under the ball, and without this the ball shows as a black chip.
+    band = []
+    for deg in (0, 12, 24, 36):
+        t = th + math.radians(deg)
+        band.append([bm.verts.new(c + (f * math.cos(t) + (r * math.cos(2 * math.pi * i / nu)
+                                                          + u * math.sin(2 * math.pi * i / nu)) * math.sin(t))
+                                  * (EYE_R + 0.0024)) for i in range(nu)])
+    for a, b in zip(band, band[1:]):
+        for i in range(nu):
+            fc = bm.faces.new((a[i], a[(i + 1) % nu], b[(i + 1) % nu], b[i]))
+            fc.normal_update()
+            if fc.normal.dot(fc.calc_center_median() - Vector(c)) < 0:
+                fc.normal_flip()
     bm.normal_update()
     ob = bm_to_object(bm, f"lid_{'L' if side > 0 else 'R'}")
     shade_smooth(ob.data)

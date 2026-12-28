@@ -30,6 +30,25 @@ def label_bar(w, h=0):
     return np.ones((h, w, 3), np.float32)
 
 
+def look(scene, desk):
+    """Look-dev sheet of the bind pose (gitignored art/renders/_preview/wizard-look.png)."""
+    out = wc.repo("art", "renders", "_preview")
+    os.makedirs(out, exist_ok=True)
+    tmp = os.path.join(out, "_tmp.png")
+    cam = wc.studio(scene, res=(480, 645), samples=12)
+    tiles = []
+    for yaw in (0, 180):
+        wc.aim_camera(cam, yaw, target=(0, 0, 0.55), dist=4.2, height=0.75, ortho=1.32)
+        tiles.append(wc.render_to_array(scene, tmp))
+    scene.render.resolution_x = 645
+    for vals in ({}, {"blink_L": 1, "blink_R": 1}, {"smile": 1}):
+        set_keys(desk["head"], vals)
+        wc.aim_camera(cam, 12, target=(0, -0.05, 0.56), dist=3.0, height=0.6, ortho=0.56)
+        tiles.append(wc.render_to_array(scene, tmp))
+    wc.save_array(np.concatenate(tiles, axis=1), os.path.join(out, "wizard-look.png"))
+    os.remove(tmp)
+
+
 def render_all(scene, arm, desk, props, quick=False):
     head = desk["head"]
     key = head.data.shape_keys
@@ -41,7 +60,7 @@ def render_all(scene, arm, desk, props, quick=False):
     os.makedirs(out_dir, exist_ok=True)
     tmp = os.path.join(out_dir, "_tmp_wizard.png")
     samples = 16 if quick else 64
-    cam = wc.studio(scene, res=(640, 860), samples=samples)
+    cam = wc.studio(scene, res=(480, 645), samples=samples)
 
     views = []
     for yaw in (0, 90, 180, 40):  # front, side (his left), back, three-quarter

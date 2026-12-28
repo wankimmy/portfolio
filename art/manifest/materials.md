@@ -3,22 +3,23 @@
 One section per character or prop. Add your own section; do not rewrite another one.
 All materials are Principled BSDF in Blender and export as glTF metallic-roughness (metallic 0).
 Colours are sRGB hex and are converted to linear in `art/scripts/wizard_common.py` (`material()`).
-There are no image textures: colour is per material.
+There are no image textures on the wizard and props: colour is per material, or per vertex on the wizard's clay.
 
 ## Wizard (`wizard.glb`, `wizard-mobile.glb`)
 
-Built by `art/scripts/wizard_model.py` (`materials()`). 8 materials, shared by the desktop and mobile builds.
+Built by `art/scripts/wizard_model.py` (`LOOK`, `materials()`). 5 materials, shared by the desktop and mobile
+builds. Rebuilt 2026-12-28 (owner: cuter, more detail).
 
-| Material | Base colour | Roughness | Notes |
-|---|---|---|---|
-| `skin` | `#F2C9A8` | 0.72 | face, ears, nose, hands |
-| `beard` | `#F8FAFC` | 0.8 | beard, moustache, brows |
-| `eye` | `#17233D` | 0.35 | pupils (specular 0.5) |
-| `eye_highlight` | `#FFFFFF` | 0.4 | catch-lights, emissive white at strength 0.6 |
-| `robe` | `#4275C5` | 0.78 | robe, sleeves |
-| `hat` | `#3A66B0` | 0.78 | hat cone and brim |
-| `gold_trim` | `#E7B96D` | 0.55 | hat band, hem, cuffs, buckle (specular 0.4) |
-| `leather` | `#7A5232` | 0.8 | belt, boots |
+| Material | Base colour | Notes |
+|---|---|---|
+| `clay` | vertex colour `Col` | all the matte clay in one material: skin `#F4C9A9` with blush `#EF8E7C`, hair and beard `#F8FAFD`, robe `#4275C5`, hat `#3A66B0`, collar `#31579A`, leather `#7A5232`, soles `#53361F`, cork `#B98A55`, with soft gradients and baked occlusion |
+| `gold_trim` | `#EDBE6C` | piping, hat band star, stars and moons, buckle |
+| `eye` | `#131C33` | eye and pupil |
+| `iris` | `#4C8DEB` | iris and the potion |
+| `eye_highlight` | `#FFFFFF` | two catch-lights per eye, emissive |
+
+Only `clay` reads the vertex colours. The other four use a fixed colour, because the Blender 5.2 glTF exporter
+writes white vertex colours for every material after the first one of a mesh.
 
 ## Staff (`staff.glb`)
 
@@ -43,6 +44,13 @@ to 45% mid-turn so the page reads as curling and clears the wizard's beard and s
 `build_props.py`. Tint them in the shader or material.
 
 ## Dragon "Frosty" v3 (`dragon.glb`, `dragon-mobile.glb`) and `ice-crystal.glb`
+
+**All white since 2026-12-28 (owner decision; replaces the tan and freckle palette below).** Clay `#F8FAFE`,
+belly, horn and toe tips `#EDF2FB`, wing membranes and tail fin `#EAF0FB`, wing ribs `#FBFCFF`, smile line and
+nostrils `#5A6480`. No freckles: the freckle mask is zero in v3 (`dragon_v3_sculpt.build_lod`). Creases lean icy
+blue `[0.84, 0.91, 1.0]` with `colour x (0.74 + 0.26 x AO)`, so white on white still reads. Head 12% larger,
+eyeball radius 0.0510 m and 0.0235 m out of the skin, nostrils and tail spines added, and a skin band behind each
+lid ring keeps the dark eyeball from showing past it. The gold eyes stay.
 
 v3 (2026-12-06) keeps the materials below. What changed: the body is one sculpt mesh (see `provenance.md`),
 coloured by `dragon_v3_sculpt.sculpt_colors()` with the same palette; the eye is the owner's preferred v2 eye

@@ -28,7 +28,7 @@ GLTF_TRANSFORM = ["@gltf-transform/cli@4.5.1"]
 TARGETS = {
     # Wizard: one multi-slot Action per clip (armature + head shape keys); ACTIONS mode assigns
     # each action/slot directly (Blender 5.2 shape-key NLA strips evaluate wrongly in NLA mode).
-    "wizard": {"gltf": {"export_animation_mode": "ACTIONS"}},
+    "wizard": {"gltf": {"export_animation_mode": "ACTIONS", "export_vertex_color": "ACTIVE"}},
     "spellbook": {"gltf": {"export_animation_mode": "NLA_TRACKS"}},
     "staff": {"gltf": {"export_animations": False}},
     # Dragon: deform bones only (drops the IK foot controls; the sampled clips keep the IK result).

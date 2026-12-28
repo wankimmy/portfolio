@@ -230,6 +230,9 @@ Owner, 2026-12-07: no section navigation at all. The desktop pill bar, the phone
 
 ## Magic layer (`src/magic/`)
 
+- **Character look (owner, 2026-12-28).** Frosty is all white: body, belly, horns, wings and tail fin, no freckles,
+  no tan; only his gold eyes carry colour. The wizard has big blue eyes, blush, gold stars and moons on the hat and
+  robe, gold piping, a pouch and a potion. Values in `art/manifest/materials.md`.
 - **Two characters.** The wizard stands in the hero on every visit, in `[data-wizard-slot]`. Frosty rests on a
   perch. Both are drawn by the one persistent WebGL canvas as die-cut stickers.
 - **Die-cut pass** (`DieCut.ts`): the characters render to an offscreen target; one scissored quad copies it to

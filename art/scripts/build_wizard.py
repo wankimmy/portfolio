@@ -1,6 +1,7 @@
 """Build the elderly wizard from scratch: model, rig, weights, face shape keys, 16 clips.
 
     blender -b --python art/scripts/build_wizard.py            # build + save + renders
+    blender -b --python art/scripts/build_wizard.py -- --look  # bind pose stills only
     blender -b --python art/scripts/build_wizard.py -- --no-render
 
 Needs art/source/props.blend (run build_props.py first) for the props parented
@@ -73,6 +74,10 @@ def main():
     c_mob.hide_render = True
 
     props = link_props(arm)
+    if "--look" in argv:  # fast look-dev: bind pose, no clips, nothing saved
+        import wizard_render as wrd  # noqa: E402
+        wrd.look(scene, desk)
+        return
 
     import wizard_anim as wa  # noqa: E402
     clips = wa.build_clips(arm, [desk["head"], mob["head"]], props)

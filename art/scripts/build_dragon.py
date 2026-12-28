@@ -198,9 +198,10 @@ def texture(objs, mats, lod):
             a = o.data.color_attributes.get(name)
             if a is not None:
                 o.data.color_attributes.remove(a)
-        a = o.data.attributes.get("lid")             # bake-only face tag
-        if a is not None:
-            o.data.attributes.remove(a)
+        for name in ("lid", "nostril"):              # bake-only tags
+            a = o.data.attributes.get(name)
+            if a is not None:
+                o.data.attributes.remove(a)
     return img
 
 
