@@ -16,8 +16,10 @@ export const HOME_DESCRIPTION =
   'Safwan Hakim is a software tech lead and senior full-stack and AI engineer in Selangor, Malaysia. Nine years across fintech, ERP, e-commerce and AI. Available for client work.'
 export const OG_DESCRIPTION =
   'Nine years across fintech, ERP, e-commerce and AI. Web apps, payments, AI chatbots and DevOps for clients.'
-export const OG_IMAGE = `${SITE_URL}/images/og-cover.jpg`
-export const OG_IMAGE_ALT = 'Safwan Hakim, Software Tech Lead and Senior Full-Stack and AI Engineer, safwanhakim.com'
+// Chat apps cache the preview by URL: raise ?v= whenever og-cover.jpg changes, so they fetch it again.
+export const OG_IMAGE = `${SITE_URL}/images/og-cover.jpg?v=2`
+export const OG_IMAGE_ALT =
+  'Home page of safwanhakim.com: Safwan Hakim, Software Tech Lead, above a cartoon wizard and a small white dragon.'
 
 const escapeHtml = (value: string): string =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
