@@ -82,6 +82,15 @@
   /* the language he is learning, and nothing else: the owl's green (dashed outline, decoration) and a pale wash of it */
   --color-leaf: #58cc02;
   --color-leaf-tint: #f1fae9;
+  /* a section's quiet ground that lets the star field through: over white it is exactly the mist */
+  --color-veil: rgb(235 237 241 / 0.5);
+  /* the sky (src/sky/): faint dots in light; stars and the moon in dark. star-bright is also the wand's glow */
+  --color-star: #dcdfe6;
+  --color-star-dim: #e6e8ee;
+  --color-star-bright: #26419e;
+  --color-moon: #e6eaf7;
+  --color-moon-shade: #1b1f2e;
+  --color-moon-crater: #b9c1da;
 
   --breakpoint-*: initial;
   --breakpoint-sm: 40rem;
@@ -137,29 +146,35 @@
  *
  * The same tokens, with new values: every rule in this file follows without knowing the theme. A token's name
  * says its role in the light page, so read "white" as the ground and "ink" as what is drawn on it. The ground
- * is the light page's ink; mist and panel are steps up from it; ink is near white, so text, sticker borders,
+ * is near black with a little blue (owner, 2026-12-28); mist and panel are steps up from it; ink is near white, so text, sticker borders,
  * hard shadows and the die-cut edge turn light; the one blue is the same hue, lifted until it reads on the
  * ground, and what stands on it is the ground colour. Every text and ground pair is WCAG AA (the numbers are in
  * .bossku/DESIGN.md, "Dark mode"). The few rules that need more than a token are at the end of this file.
  */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --color-white: #14161b;
-  --color-mist: #1b1e25;
-  --color-panel: #242832;
+  --color-white: #06070c;
+  --color-mist: #10121b;
+  --color-panel: #1a1d29;
   --color-ink: #f1f3f7;
   --color-soft: #b9c0ce;
   --color-tone: #8f97ad;
   --color-blue: #8fa5f2;
-  --color-line: #343946;
+  --color-line: #2c3040;
   --color-word-1: #5d6475;
   --color-word-2: #4a5060;
   --color-word-3: #3a3f4c;
-  --color-dot: #2c303a;
+  --color-dot: #252836;
+  --color-veil: rgb(18 21 33 / 0.55);
+  /* text can scroll over these two: the brighter one is the lightest colour that keeps blue small text at 4.5:1 */
+  --color-star: #383c4c;
+  --color-star-dim: #2a2e3d;
+  /* only where no text ever stands (the hero's gutters and sides) and near the wand */
+  --color-star-bright: #e8edff;
   /* a cooler, lower light: white clay under a full studio light would glare on the dark page */
   --color-light: #c9d0e6;
   --color-light-rim: #8fa5f2;
-  --color-leaf-tint: #1a2414;
+  --color-leaf-tint: #111b0c;
   /* the topic groups' colours, lifted for the dark ground (src/graph/palette.ts CATEGORY_COLOR_DARK: the same values) */
   --cat-frontend: #4f9fdc;
   --cat-backend: #6688d8;
@@ -2240,4 +2255,235 @@ html.magic-live [data-stage] > img {
 }
 :root[data-theme='dark'] .potion-bubble {
   fill: var(--color-ink);
+}
+
+/*
+ * The sky (owner, 2026-12-28; src/sky/, .bossku/DESIGN.md "Night sky"). A still star field behind everything, faint
+ * in light; in dark also the moon and the hero's bright stars. All decoration: nothing here takes the pointer.
+ */
+.sky {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  /* the large viewport, so a phone's address bar coming and going does not move the stars */
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+}
+.sky svg {
+  display: block;
+}
+.sky-star {
+  fill: var(--color-star);
+}
+.sky-star-dim {
+  fill: var(--color-star-dim);
+}
+.hero-night {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  display: none;
+}
+:root[data-theme='dark'] .hero-night {
+  display: block;
+}
+.night-edge,
+.night-band,
+.night-side {
+  position: absolute;
+  display: block;
+  overflow: visible;
+}
+/* the page gutters: narrower than --pad, so no text is ever there */
+.night-edge {
+  top: 0;
+  width: 0.875rem;
+  height: 100%;
+}
+.night-edge-l {
+  left: 0;
+}
+.night-edge-r {
+  right: 0;
+}
+/* above the title */
+.night-band {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 1rem;
+}
+/* beside the title: from tablets up, above the floating logos */
+.night-side {
+  display: none;
+  top: 0;
+  width: 9%;
+  height: 27rem;
+}
+.night-side-l {
+  left: 0;
+}
+.night-side-r {
+  right: 0;
+}
+.night-star {
+  fill: var(--color-star-bright);
+}
+/* by the title, on whichever line is short there; in the free upper corner from tablets up */
+.moon {
+  position: absolute;
+  display: block;
+  top: 5.25rem;
+  right: 0.375rem;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+/* wide phones: the role fits on one line and reaches the edge, so the moon goes up beside the name */
+@media (width >= 27rem) {
+  .moon {
+    top: 1.25rem;
+  }
+}
+@media (width >= 44rem) {
+  .night-side {
+    display: block;
+  }
+  .moon {
+    top: 5.625rem;
+    right: 1.25rem;
+    width: 4.25rem;
+    height: 4.25rem;
+  }
+}
+@media (width >= 64rem) {
+  .moon {
+    top: 6rem;
+    right: 2.5%;
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+}
+@media (width >= 90rem) {
+  .moon {
+    top: 6.25rem;
+    right: 8%;
+    width: 8.5rem;
+    height: 8.5rem;
+  }
+}
+.moon-halo-in {
+  stop-color: var(--color-blue);
+  stop-opacity: 0.22;
+}
+.moon-halo-out {
+  stop-color: var(--color-blue);
+  stop-opacity: 0;
+}
+.moon-light {
+  stop-color: var(--color-moon);
+}
+.moon-limb {
+  stop-color: var(--color-moon-crater);
+}
+.moon-shade {
+  fill: var(--color-moon-shade);
+}
+.moon-sea {
+  fill: var(--color-moon-crater);
+  fill-opacity: 0.55;
+}
+.moon-crater {
+  fill: var(--color-moon-crater);
+}
+.moon-rim {
+  fill: none;
+  stroke: var(--color-star-bright);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+/* two short twinkles as the night comes on, over within 4 s; never under reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme='dark'] .twinkle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: night-twinkle 1.5s ease-in-out 2;
+  }
+  :root[data-theme='dark'] .twinkle-2 {
+    animation-delay: 0.45s;
+  }
+  :root[data-theme='dark'] .twinkle-3 {
+    animation-delay: 0.9s;
+  }
+  /* the hero's night comes and goes with the theme's own 220ms */
+  :root.theme-fade .hero-night {
+    transition:
+      opacity 220ms var(--ease-out-expo),
+      display 220ms allow-discrete !important;
+  }
+  /* only while the theme fades: at rest nothing on the page is see-through */
+  :root.theme-fade:not([data-theme='dark']) .hero-night {
+    opacity: 0;
+  }
+  @starting-style {
+    :root.theme-fade[data-theme='dark'] .hero-night {
+      opacity: 0;
+    }
+  }
+}
+@keyframes night-twinkle {
+  50% {
+    opacity: 0.25;
+    scale: 0.65;
+  }
+}
+
+/* the wand's two canvases (src/sky/pointerFx.ts) */
+.fx {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.fx-glow {
+  z-index: -1;
+}
+/* above the intro (z 60 to 62), so the trail works there too */
+.fx-trail {
+  z-index: 70;
+}
+
+/*
+ * The magic wand cursor (owner, 2026-12-28): real CSS cursors, so no lag and clicks are exact. The hotspot (8 8) is
+ * the star at the wand's tip. public/cursors/, drawn by scripts/build-cursors.ts. Links and buttons get the charged
+ * wand; text fields keep the text cursor; grab keeps its hand. The graph and the dragon mark "you can click this"
+ * with data-hot. :root:root lifts these over the component rules that name their own cursor. Touch: nothing.
+ */
+[data-hot] {
+  cursor: pointer;
+}
+@media (pointer: fine) {
+  html,
+  :root:root :is(span.topic-tile, button:disabled, .magic-cast .magic-wizard:disabled) {
+    cursor: url('/cursors/wand.png') 8 8, auto;
+    cursor: -webkit-image-set(url('/cursors/wand.png') 1x, url('/cursors/wand-2x.png') 2x) 8 8, auto;
+  }
+  :root:root :is(a[href], button:not(:disabled), summary, label[for], [role='button'], .graph-label, [data-hot]):not(.cursor-grab) {
+    cursor: url('/cursors/wand-charged.png') 8 8, pointer;
+    cursor: -webkit-image-set(url('/cursors/wand-charged.png') 1x, url('/cursors/wand-charged-2x.png') 2x) 8 8, pointer;
+  }
+  :root:root :is(input:not([type='button'], [type='submit'], [type='checkbox'], [type='radio'], [type='range']), textarea, [contenteditable='true']) {
+    cursor: text;
+  }
+  :root:root .cursor-grab {
+    cursor: grab;
+  }
+  :root:root .cursor-grab:active {
+    cursor: grabbing;
+  }
 }

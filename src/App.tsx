@@ -5,6 +5,7 @@ import { HomePage } from './pages/HomePage.tsx'
 import { KnowledgeNodePage } from './pages/KnowledgeNodePage.tsx'
 import { NotFoundPage } from './pages/NotFoundPage.tsx'
 import type { Route } from './routes.ts'
+import { NightSky } from './sky/NightSky.tsx'
 import { MagicHost } from './magic/MagicHost.tsx'
 import { CanvasHost } from './three/CanvasHost.tsx'
 
@@ -13,6 +14,8 @@ export function App({ route }: { route: Route }) {
   return (
     <>
       <SkipLink />
+      {/* behind everything: faint dots in light, the star field in dark */}
+      <NightSky />
       <SiteHeader base={route.kind === 'home' ? '' : '/'} />
       {route.kind === 'home' ? <HomePage /> : node ? <KnowledgeNodePage node={node} /> : <NotFoundPage />}
       <ChatWidget />

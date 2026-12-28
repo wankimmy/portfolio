@@ -6,7 +6,12 @@
  * renders, so hydration is not touched.
  */
 try {
-  if (localStorage.getItem('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark')
+  if (localStorage.getItem('theme') === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark')
+    // the browser's own bar too: the dark ground (--color-white under data-theme="dark" in src/styles.css)
+    var bar = document.querySelector('meta[name="theme-color"]')
+    if (bar) bar.setAttribute('content', '#06070c')
+  }
 } catch {
   /* storage is blocked: the page stays light */
 }
