@@ -408,7 +408,7 @@ def build_shape_keys(head, project, eye_centres):
         else:                     # squint: the lower lid rises
             h0 = 0.30 * R
             h2 = h0 + (h - h0) * (1 - 0.55 * amount)
-            h2 = np.where(h > h0, h + (h2 - h) * 0.25, h2)
+            h2 = np.where(h > h0, h, h2)      # the top stays under the upper lid
             d2 = d * (1 - 0.04 * amount)
         co[idx] = c + np.outer(l, r) + np.outer(d2, f) + np.outer(h2, u)
 

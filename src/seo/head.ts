@@ -17,7 +17,7 @@ export const HOME_DESCRIPTION =
 export const OG_DESCRIPTION =
   'Nine years across fintech, ERP, e-commerce and AI. Web apps, payments, AI chatbots and DevOps for clients.'
 // Chat apps cache the preview by URL: raise ?v= whenever og-cover.jpg changes, so they fetch it again.
-export const OG_IMAGE = `${SITE_URL}/images/og-cover.jpg?v=2`
+export const OG_IMAGE = `${SITE_URL}/images/og-cover.jpg?v=3`
 export const OG_IMAGE_ALT =
   'Home page of safwanhakim.com: Safwan Hakim, Software Tech Lead, above a cartoon wizard and a small white dragon.'
 

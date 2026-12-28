@@ -29,7 +29,7 @@ export function Contact({ base }: { base: '' | '/' }) {
   return (
     // pb-28 at every width: the page ends 7rem below the last row, so "Back to top" stands clear of the chat
     // button, which floats over the bottom right corner (at most 5rem tall with its offset)
-    <footer id="contact" aria-labelledby="contact-title" className="relative border-t border-line bg-white pt-28 pb-28 lg:pt-32">
+    <footer id="contact" aria-labelledby="contact-title" className="relative border-t border-line pt-28 pb-28 lg:pt-32">
       <div className="wrap grid gap-12 lg:grid-cols-12 lg:gap-8">
         <Stage section="contact" side="left" className={`${mobileStage('left')} lg:relative lg:inset-auto lg:col-span-4 lg:h-auto lg:min-h-72 lg:w-auto`} />
 

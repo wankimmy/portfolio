@@ -19,9 +19,9 @@ The master brief is `docs/revamp/MASTER_BRIEF.md` (sections 5 to 8 cover the cha
 
 | Use | Hex |
 |---|---|
-| Dragon body (owner 2026-12-06: "exactly like" `art/ref/dragon-style-reference.png`) | warm white, about #F4F1EC |
-| Dragon wing membranes, belly plate, tail fin, horn tips, toe tips | tan or beige, about #D9B98C (membrane slightly lighter, about #E3C79F) |
-| Dragon freckles (small dots on the head, cheeks, shoulders, legs and tail) | gold-orange, about #D9954A |
+| Dragon body (owner 2026-12-28: all white) | snow white, #F8FAFE |
+| Dragon wing membranes, belly plate, tail fin, horn tips, toe tips | cool white, #EAF0FB to #EDF2FB |
+| Dragon freckles | none (removed by the owner, 2026-12-28) |
 | Dragon eyes | glossy golden-green iris, about #B8A23A to #8A7A22, big black pupil, strong white highlight |
 | Magic glow, orb emissive | #60A5FA / #4275C5 |
 | Wizard robe and hat | #4275C5 (hat may go a shade deeper, about #3A66B0) |
@@ -30,7 +30,7 @@ The master brief is `docs/revamp/MASTER_BRIEF.md` (sections 5 to 8 cover the cha
 | Belt, boots, book cover | browns around #7A5232 to #A67647 |
 | Beard, brows, moustache | #F8FAFC (warm white) |
 | Skin | warm peach, about #F2C9A8 |
-| Eyes | #17233D (near black navy), with one small white highlight |
+| Eyes | #131C33 (near black navy) with a #4C8DEB iris and two white highlights (2026-12-28) |
 
 ## Materials (must survive glTF export to three.js MeshStandardMaterial / MeshPhysicalMaterial)
 

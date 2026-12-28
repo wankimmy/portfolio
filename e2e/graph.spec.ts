@@ -374,7 +374,7 @@ test.describe('desktop', () => {
     const held = new Promise<void>((resolve) => {
       release = resolve
     })
-    await page.route('**/images/fallback/wizard-cutout.webp', async (route) => {
+    await page.route('**/images/fallback/wizard-cutout.webp*', async (route) => {
       await held
       await route.continue()
     })

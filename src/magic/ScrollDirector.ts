@@ -110,8 +110,8 @@ const REST_BOX = { side: 0.8, up: 1.25, down: 0.1 } as const
  * where they will stand
  */
 const SOLID = 'a[href], button, input, textarea, select, summary, img, svg, video, iframe, [data-graph-stage], [data-magic-avoid], [data-potion="bursting"] .topic-list'
-/** not part of the page's content: its own boxes and button, the canvas, hidden text */
-const NOT_CONTENT = '[data-stage], [data-rest-ledge], .pet-frosty, .sr-only, .persistent-canvas, canvas, script, style'
+/** not part of the page's content: its own boxes and button, the canvas, hidden text, and the star layers behind the page (src/sky/; not the moon: it never sits on that) */
+const NOT_CONTENT = '[data-stage], [data-rest-ledge], .pet-frosty, .sr-only, .persistent-canvas, canvas, script, style, .sky, .night-edge, .night-band, .night-side'
 
 export class ScrollDirector {
   private stages: StageInfo[] = []

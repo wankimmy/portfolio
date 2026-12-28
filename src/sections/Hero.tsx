@@ -4,6 +4,7 @@ import { sticker } from '../components/Sticker.tsx'
 import { PROJECT_MESSAGE, whatsappLink } from '../content/contact.ts'
 import { HERO_STACK } from '../content/logos.ts'
 import { hero, profile } from '../content/profile.ts'
+import { HeroNight } from '../sky/HeroNight.tsx'
 
 /*
  * The stack that floats around the wizard is HERO_STACK in src/content/logos.ts: twelve tools in three depths,
@@ -50,6 +51,7 @@ export function HeroDecor() {
 export function Hero() {
   return (
     <section id="home" aria-labelledby="hero-title" className="hero">
+      <HeroNight />
       <div data-hero-copy>
         <h1 id="hero-title" className="display hero-title">
           <span data-hero-line>{profile.name}</span> <i data-hero-line>{profile.role}</i>
@@ -89,7 +91,7 @@ export function Hero() {
           <div className="hero-wizard" data-wizard-slot>
             {__HERO_FALLBACK__ && (
               <img
-                src="/images/fallback/wizard-cutout.webp"
+                src={`/images/fallback/wizard-cutout.webp?v=${__CHARACTER_VERSION__}`}
                 alt="A clay wizard in a blue robe and pointed hat, holding a staff and an open spellbook"
                 width={508}
                 height={931}

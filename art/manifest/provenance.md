@@ -33,6 +33,7 @@ B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 "$B" -b art/source/props.blend --python art/scripts/export_glb.py -- staff spellbook
 "$B" -b --python art/scripts/build_wizard.py
 "$B" -b art/source/wizard.blend --python art/scripts/export_glb.py -- wizard
+"$B" -b art/source/wizard.blend --python art/scripts/render_cutouts.py -- wizard   # the page still
 node art/harness/render-strips.mjs wizard wizard-mobile --strips=wizard --expect=Idle,Blink,LookLeft,LookRight,LookAtVisitor,HeadTilt,Smile,ReadBook,TurnPage,CloseBook,RaiseStaff,ChargeMagic,CastSpell,Celebrate,Wave,Disappear
 ```
 
@@ -123,6 +124,7 @@ tools/hy3d-venv/Scripts/python.exe tools/generate_dragon_hunyuan_v4.py 512 50 20
 B="C:/Program Files/Blender Foundation/Blender 5.2/blender.exe"
 "$B" -b --factory-startup --python art/scripts/build_dragon.py          # add -- --no-renders to skip the sheet and hero
 "$B" -b --factory-startup art/source/dragon.blend --python art/scripts/export_glb.py -- dragon ice-crystal
+"$B" -b --factory-startup art/source/dragon.blend --python art/scripts/render_cutouts.py -- frosty   # the page still
 node art/harness/render-strips.mjs dragon dragon-mobile --strips=dragon --expect=Idle,Blink,LookAround,LookAtTarget,Walk,Run,TakeOff,Fly,Glide,Land,StandToSit,SitIdle,SitToStand,Yawn,Stretch,SleepEnter,SleepIdle,WakeUp,IceBreath,Sneeze,Celebrate,HeadTilt,Peek,Wave,ReadBook
 node art/harness/check-dragon.mjs dragon
 node art/harness/check-dragon.mjs dragon-mobile

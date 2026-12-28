@@ -33,7 +33,7 @@ export function Stage({
 export function PerchStill() {
   return (
     <img
-      src="/images/fallback/frosty-cutout.webp"
+      src={`/images/fallback/frosty-cutout.webp?v=${__CHARACTER_VERSION__}`}
       alt=""
       width={646}
       height={656}

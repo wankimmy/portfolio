@@ -60,6 +60,10 @@ All defaults are cleared (`--color-*: initial`); only these exist. Ratios are fr
 | `dot` | #C9CEDA | dot grid, decoration only | |
 
 | `light`, `light-rim` | #FFFFFF, #FFFFFF | the studio lights of the 3D layer (sky and key; the light from behind). Never painted on the page | |
+| `veil` | rgb(235 237 241 / 0.5) | the quiet ground of Projects and Pricing: over white it is exactly `mist`, and it lets the star field through | as `mist` |
+| `star`, `star-dim` | #DCDFE6, #E6E8EE | the still star field behind the page | text over them: ink 13.57, soft 6.04, blue 6.75, tone 3.03 (large only) on `star` |
+| `star-bright` | #26419E | the glow around the wand | decoration only |
+| `moon`, `moon-shade`, `moon-crater` | #E6EAF7, #1B1F2E, #B9C1DA | the moon (drawn in dark only) | decoration only |
 | `leaf`, `leaf-tint` | #58CC02, #F1FAE9 | only the "Currently learning" card: the Duolingo owl's green as a dashed outline (decoration) and a pale wash of it | ink and soft pass AA on `leaf-tint` |
 
 Outside the colour tokens, by design: the six graph category colours (`--cat-*` in `src/styles.css`, the same
@@ -97,33 +101,41 @@ own. The names keep their meaning, not their colour: `white` is the ground and `
   (`GraphScene.tsx`, `GRAPH_PALETTE`).
 - The browser's own bar follows (`meta[name=theme-color]`).
 
-| Token | Light | Dark | Contrast in dark (on ground #14161B / mist / panel) |
+**Really dark (owner, 2026-12-28):** the ground is near black with a little blue (#06070C, not #000). The same
+value is repeated in `public/theme-init.js` (the browser bar before the page runs), `src/graph/palette.ts` (graph
+ground and fog) and `src/content/logos.ts` (`NIGHT`); a unit test keeps them equal (`tests/sky.test.ts`). The 3D
+layer reads the tokens at run time.
+
+| Token | Light | Dark | Contrast in dark (on ground #06070C / mist / panel) |
 |---|---|---|---|
-| `white` (ground) | #FFFFFF | #14161B | |
-| `mist` | #F5F6F8 | #1B1E25 | |
-| `panel` | #ECEEF2 | #242832 | |
-| `ink` | #14161B | #F1F3F7 | 16.29 / 15.01 / 13.27; ground on it 16.29 |
-| `soft` | #4A5060 | #B9C0CE | 9.91 / 9.13 / 8.07; ground on it 9.91 |
-| `tone` | #767E96 | #8F97AD | 6.20 / 5.72 / 5.05 |
-| `blue` | #26419E | #8FA5F2 | 7.61 / 7.02 / 6.20; ground on it 7.61 |
-| `line` | #DCDFE6 | #343946 | hairlines, never text |
+| `white` (ground) | #FFFFFF | #06070C | |
+| `mist` | #F5F6F8 | #10121B | |
+| `panel` | #ECEEF2 | #1A1D29 | |
+| `veil` | rgb(235 237 241 / 0.5) | rgb(18 21 33 / 0.55) | the sky shows through |
+| `ink` | #14161B | #F1F3F7 | 18.12 / 16.81 / 15.10; ground on it 18.12 |
+| `soft` | #4A5060 | #B9C0CE | 11.02 / 10.22 / 9.18; ground on it 11.02 |
+| `tone` | #767E96 | #8F97AD | 6.90 / 6.40 / 5.75 |
+| `blue` | #26419E | #8FA5F2 | 8.46 / 7.86 / 7.06; ground on it 8.46 |
+| `line` | #DCDFE6 | #2C3040 | hairlines, never text (1.54 on the ground) |
 | `word-1`, `word-2`, `word-3` | #9AA1B2, #B4BAC8, #CDD1DB | #5D6475, #4A5060, #3A3F4C | decoration only |
-| `dot` | #C9CEDA | #2C303A | decoration only |
+| `dot` | #C9CEDA | #252836 | decoration only |
+| `star`, `star-dim` | #DCDFE6, #E6E8EE | #383C4C, #2A2E3D | text over `star`: ink 9.85, soft 5.99, blue 4.60, tone 3.75 (large only) |
+| `star-bright` | #26419E | #E8EDFF | the hero's bright stars and the wand's glow; never under text at rest |
 | `light`, `light-rim` | #FFFFFF, #FFFFFF | #C9D0E6, #8FA5F2 | the 3D lights: a cooler, lower light and a blue light from behind, so the white clay does not glare |
 | `on-blue`, `on-blue-2` | #E4E9FF, #C9D2F7 | unchanged | |
-| `leaf-tint` | #F1FAE9 | #1A2414 | ink and soft pass AA on it (`leaf` is unchanged) |
+| `leaf-tint` | #F1FAE9 | #111B0C | ink and soft pass AA on it (`leaf` is unchanged) |
 
 Every pair of text and ground passes WCAG AA (4.5) in dark; `e2e/dark.spec.ts` reads every text node of the home
 page, the open chat, the graph panel, a topic page and the 404 at 1440 and 390 and fails on any pair under AA,
 and `tests/graph-ui.test.ts` checks the token pairs.
 
-Category colours, lightened for the dark ground (the light ones are unchanged; backend #2b4a80 would be 2.06 on
-it). On #14161B: frontend #4F9FDC 6.31, backend #6688D8 5.24, ai #9AA2E8 7.50, iot #C08D5A 6.20, devops #93A0B5
-6.84, ventures #D4A240 7.79 (`--cat-*` and `CATEGORY_COLOR_DARK`, kept equal by a unit test).
+Category colours, lightened for the dark ground (the light ones are unchanged; backend #2b4a80 is too dim on
+it). On #06070C: frontend #4F9FDC 7.02, backend #6688D8 5.83, ai #9AA2E8 8.34, iot #C08D5A 6.90, devops #93A0B5
+7.61, ventures #D4A240 8.67 (`--cat-*` and `CATEGORY_COLOR_DARK`, kept equal by a unit test).
 
-Brand marks keep their brand hex in both themes. Thirteen are too dark to be seen on the night ground (under
-3:1: AWS, Next.js, Expo, Cursor, GitHub, three.js, Ollama, MQTT, Node-RED, MariaDB, SQLite, Raspberry Pi,
-Hostinger; `DIM_ON_DARK` in `src/content/logos.ts`, computed from the hex): those get a thin outline in `ink`
+Brand marks keep their brand hex in both themes. Twelve are too dark to be seen on the night ground (under
+3:1: AWS, Next.js, Expo, Cursor, GitHub, three.js, Ollama, MQTT, Node-RED, MariaDB, SQLite,
+Raspberry Pi; `DIM_ON_DARK` in `src/content/logos.ts`, computed from the hex): those get a thin outline in `ink`
 behind the mark in dark only (`.logo-dim`), nothing else changes.
 
 ## Type
@@ -230,6 +242,9 @@ Owner, 2026-12-07: no section navigation at all. The desktop pill bar, the phone
 
 ## Magic layer (`src/magic/`)
 
+- **Character look (owner, 2026-12-28).** Frosty is all white: body, belly, horns, wings and tail fin, no freckles,
+  no tan; only his gold eyes carry colour. The wizard has big blue eyes, blush, gold stars and moons on the hat and
+  robe, gold piping, a pouch and a potion. Values in `art/manifest/materials.md`.
 - **Two characters.** The wizard stands in the hero on every visit, in `[data-wizard-slot]`. Frosty rests on a
   perch. Both are drawn by the one persistent WebGL canvas as die-cut stickers.
 - **Die-cut pass** (`DieCut.ts`): the characters render to an offscreen target; one scissored quad copies it to
@@ -312,6 +327,37 @@ Owner, 2026-12-07: no section navigation at all. The desktop pill bar, the phone
   Knowledge breathes ice once, Contact sleeps. The Skills stage box went with the Skills section (2026-12-07);
   its behaviour (`tech`: he reads his spellbook) stays in `src/magic/choreography.ts` for 2b to place again.
 - Shipped models: dragon, dragon-mobile, wizard, wizard-mobile, staff, spellbook (unchanged in 2a).
+
+## Wand, trail and night sky (owner, 2026-12-28; `src/sky/`)
+
+The owner asked for a magic wand cursor with a magic effect, a background effect, and a really dark night with
+stars and a moon.
+
+- **Wand cursor.** Real CSS cursors (no lag, exact clicks): `public/cursors/`, 32px and 64px PNGs drawn by
+  `scripts/build-cursors.ts` in the sticker style (ink outline, white keyline, blue, a four-point star at the tip).
+  Hotspot 8 8, the star. `image-set` for hi-dpi with a plain `url` before it. Only under `(pointer: fine)`. Links,
+  buttons, summaries, graph labels and anything marked `data-hot` get the **charged** wand (fallback `pointer`).
+  Text fields keep the text cursor, grab and grabbing keep the hand, a disabled button is not charged. Scripts mark
+  "you can click this" with `data-hot`, never with an inline cursor (`OrbitControls` writes one; the graph clears
+  it). The cursor colours are baked into the images: they do not follow the theme.
+- **Trail** (`trail.ts`, `pointerFx.ts`): small four-point stars and dust from the wand's tip that drift, shrink and
+  fade within 0.9 s; a click throws a ring of 14. At most 64 particles. Colours from the tokens (`blue`,
+  `star-bright`, `tone`). Two canvases, `aria-hidden`, no pointer events: the trail above the content (z 70), the
+  glow behind it (z -1). Mouse only, never over a text field. DPR capped at 2. Driven by `gsap.ticker`; the loop
+  stops when nothing is alive and when the tab is hidden. The code is its own chunk, loaded on the first mouse
+  move.
+- **Glow**: stars near the wand brighten and shift a little. In dark they also get a soft halo.
+- **Star field** (`NightSky.tsx`, `stars.ts`): 170 seeded stars, denser at the top, a fixed still layer behind the
+  page, in the server HTML (it needs no JavaScript). Faint dots in light, stars in dark. Cards stay solid; the
+  quiet sections use `veil` and the footer no ground of its own, so the sky shows.
+- **Night** (`HeroNight.tsx`, dark only): one waxing gibbous moon with seas and craters, and a few bright stars.
+  They stand only where the hero has no text: the page gutters, the strip above the title and, from 44rem, beside
+  it. The moon: beside the title on phones (beside the name from 27rem), in the top right corner from 44rem, larger
+  from 64rem and 90rem. `e2e/sky.spec.ts` checks it against the title, buttons, header, wizard, perch and logos from
+  320 to 1920. Frosty never picks a rest on the moon. The intro has its own ground, so the sky appears as it goes.
+- **Motion**: under `prefers-reduced-motion` there is no trail, burst, twinkle or pointer response, live too; the
+  wand and the still sky stay. A few stars twinkle twice when the night comes on (under 4 s), then nothing moves on
+  its own. The night fades with the theme's 220ms.
 
 ## Motion
 
@@ -417,6 +463,8 @@ duration ladder: hover 200ms, reveal 900ms, intro 1400ms (the 500ms menu step we
 | Icons | `src/components/Icon.tsx` | Tabler path data (MIT), stroke icons only |
 | Chat widget | `src/components/ChatWidget.tsx` | behaviour unchanged; sticker borders and shadow; the hint folds past the hero |
 | Potion | `src/components/Potion.tsx` | the sticker at the head of each topic group: three bottle shapes, liquid in the group colour; inside a button that replays its pop-out |
+| Night sky | `src/sky/NightSky.tsx`, `HeroNight.tsx`, `stars.ts` | still SVG, decoration only; see Wand, trail and night sky |
+| Wand magic | `src/sky/startPointerFx.ts`, `pointerFx.ts`, `trail.ts`, `public/cursors/` | the trail and glow; mouse only, off under reduced motion |
 | Speaker button | `src/components/SoundToggle.tsx` | mutes the magic sounds; round sticker in the header at every width |
 | Dark mode button | `src/components/ThemeToggle.tsx`, `src/store/theme.ts`, `public/theme-init.js` | see Dark mode; round sticker beside the speaker button |
 | Experience, Projects, Pricing, Services, Certificates, Contact | `src/sections/` | new tokens, fonts and chapter labels; full redesign in 2b |

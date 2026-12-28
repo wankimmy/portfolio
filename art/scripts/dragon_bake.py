@@ -1,9 +1,9 @@
-"""Bake Frosty's clay atlas: region colours + gold freckles + soft warm occlusion in one texture.
+"""Bake Frosty's clay atlas: region colours + soft icy occlusion in one texture.
 
-The parts carry two colour attributes: "Col" (warm white, tan plate, tips, membranes, mouth)
-and "Frk" (where freckles may appear). Cycles bakes Col mixed with procedural freckle dots
+The parts carry two colour attributes: "Col" (whites and the mouth line)
+and "Frk" (where freckles may appear: nowhere in v3). Cycles bakes Col mixed with procedural freckle dots
 (EMIT), then ambient occlusion (AO); numpy combines both into one sRGB PNG whose shadowed
-creases lean warm (fake subsurface). The result is a plain MeshStandard base-colour map.
+creases lean icy blue. The result is a plain MeshStandard base-colour map.
 """
 import math
 import os
@@ -214,9 +214,9 @@ def bake_atlas(objs, clay, size, path, others=()):
     ao = np.clip(ao, 0, 1)
     lid = _face_mask(objs, "lid", size)
     ao[lid] = 1.0                                # lid rims: no occlusion from the buried half
-    warm = np.array([1.0, 0.84, 0.72], dtype=np.float32)
-    tint = warm + (1 - warm) * np.sqrt(ao)       # creases lean warm, like light through clay
-    lin = col * (0.80 + 0.20 * ao) * tint        # v2.1: stronger occlusion in the creases
+    cool = np.array([0.84, 0.91, 1.0], dtype=np.float32)
+    tint = cool + (1 - cool) * np.sqrt(ao)       # creases lean icy blue, so white on white still reads
+    lin = col * (0.74 + 0.26 * ao) * tint
     srgb = np.where(lin <= 0.0031308, lin * 12.92, 1.055 * np.power(np.clip(lin, 0, None), 1 / 2.4) - 0.055)
     out = np.ones((size, size, 4), dtype=np.float32)
     out[..., :3] = np.clip(srgb, 0, 1)

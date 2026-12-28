@@ -23,7 +23,7 @@ import os
 import bmesh
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 import dragon_model as dm
@@ -298,6 +298,11 @@ def clean_sculpt():
         dm.smoothstep(OUTER_X - 0.014, OUTER_X - 0.003, np.abs(co[:, 0])) * dm.smoothstep(0.160, 0.125, co[:, 2]),
     ])
     smooth(ob, 0.5, 24, keep=1 - cap)
+    co = dm.verts_np(ob.data)            # enlarge the head, blended through the neck
+    a, b, c = HEAD_PLANE
+    k = dm.smoothstep(-0.030, 0.012, co[:, 2] - (a + b * (co[:, 1] - c)))[:, None]
+    piv = np.array(HEAD_PIVOT)
+    dm.set_verts(ob.data, co + (co - piv) * (HEAD_SCALE - 1) * k)
     ob.name = ob.data.name = "sculpt_hi"
     return ob
 
@@ -321,7 +326,15 @@ def front_hit(bvh, x, z):
 # --------------------------------------------------------------------------- v3 build parts
 # build_dragon.py calls apply_constants() once, then build_lod / weight_all / join_parts.
 
-EYE_V3 = dict(R=0.044, P=0.0200, TOE=10.0, X=0.071, Z=0.391)
+HEAD_SCALE, HEAD_PIVOT = 1.12, Vector((0.0, -0.040, 0.306))      # a bigger, more babyish head
+
+
+def head_pt(p):
+    """A point of the original head on the enlarged one."""
+    return HEAD_PIVOT + (Vector(p) - HEAD_PIVOT) * HEAD_SCALE
+
+
+EYE_V3 = dict(R=0.0510, P=0.0235, TOE=10.0, X=0.0795, Z=head_pt((0, 0, 0.391)).z)
 IRIS_V2, PUPIL_V2 = 52.0, 37.0      # the v2 eye the owner preferred (big dark pupil, golden ring)
 WING_SCALE = 0.90                   # v2.1: 0.80
 HEAD_PLANE = (0.296, 0.20, -0.10)   # head rigid above z = a + b * (y - c): under the chin, behind the skull
@@ -342,11 +355,11 @@ def apply_constants():
     dm.ELBOW_L = Vector((0.056, -0.050, 0.112))
     dm.WRIST_L = Vector((0.050, -0.072, 0.032))
     dm.PAW_L = Vector((0.048, -0.104, 0.014))
-    dm.MOUTH_Z = 0.324
+    dm.MOUTH_Z = head_pt((0, 0, 0.324)).z
     dm.MOUTH_OPEN_H = 0.017     # the v3 muzzle turns under at z 0.30: keep the open mouth on its front
-    dm.CHEEK_L = Vector((0.080, -0.150, 0.330))
-    dm.NOSTRIL_L = Vector((0.016, -0.205, 0.346))
-    dm.CHIN_C = Vector((0.0, -0.180, 0.297))
+    dm.CHEEK_L = head_pt((0.080, -0.150, 0.330))
+    dm.NOSTRIL_L = head_pt((0.016, -0.205, 0.346))
+    dm.CHIN_C = head_pt((0.0, -0.180, 0.297))
     dm.FACE_TARGET = (0.0, -0.090, 0.395)
     # v2.1 wings, a little larger (the reference's wings reach past the haunches)
     xf = lambda d: dm._wing_xf(d, scale=WING_SCALE)  # noqa: E731
@@ -391,7 +404,7 @@ def build_eyes(centres, lod):
     L = Vector((-0.30, -0.88, 0.37)).normalized()
     S2 = Vector((0.26, -0.93, -0.22)).normalized()
     for k, side in enumerate((1, -1)):
-        caps = [dm._cap(centres[k], d, ang, dm.EYE_R + 0.0007, 10 if lod == "desktop" else 7)
+        caps = [dm._cap(centres[k], d, ang, dm.EYE_R + 0.0007, 22 if lod == "desktop" else 12)
                 for d, ang in ((L, 0.30), (S2, 0.13))]
         shines.append(dm.join(caps, f"shine_{'L' if side > 0 else 'R'}"))
     return eyes, shines
@@ -412,6 +425,8 @@ def eye_texture(size=512):
     col = np.where(t < 0.45, inner + (mid - inner) * (t / 0.45), mid + (outer - mid) * ((t - 0.45) / 0.55))
     fib = 0.5 + 0.5 * np.sin(ang * 46 + np.sin(ang * 7) * 2.0) * np.sin(ang * 23 + 1.3)
     col = col * (0.88 + 0.16 * fib[..., None])
+    glow = np.clip(-y * 2.6, 0, 1)[..., None]      # light pools low in the iris
+    col = col * (1 + 1.5 * glow)
     ring = dm.smoothstep(IRIS_V2 - 7, IRIS_V2 - 1, th)[..., None]
     col = col * (1 - ring) + limbal * ring
     pup = (1 - dm.smoothstep(PUPIL_V2 - 1.2, PUPIL_V2 + 0.6, th))[..., None]
@@ -438,22 +453,53 @@ def sculpt_colors(me):
     ax = np.abs(co[:, 0])
     w = plate_mask(co, nr)
     w = np.maximum(w, dm.smoothstep(0.022, 0.016, co[:, 2]) * dm.smoothstep(-0.104, -0.112, co[:, 1]))  # toe tips
-    w = np.maximum(w, dm.smoothstep(0.497, 0.512, co[:, 2]) * dm.smoothstep(0.045, 0.060, ax))         # horn tips
-    w = np.maximum(w, dm.smoothstep(0.128, 0.142, ax) * dm.smoothstep(0.30, 0.32, co[:, 2]))           # frill tips
-    return np.tile(dm.CLAY, (len(co), 1)) * (1 - w[:, None]) + dm.TAN * w[:, None]
+    w = np.maximum(w, dm.smoothstep(0.520, 0.537, co[:, 2]) * dm.smoothstep(0.045, 0.060, ax))         # horn tips
+    w = np.maximum(w, dm.smoothstep(0.143, 0.159, ax) * dm.smoothstep(0.30, 0.32, co[:, 2]))           # frill tips
+    col = np.tile(dm.CLAY, (len(co), 1)) * (1 - w[:, None]) + dm.TAN * w[:, None]
+    attr = me.attributes.get("nostril")
+    if attr is not None:
+        hit = np.zeros(len(co), dtype=np.int32)
+        attr.data.foreach_get("value", hit)
+        col[hit == 1] = dm.MOUTH
+    return col
 
 
-def sculpt_freckles(co):
-    g = dm.gauss
-    w = g(co, (0.0, -0.165, 0.428), 0.022)                       # forehead patch between the eyes
-    w = np.maximum(w, 0.8 * g(co, (0.0, -0.090, 0.488), 0.030))   # top of the head
-    for s in (1, -1):
-        w = np.maximum(w, 0.8 * g(co, (0.112 * s, -0.120, 0.410), 0.018))   # beside the eyes
-        w = np.maximum(w, 0.8 * g(co, (0.096 * s, -0.140, 0.336), 0.018))   # cheeks
-        w = np.maximum(w, g(co, (0.072 * s, -0.050, 0.200), 0.026))         # shoulders
-        w = np.maximum(w, 0.9 * g(co, (dm.PAW_L.x * s, -0.086, 0.085), 0.018))   # front legs
-        w = np.maximum(w, 0.7 * g(co, (dm.PAW_L.x * s, -0.096, 0.036), 0.015))
-    return np.clip(w * 1.15, 0, 1)
+def nostrils(ob):
+    """Two small almond nostrils laid on the muzzle."""
+    bvh, out = bvh_of(ob), []
+    for side in (1, -1):
+        hit = front_hit(bvh, dm.NOSTRIL_L.x * side, dm.NOSTRIL_L.z + 0.004)
+        if hit is None:
+            continue
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=12, v_segments=8, radius=1.0)
+        turn = Matrix.Rotation(math.radians(-32 * side), 4, "Y")
+        bmesh.ops.transform(bm, matrix=Matrix.Translation(hit) @ turn @ Matrix.Diagonal((0.0026, 0.0012, 0.0040, 1)),
+                            verts=bm.verts)
+        o = dm.bm_to_object(bm, f"nostril_{side}")
+        dm.shade_smooth(o.data)
+        o.data.attributes.new("nostril", "INT", "POINT").data.foreach_set("value", [1] * len(o.data.vertices))
+        out.append(o)
+    return out
+
+
+def tail_spines(lod):
+    """A row of soft little spines down the tail (they follow the tail bones by position)."""
+    j, out = dm.tail_joints(), []
+    for i in range(len(j) - 2):
+        for t in (0.15, 0.65):
+            p, d = j[i].lerp(j[i + 1], t), (j[i + 1] - j[i]).normalized()
+            k = (i + t) / (len(j) - 2)
+            up = (Vector((0, 0, 1)) - d * d.z).normalized()
+            r = float(np.interp(k, np.linspace(0, 1, len(dm.TAIL_RAD)), dm.TAIL_RAD))
+            h = 0.020 * (1 - 0.55 * k)
+            base = p + up * (r - 0.004)
+            o = dm.tube("spine", [base, base + up * h * 0.55 + d * 0.002, base + up * h + d * 0.007],
+                        [h * 0.50, h * 0.36, h * 0.14], 10 if lod == "desktop" else 6)
+            # small parts: no baked occlusion, or they turn grey
+            o.data.attributes.new("lid", "INT", "FACE").data.foreach_set("value", [1] * len(o.data.polygons))
+            out.append(o)
+    return out
 
 
 def plate_grooves(ob):
@@ -464,7 +510,7 @@ def plate_grooves(ob):
     groove = np.zeros(len(co))
     for z in dm.plate_rows():
         groove += np.exp(-((co[:, 2] - z) / 0.0026) ** 2)
-    dm.set_verts(me, co - nr * (0.0011 * groove * plate)[:, None])
+    dm.set_verts(me, co - nr * (0.0021 * groove * plate)[:, None])
 
 
 _HI = {}
@@ -482,7 +528,7 @@ def build_sculpt(lod):
     centres = eye_centres(ob)
     dm.carve_eye_openings(ob, centres)
     lids = [dm.lid_ring(side, centres[k], lod) for k, side in enumerate((1, -1))]
-    ob = dm.join([ob] + lids, f"sculpt_{lod}")
+    ob = dm.join([ob] + lids + nostrils(ob), f"sculpt_{lod}")
     return ob, centres
 
 
@@ -512,6 +558,7 @@ def build_lod(lod, mats, tri_report=False):
     """All v3 parts of one LOD, coloured, with materials, unjoined (same dict as build_dragon v2.1)."""
     sculpt, centres = build_sculpt(lod)
     tail, _ = dm.build_tail(lod)
+    tail = dm.join([tail] + tail_spines(lod), tail.name)
     fin = dm.build_tail_fin(lod)
     hlegs = dm.build_hind_legs(lod)
     wings = [dm.build_wing(s, lod) for s in (1, -1)]
@@ -532,16 +579,7 @@ def build_lod(lod, mats, tri_report=False):
     for o in clay:
         o.data.materials.clear()
         o.data.materials.append(clay_mat)
-        co = dm.verts_np(o.data)
-        if o is sculpt:
-            w = sculpt_freckles(co)
-        elif o is tail:
-            w = dm.freckle_mask_body(co, "tail")
-        elif o in hlegs:
-            w = dm.freckle_mask_body(co, "hleg")
-        else:
-            w = np.zeros(len(co))
-        dm.set_mask(o.data, w)
+        dm.set_mask(o.data, np.zeros(len(o.data.vertices)))      # no freckles (owner 2026-12-28)
     for o in eyes:
         o.data.materials.clear()
         o.data.materials.append(mats["eye"])

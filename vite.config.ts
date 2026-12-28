@@ -1,4 +1,5 @@
-import { existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { loadEnv, type Plugin } from 'vite'
@@ -44,6 +45,20 @@ function validateKnowledgeGraph(): Plugin {
   }
 }
 
+/**
+ * A short hash of the characters' models and stills, put on their URLs as ?v=. They keep their file names, and
+ * nginx lets browsers hold them for 7 days, so without it a returning visitor would see the old characters.
+ */
+const CHARACTER_FILES = [
+  ...['dragon', 'dragon-mobile', 'wizard', 'wizard-mobile'].map((name) => `public/models/${name}.glb`),
+  ...['frosty', 'wizard'].map((name) => `public/images/fallback/${name}-cutout.webp`),
+]
+function characterVersion(): string {
+  const hash = createHash('sha256')
+  for (const file of CHARACTER_FILES) if (existsSync(file)) hash.update(readFileSync(file))
+  return hash.digest('hex').slice(0, 8)
+}
+
 export default defineConfig(({ mode, isSsrBuild }) => {
   // OLLAMA_API_KEY is deliberately NOT prefixed with VITE_ so it never ships in the client bundle.
   // The dev chat proxy (chatProxy above) adds it server-side; nginx does the same in production.
@@ -58,6 +73,7 @@ export default defineConfig(({ mode, isSsrBuild }) => {
     base: '/',
     define: {
       __HERO_FALLBACK__: JSON.stringify(existsSync('public/images/fallback/wizard-cutout.webp')),
+      __CHARACTER_VERSION__: JSON.stringify(characterVersion()),
       __BUILD_YEAR__: JSON.stringify(new Date().getFullYear()),
     },
     // Only the site entry: without this the dev scanner crawls every .html under tools/ and fails.

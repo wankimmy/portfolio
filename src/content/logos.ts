@@ -152,7 +152,7 @@ const luminance = (hex: string): number => {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 /** The dark page's ground (src/styles.css, --color-white under data-theme="dark"). */
-const NIGHT = '#14161b'
+const NIGHT = '#06070c'
 /**
  * The brand colours that would vanish on the dark page: under 3:1 against its ground, the WCAG minimum for a
  * graphic. In dark mode these marks get a thin light outline (src/styles.css .logo-dim); the colour stays.

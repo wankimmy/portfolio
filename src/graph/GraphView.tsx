@@ -162,7 +162,8 @@ export default function GraphView({ viewport, reduced, onReady, onPick }: GraphV
       const [x, y] = local(e)
       const hit = pick(bridge, x, y)
       useGraph.getState().hover(hit?.kind === 'node' ? hit.id : null)
-      viewport.style.cursor = hit ? 'pointer' : ''
+      // (an attribute, not an inline cursor: the stylesheet draws the wand's two states)
+      viewport.toggleAttribute('data-hot', Boolean(hit))
     }
     const onUp = (e: PointerEvent): void => {
       // (another pointer's release ends nothing: the gesture is its own pointer's)
@@ -199,7 +200,7 @@ export default function GraphView({ viewport, reduced, onReady, onPick }: GraphV
       window.removeEventListener('pointerup', onUp)
       window.removeEventListener('pointercancel', onCancel)
       viewport.removeEventListener('pointerleave', onLeave)
-      viewport.style.cursor = ''
+      viewport.removeAttribute('data-hot')
       useGraph.getState().hover(null)
     }
   }, [bridge, viewport, onPick])
