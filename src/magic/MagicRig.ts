@@ -725,7 +725,7 @@ export class MagicRig {
       const hit = over && this.dragon ? this.dragon.pick((e.clientX / this.cam.width) * 2 - 1, -(e.clientY / this.cam.height) * 2 + 1, this.cam.camera) !== null : false
       if (hit !== this.pointerOver) {
         this.pointerOver = hit
-        document.body.style.cursor = hit ? 'pointer' : ''
+        document.body.toggleAttribute('data-hot', hit)
       }
     }, { passive: true })
     // (each also asks for a frame: on a calm page nothing else would look at where he sits now)
@@ -1163,7 +1163,7 @@ export class MagicRig {
     gsap.killTweensOf(this.graphHide)
     for (const undo of this.cleanups) undo()
     this.cleanups = []
-    document.body.style.cursor = ''
+    document.body.removeAttribute('data-hot')
     this.director?.dispose()
     this.director = null
     // the wizard first: its spellbook clone shares the dragon's book resources, freed with the last claim just below

@@ -47,5 +47,5 @@ export interface GraphPalette {
 
 export const GRAPH_PALETTE: Record<'light' | 'dark', GraphPalette> = {
   light: { category: CATEGORY_COLOR, accent: ACCENT, edge: EDGE, ground: GROUND },
-  dark: { category: CATEGORY_COLOR_DARK, accent: '#8fa5f2', edge: '#f1f3f7', ground: '#14161b' },
+  dark: { category: CATEGORY_COLOR_DARK, accent: '#8fa5f2', edge: '#f1f3f7', ground: '#06070c' },
 }

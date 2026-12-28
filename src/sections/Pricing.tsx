@@ -5,7 +5,7 @@ import { carePlan, carePlanLink, formatRM, planLink, plans, pricingSection } fro
 
 export function Pricing() {
   return (
-    <section id="pricing" aria-labelledby="pricing-title" className="relative bg-mist pt-28 pb-20 lg:py-32">
+    <section id="pricing" aria-labelledby="pricing-title" className="relative bg-veil pt-28 pb-20 lg:py-32">
       <div className="wrap">
         <div className="grid gap-8 lg:grid-cols-12">
           <SectionHeader id="pricing-title" section="pricing" heading={pricingSection.heading} className="lg:col-span-9" />

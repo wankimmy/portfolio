@@ -5,7 +5,7 @@ import { projects, projectsSection } from '../content/projects.ts'
 
 export function Projects() {
   return (
-    <section id="projects" aria-labelledby="projects-title" className="relative bg-mist pt-28 pb-20 lg:py-32">
+    <section id="projects" aria-labelledby="projects-title" className="relative bg-veil pt-28 pb-20 lg:py-32">
       <div className="wrap">
         <div className="grid gap-8 lg:grid-cols-12">
           <SectionHeader id="projects-title" section="projects" heading={projectsSection.heading} className="lg:col-span-8" />

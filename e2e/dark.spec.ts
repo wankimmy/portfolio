@@ -12,7 +12,7 @@ import { luminance, pixelRow, test } from './helpers.ts'
 
 const CSP = /add_header Content-Security-Policy "([^"]+)"/.exec(readFileSync('nginx.conf', 'utf8'))?.[1] ?? ''
 const KEY = 'theme'
-const GROUND = { light: 'rgb(255, 255, 255)', dark: 'rgb(20, 22, 27)' }
+const GROUND = { light: 'rgb(255, 255, 255)', dark: 'rgb(6, 7, 12)' }
 const INK = { light: 'rgb(20, 22, 27)', dark: 'rgb(241, 243, 247)' }
 const DESKTOP = { width: 1440, height: 900 }
 
@@ -126,7 +126,7 @@ test.describe('dark mode: the default and the button', () => {
     await expect.poll(() => groundOf(page)).toBe(GROUND.dark)
     await expect.poll(() => inkOf(page)).toBe(INK.dark)
     expect(await stored(page)).toBe('dark')
-    expect(await page.locator('meta[name="theme-color"]').getAttribute('content')).toBe('#14161b')
+    expect(await page.locator('meta[name="theme-color"]').getAttribute('content')).toBe('#06070c')
     // the sun shows while it is on, the moon while it is off: one of the two, in the same box
     const icons = (): Promise<string> =>
       toggle.evaluate((el) =>
@@ -669,7 +669,7 @@ test.describe('dark mode: the 3D layer and the graph change at run time', () => 
     const dark = await sample()
     expect(dark.node[2] - dark.node[0], 'still a blue node').toBeGreaterThan(40)
     expect(dark.ground).toBe(GROUND.dark)
-    expect(dark.fade).toContain('rgb(20, 22, 27)')
+    expect(dark.fade).toContain('rgb(6, 7, 12)')
     expect(dark.fade).not.toContain('rgb(255, 255, 255)')
     expect(loads, 'one page load').toBe(1)
     await context.close()

@@ -367,6 +367,8 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
     controls.enableZoom = false
     // a finger moving up or down scrolls the page, two fingers zoom it; sideways it turns the graph (bridge.turn)
     el.style.touchAction = 'pan-y pinch-zoom'
+    // the controls write an inline cursor: auto on connect and dispose, which would hide the wand
+    el.style.cursor = ''
     r.controls = controls
     const onChange = (): void => {
       invalidate()
@@ -399,6 +401,7 @@ export function GraphScene({ model, bridge, reduced, onReady }: GraphSceneProps)
       controls.removeEventListener('start', onStart)
       controls.dispose()
       el.style.touchAction = ''
+      el.style.cursor = ''
       r.controls = null
     }
     // the viewport element and camera are fixed for the life of the scene

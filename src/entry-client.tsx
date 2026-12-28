@@ -5,6 +5,7 @@ import { App } from './App.tsx'
 import { opensWithIntro } from './magic/MagicHost.tsx'
 import { startMotion } from './motion/index.ts'
 import { resolveRoute } from './routes.ts'
+import { startPointerFx } from './sky/startPointerFx.ts'
 
 const route = resolveRoute(window.location.pathname)
 // A load that opens with the intro starts at the top (owner, 2026-12-07: the intro shows on every fresh load and
@@ -37,3 +38,4 @@ if (container) {
 }
 
 startMotion()
+startPointerFx()
