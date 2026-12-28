@@ -940,7 +940,7 @@ test.describe('fallbacks', () => {
   })
 
   test('the models fail to load (404): the intro closes, the static image stays, the page works', async ({ page }) => {
-    await page.route('**/*.glb', (route) => route.fulfill({ status: 404, body: 'missing' }))
+    await page.route('**/*.glb*', (route) => route.fulfill({ status: 404, body: 'missing' }))
     await page.goto(URL_DEBUG)
     await expect.poll(() => phase(page), { timeout: 15_000 }).toBe('fallback')
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -950,7 +950,7 @@ test.describe('fallbacks', () => {
   })
 
   test('slow network: the intro gives up gracefully and lets the visitor in', async ({ page }) => {
-    await page.route('**/*.glb', async (route) => {
+    await page.route('**/*.glb*', async (route) => {
       await new Promise((r) => setTimeout(r, 15_000))
       await route.continue().catch(() => undefined)
     })
@@ -1081,7 +1081,7 @@ test.describe('review fixes (Kimi K3.1 Pro, 2026-12-06)', () => {
     const requested = new Promise<void>((done) => {
       asked = done
     })
-    await page.route('**/models/wizard*.glb', async (route) => {
+    await page.route('**/models/wizard*.glb*', async (route) => {
       asked()
       await new Promise((r) => setTimeout(r, 2500))
       await route.continue().catch(() => undefined)
@@ -1140,7 +1140,7 @@ test.describe('review round 2 (GPT-6.2 Sol, 2026-12-06)', () => {
     const requested = new Promise<void>((done) => {
       asked = done
     })
-    await page.route('**/models/wizard*.glb', async (route) => {
+    await page.route('**/models/wizard*.glb*', async (route) => {
       asked()
       await new Promise((r) => setTimeout(r, 2500))
       await route.continue().catch(() => undefined)
@@ -2254,7 +2254,7 @@ test.describe('fix round 3', () => {
       await expect.poll(() => framesOver(page, 400), { timeout: 12_000 }).toBe(0)
     }
     // every model takes a moment to arrive, so a resize can land in the middle of a load
-    await page.route('**/models/*.glb', async (route) => {
+    await page.route('**/models/*.glb*', async (route) => {
       await new Promise((done) => setTimeout(done, 500))
       await route.continue()
     })
@@ -2269,7 +2269,7 @@ test.describe('fix round 3', () => {
     await settledHome()
     const DESKTOP = '/models/dragon.glb:1,/models/spellbook.glb:2,/models/staff.glb:1,/models/wizard.glb:1'
     // (the cancelled loads give their models back when they arrive)
-    await expect.poll(async () => (await memory()).models, { timeout: 10_000, message: 'only the models of the rig that is up, each held once (the spellbook by both characters)' }).toBe(DESKTOP)
+    await expect.poll(async () => (await memory()).models.replace(/\?v=\w+/g, ''), { timeout: 10_000, message: 'only the models of the rig that is up, each held once (the spellbook by both characters)' }).toBe(DESKTOP)
     const base = await memory()
     expect(base.geometries, 'the characters are drawn').toBeGreaterThan(2)
 
@@ -2291,7 +2291,7 @@ test.describe('fix round 3', () => {
     await page.waitForTimeout(150)
     await page.setViewportSize(WIDE)
     await settledHome()
-    await expect.poll(async () => (await memory()).models, { timeout: 10_000, message: 'after a rebuild in the middle of the intro' }).toBe(DESKTOP)
+    await expect.poll(async () => (await memory()).models.replace(/\?v=\w+/g, ''), { timeout: 10_000, message: 'after a rebuild in the middle of the intro' }).toBe(DESKTOP)
     expect((await hook(page)).wizard.instances).toBe(1)
     // The intro drew the wizard's orb glow, the page's first sprite. three.js keeps one geometry that every sprite
     // shares for the life of the page (objects/Sprite.js, a module-level `_geometry`): it is uploaded once and is

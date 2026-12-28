@@ -251,11 +251,11 @@ export class MagicRig {
   // ---------------------------------------------------------------- loading
 
   private dragonUrl(): string {
-    return this.opts.compact || this.opts.tier === 'low' ? '/models/dragon-mobile.glb' : '/models/dragon.glb'
+    return this.opts.compact || this.opts.tier === 'low' ? `/models/dragon-mobile.glb?v=${__CHARACTER_VERSION__}` : `/models/dragon.glb?v=${__CHARACTER_VERSION__}`
   }
 
   private wizardUrl(): string {
-    return this.opts.compact || this.opts.tier === 'low' ? '/models/wizard-mobile.glb' : '/models/wizard.glb'
+    return this.opts.compact || this.opts.tier === 'low' ? `/models/wizard-mobile.glb?v=${__CHARACTER_VERSION__}` : `/models/wizard.glb?v=${__CHARACTER_VERSION__}`
   }
 
   /**

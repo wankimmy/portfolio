@@ -387,7 +387,7 @@ export function IntroOverlay() {
               <>
                 {/* the crystal's glow, behind the still; the stars in front of it. Decoration: the label says it */}
                 <span className="magic-wait-glow" aria-hidden="true" />
-                <img src="/images/fallback/wizard-cutout.webp" alt="" width={508} height={931} className="cut magic-wait-still" />
+                <img src={`/images/fallback/wizard-cutout.webp?v=${__CHARACTER_VERSION__}`} alt="" width={508} height={931} className="cut magic-wait-still" />
                 <span className="magic-wait-sparks" aria-hidden="true">
                   {SPARKS.map((n) => (
                     <i key={n} className="star" />

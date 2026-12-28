@@ -1,9 +1,9 @@
-"""Bake Frosty's clay atlas: region colours + gold freckles + soft warm occlusion in one texture.
+"""Bake Frosty's clay atlas: region colours + soft icy occlusion in one texture.
 
-The parts carry two colour attributes: "Col" (warm white, tan plate, tips, membranes, mouth)
-and "Frk" (where freckles may appear). Cycles bakes Col mixed with procedural freckle dots
+The parts carry two colour attributes: "Col" (whites and the mouth line)
+and "Frk" (where freckles may appear: nowhere in v3). Cycles bakes Col mixed with procedural freckle dots
 (EMIT), then ambient occlusion (AO); numpy combines both into one sRGB PNG whose shadowed
-creases lean warm (fake subsurface). The result is a plain MeshStandard base-colour map.
+creases lean icy blue. The result is a plain MeshStandard base-colour map.
 """
 import math
 import os

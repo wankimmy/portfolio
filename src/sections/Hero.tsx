@@ -91,7 +91,7 @@ export function Hero() {
           <div className="hero-wizard" data-wizard-slot>
             {__HERO_FALLBACK__ && (
               <img
-                src="/images/fallback/wizard-cutout.webp"
+                src={`/images/fallback/wizard-cutout.webp?v=${__CHARACTER_VERSION__}`}
                 alt="A clay wizard in a blue robe and pointed hat, holding a staff and an open spellbook"
                 width={508}
                 height={931}
